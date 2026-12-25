@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
-// A month from Monday to Sunday. The wheel turns the pages. A day with something in the to-do file has a line under it.
+// A month. The wheel turns the pages. A day with something in the to-do file has a line under it.
 Item {
     id: root
     required property var s
@@ -11,24 +11,24 @@ Item {
     property int size: 16
     property int hovered: -1
     readonly property var first: new Date(clock.date.getFullYear(), clock.date.getMonth() + turn, 1)
-    readonly property string name: Qt.locale("en").toString(first, "MMMM yyyy").toLowerCase()
+    readonly property string name: Settings.date(first, "MMMM yyyy").toLowerCase()
     readonly property string plan: {     // of the day under the mouse
         if (hovered < 0) return "";
         const day = date(hovered), due = tasks(day);
-        return Qt.locale("en").toString(day, "ddd d").toLowerCase() + ": " + (due.length ? due.map(task => (task.time ? task.time + " " : "") + task.what).join(", ") : "nothing planned");
+        return Settings.date(day, "ddd d").toLowerCase() + ": " + (due.length ? due.map(task => (task.time ? Settings.time(task.when) + " " : "") + task.what).join(", ") : "nothing planned");
     }
-    function date(i) { return new Date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() + 6) % 7 + i) }
+    function date(i) { return new Date(first.getFullYear(), first.getMonth(), 1 - Settings.column(first) + i) }
     function tasks(day) { return Todo.tasks.filter(task => task.when && task.when.toDateString() === day.toDateString()) }
     // ISO: the week that its Thursday is in.
     function weekOf(th) { return 1 + Math.floor(Math.round((th - new Date(th.getFullYear(), 0, 1)) / 86400000) / 7) }
     readonly property real cell: width / 7
     readonly property int thisWeek: weekOf(new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate() + 3 - (clock.date.getDay() + 6) % 7))
-    readonly property int weeks: Math.ceil(((first.getDay() + 6) % 7 + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7)
+    readonly property int weeks: Math.ceil((Settings.column(first) + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7)
     height: (1 + Math.max(5, weeks)) * row
 
     SystemClock { id: clock; precision: SystemClock.Hours }
     Repeater {
-        model: ["mo", "tu", "we", "th", "fr", "sa", "su"]
+        model: Settings.weekdays
         Mono { required property string modelData; required property int index; x: index * root.cell; width: root.cell; height: root.row; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: root.size; text: modelData }
     }
     Repeater {
@@ -48,5 +48,14 @@ Item {
             HoverHandler { onHoveredChanged: if (hovered) root.hovered = day.index; else if (root.hovered === day.index) root.hovered = -1 }
         }
     }
-    WheelHandler { onWheel: event => root.turn += event.angleDelta.y > 0 ? -1 : 1 }
+    WheelHandler {
+        property int turned: 0      // a touchpad sends many small steps
+        acceptedDevices: PointerDevice.AllDevices
+        onWheel: event => {
+            turned += event.angleDelta.y;
+            if (Math.abs(turned) < 120) return;
+            root.turn += turned > 0 ? -1 : 1;
+            turned = 0;
+        }
+    }
 }

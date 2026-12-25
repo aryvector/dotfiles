@@ -26,9 +26,10 @@ hl.window_rule({ match = { float = true }, border_color = rule .. " " .. faint }
 if hl.plugin and hl.plugin.hyprbars then
   hl.config({ plugin = { hyprbars = {
     enabled = true, bar_height = 44, bar_color = light and "rgb(ffffff)" or "rgb(151515)", ["col.text"] = rule,
-    bar_text_font = "Obi Strip, Gelasio, Noto Serif", bar_text_size = 22, bar_text_align = "left", bar_padding = 18,
+    bar_text_font = "Obi Strip, Gelasio, Noto Serif", bar_text_size = 22, bar_text_align = "left", bar_padding = 18, bar_button_padding = 10,
     bar_part_of_window = true, bar_precedence_over_border = true, bar_blur = false,
   } } })
+  hl.plugin.hyprbars.add_button({ bg_color = light and "rgb(ffffff)" or "rgb(151515)", fg_color = rule, size = 38, icon = "×", action = [[hyprctl dispatch "hl.dsp.window.close()"]] })
   hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
   dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return name:gsub("^%l", string.upper) .. (title ~= "" and " — " .. title or "") end)
 end

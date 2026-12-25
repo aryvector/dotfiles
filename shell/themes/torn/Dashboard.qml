@@ -8,7 +8,8 @@ import qs.core
 import qs.services
 
 // The dashboard: the tape over everything, torn in two rows with her eyes between them. Above, the day burnt into the
-// wound, and the month and the workspaces on tape. Below, what plays in the wound, and the machine on tape.
+// wound, and the month and the workspaces on tape. Below, what plays in the wound, and the machine on tape. An upright
+// screen has them one under the other.
 PanelWindow {
     id: root
     required property var t
@@ -17,7 +18,8 @@ PanelWindow {
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property var tape: Object.assign({}, t, { dark: Object.assign({}, c, { fg: c.onTape, muted: c.grey, card: c.tape, cast: 0 }) })
     readonly property var wound: Object.assign({}, t, { dark: Object.assign({}, c, { fg: c.ink, muted: c.dim, card: c.void, cast: light ? 0 : 3 }) })
-    readonly property real unit: screen.height / 1440
+    readonly property bool tall: screen.width < 1.2 * screen.height
+    readonly property real unit: tall ? screen.width / 1400 : Math.min(screen.height / 1440, screen.width / 2200)
     readonly property real wide: screen.width / unit
     property real openedAt: Date.now()
     property bool full: false              // the many small bars come a frame after the rest, so that it opens at once
@@ -29,7 +31,7 @@ PanelWindow {
     color: c.void
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.bottom: 56 * unit
+    margins.bottom: bar.exclusiveZone
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-dashboard"
@@ -57,19 +59,21 @@ PanelWindow {
     Item {
         id: page
         width: root.wide
-        height: 1384
+        height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
         Keys.onPressed: event => {
+            if (!activeFocus) return;        // somebody writes a task or a town
             event.accepted = true;
             if (event.key === Qt.Key_Escape) root.leave();
-            else if (event.key === Qt.Key_Space && Media.player) Media.player.togglePlaying();
+            else if (event.key === Qt.Key_Space) Media.toggle();
             else if (event.key === Qt.Key_Left) month.turn--;
             else if (event.key === Qt.Key_Right) month.turn++;
             else if (event.key === Qt.Key_Home) month.turn = 0;
             else event.accepted = false;
         }
+        MouseArea { anchors.fill: parent; onClicked: page.forceActiveFocus() }
         ParallelAnimation {
             id: come
             NumberAnimation { target: above; property: "x"; from: 160; to: 0; duration: 120; easing.type: Easing.OutQuad }
@@ -78,13 +82,13 @@ PanelWindow {
 
         // ---- her eyes, as far as they are open here
         Item {
-            y: 590
-            width: parent.width; height: 270
+            y: above.height
+            width: parent.width; height: below.y - y
             clip: true
             Rectangle { anchors.fill: parent; color: root.light ? root.c.rim : "#000000" }
             Picture {
                 y: 14
-                width: parent.width; height: width * 242 / 2560
+                width: Math.max(parent.width, (parent.height - 26) * 2560 / 242); height: width * 242 / 2560
                 sourceSize: Qt.size(2560, 1440)
                 sourceClipRect: Qt.rect(0, 580, 2560, 242)
                 from: {
@@ -93,56 +97,81 @@ PanelWindow {
                 }
             }
             Rip { t: root.t; dark: root.light; y: 1; width: parent.width; height: 12; row: 2; from: 300 }
-            Rip { t: root.t; dark: root.light; y: 257; width: parent.width; height: 12; row: 5; from: 1100 }
+            Rip { t: root.t; dark: root.light; y: parent.height - 13; width: parent.width; height: 12; row: 5; from: 1100 }
         }
 
         Item {
             id: above
-            width: parent.width; height: 590
+            width: parent.width; height: root.tall ? 1164 : 590
+            z: 1        // the towns lie over what is under them
 
             // ---- the day
-            Counter { x: 56; y: 24; t: root.t; size: 280; ink: root.c.ink; cut: root.c.cast; digits: [Qt.formatTime(clock.date, "hh"), Qt.formatTime(clock.date, "mm")] }
-            Column {
-                x: 72; y: 292
-                Burnt { height: 52; text: Qt.locale("en_US").toString(clock.date, "dddd d MMMM") + " " + "日月火水木金土"[clock.date.getDay()] + "曜日" }
-                Row {
-                    readonly property var now: Weather.now
-                    readonly property var sun: now ? [["sun", now.daily.sunrise[0]], ["dusk", now.daily.sunset[0]], ["sun", now.daily.sunrise[1]]].find(s => new Date(s[1]) > clock.date) : null
-                    Burnt { text: parent.now ? Weather.name(parent.now.current.weather_code) + " " + Math.round(parent.now.current.temperature_2m) + "°" : Weather.place ? "no weather yet" : "no town" }
-                    Dim { text: parent.sun ? "  ·  " + parent.sun[0] + " " : Weather.place ? "" : "  ·  aryshell weather <town>" }
-                    Burnt { text: parent.sun?.[1].slice(11) ?? "" }
-                    Dim { text: parent.now ? "  ·  wind " + Math.round(parent.now.current.wind_speed_10m) + " km/h" : "" }
+            Counter { id: counter; x: 64; y: 10; t: root.t; size: 190; ink: root.c.ink; cut: root.c.cast; digits: [Settings.hour(clock.date), Qt.formatTime(clock.date, "mm")]; half: Settings.half(clock.date) }
+            Item {
+                id: day
+                readonly property var now: Weather.now
+                readonly property var sun: now ? [["sun", now.daily.sunrise[0]], ["dusk", now.daily.sunset[0]], ["sun", now.daily.sunrise[1]]].find(s => new Date(s[1]) > clock.date) : null
+                x: counter.x + counter.width + 34; y: 16
+                z: 1
+                width: (root.tall ? root.wide - 72 : 1002) - x
+                Burnt { width: parent.width; text: Settings.date(clock.date, "dddd").toLowerCase() + " " + "日月火水木金土"[clock.date.getDay()] + "曜日" }
+                Burnt { y: 42; width: parent.width; text: Settings.date(clock.date, "d MMMM").toLowerCase() }
+                Town {
+                    id: town
+                    y: 84
+                    height: 42
+                    t: root.wound
+                    size: 32
+                    family: root.t.fonts.display
+                    ink: root.c.ink; faint: root.c.dim; ground: root.c.void; accent: open ? root.c.ink : root.c.dim
+                    width: parent.width
                 }
-                Item { width: 1; height: 16 }
-                Burnt { visible: !Todo.tasks.length; text: "nothing to do" }
+                Burnt { visible: !town.open; y: 126; width: parent.width; text: day.now ? Weather.name(day.now.current.weather_code) + " " + Math.round(day.now.current.temperature_2m) + "°" : Weather.place ? "no weather yet" : "for the weather" }
+            }
+            // The next hours, and after them the next days.
+            Row {
+                visible: Weather.hours.length > 0
+                x: 72; y: 192
                 Repeater {
-                    model: [...(Todo.next ? [Todo.next] : []), ...Todo.rest].slice(0, Todo.tasks.length > 4 ? 3 : 4)
+                    model: [...Weather.hours, ...Weather.days]
                     Item {
-                        id: task
+                        id: then
                         required property var modelData
-                        width: 930; height: 44
-                        Burnt { id: what; width: Math.min(implicitWidth, 910 - when.width); text: (task.modelData === Todo.next ? "▸ " : "□ ") + task.modelData.what }
-                        Dim { id: when; anchors.left: what.right; text: task.modelData.when ? "  " + (task.modelData === Todo.next ? "in " + root.until(task.modelData.when) : Qt.locale("en_US").toString(task.modelData.when, "ddd d MMM") + " " + task.modelData.time) : "" }
+                        required property int index
+                        width: (root.tall ? root.wide - 144 : 930) / (Weather.hours.length + Weather.days.length); height: 90
+                        Rectangle { visible: then.index === Weather.hours.length; x: -12; y: 6; width: 3; height: 76; color: root.c.dim }
+                        Row {
+                            spacing: 8
+                            Dim { height: 38; text: then.modelData.at; font.pixelSize: 24 }
+                            Burnt { height: 38; text: then.modelData.warm }
+                        }
+                        Dim { y: 38; width: parent.width - 16; height: 46; verticalAlignment: Text.AlignTop; wrapMode: Text.WordWrap; maximumLineCount: 2; lineHeight: 22; lineHeightMode: Text.FixedHeight; text: then.modelData.name; font.pixelSize: 20 }
                     }
                 }
-                Dim { visible: Todo.tasks.length > 4; text: `and ${Todo.tasks.length - 3} more in todo.txt` }
             }
+            Dim { x: 72; y: 281; height: 30; font.pixelSize: 22; text: day.sun ? `${day.sun[0]} ${Settings.time(new Date(day.sun[1]))}, in ${root.until(new Date(day.sun[1]))} · wind ${Math.round(day.now.current.wind_speed_10m)} km/h` : "" }
+            Tasks { t: root.t; c: root.c; home: page; x: 72; y: 312; width: root.tall ? root.wide - 144 : 930; rows: 5.5 }
 
             // ---- the month, and every workspace as a small screen
             Slab {
                 t: root.t; c: root.c
-                x: 1040
+                x: root.tall ? 0 : 1040; y: root.tall ? 590 : 0
                 width: parent.width - x; height: 574
                 Column {
-                    x: 40; y: 8
+                    x: root.tall ? 56 : 40; y: 8
                     width: 640
                     Heading { t: root.tape; text: "month"; note: month.name; opens: month.turn !== 0; onClicked: month.turn = 0 }
                     Item { width: 1; height: 10 }
                     Calendar { id: month; t: root.tape; width: 644; row: 62; size: 32 }
-                    Faint { height: 44; width: 640; text: month.plan || "← → or the wheel: another month" }
+                    Row {
+                        spacing: 12
+                        Cap { anchors.verticalCenter: parent.verticalCenter; ink: root.c.onTape; back: root.c.tape; text: "←"; onClicked: month.turn-- }
+                        Cap { anchors.verticalCenter: parent.verticalCenter; ink: root.c.onTape; back: root.c.tape; text: "→"; onClicked: month.turn++ }
+                        Faint { height: 44; width: 540; text: month.plan || "or the wheel: another month" }
+                    }
                 }
                 Column {
-                    x: 730; y: 8
+                    x: root.tall ? 746 : 730; y: 8
                     width: parent.width - x - 44
                     Heading { id: spaces; readonly property int count: Windows.teams.reduce((n, s) => n + s.windows.length, 0); t: root.tape; text: "workspaces"; note: count ? count + (count === 1 ? " window" : " windows") : "nothing open" }
                     Item { width: 1; height: 10 }
@@ -165,7 +194,7 @@ PanelWindow {
                                 width: screens.side; height: 32 + 9 * width / 16
                                 Rectangle { visible: team.here; x: 6; y: 6; width: parent.width; height: parent.height; color: root.c.hot }
                                 Rectangle { anchors.fill: parent; color: team.here ? root.c.plate : over.containsMouse ? root.c.onTape : root.c.rim }
-                                Word { x: 10; height: 30; width: parent.width - 20 - open.width; text: team.modelData.mark + (team.modelData.name !== team.modelData.mark ? " " + team.modelData.name : ""); color: team.here || over.containsMouse ? root.c.onPlate : root.c.onTape }
+                                Word { x: 10; height: 30; width: parent.width - 20 - open.width; text: Windows.called(team.modelData); color: team.here || over.containsMouse ? root.c.onPlate : root.c.onTape }
                                 Word { id: open; anchors { right: parent.right; rightMargin: 10 } height: 30; font.pixelSize: 20; text: team.modelData.windows.length || "empty"; color: team.here || over.containsMouse ? root.c.onPlate : root.c.onTape }
                                 Rectangle { x: 3; y: 32; width: parent.width - 6; height: parent.height - 35; color: root.c.void }
                                 MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: { const s = team.modelData; root.leave(); Windows.enter(s) } }
@@ -183,7 +212,7 @@ PanelWindow {
                                         color: near.containsMouse ? root.c.rim : root.c.tape
                                         border { width: 2; color: on ? root.c.onTape : root.c.faint }
                                         Emblem { t: root.t; w: win.modelData; on: root.light; anchors.centerIn: parent; width: Math.min(48, 0.62 * parent.height, 0.62 * parent.width); height: width }
-                                        MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: { root.leave(); Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${win.modelData.address}" })`) } }
+                                        MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: event => { if (event.button === Qt.MiddleButton) return Windows.close(win.modelData); root.leave(); Windows.go(win.modelData) } }
                                     }
                                 }
                             }
@@ -195,14 +224,14 @@ PanelWindow {
 
         Item {
             id: below
-            y: 860
-            width: parent.width; height: 524
+            y: page.height - height
+            width: parent.width; height: root.tall ? 1040 : 524
 
             // ---- the machine, with the last two minutes behind each number
             Slab {
                 t: root.t; c: root.c
                 y: 14
-                width: 1300; height: 510
+                width: root.tall ? parent.width : 1300; height: 510
                 Grid {
                     x: 56; y: 8
                     columns: 2
@@ -253,26 +282,24 @@ PanelWindow {
             Item {
                 id: song
                 readonly property var player: Media.player
-                // Only a picture on this machine is shown: one from elsewhere would tell a stranger what plays.
-                readonly property string cover: /^(file:|data:image\/)/.test(player?.trackArtUrl ?? "") ? player.trackArtUrl : ""
                 readonly property real side: sleeve.visible ? 296 : 0
-                x: 1356
-                width: parent.width - x - 56; height: parent.height
+                x: root.tall ? 72 : 1356; y: root.tall ? 526 : 0
+                width: parent.width - x - 56; height: 524
                 Rectangle { visible: sleeve.visible; x: 8; y: 48; width: 264; height: 264; color: root.light ? root.c.hot : "#000000" }
-                Image { id: sleeve; visible: status === Image.Ready; y: 40; width: 264; height: 264; source: song.cover; sourceSize: Qt.size(528, 528); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                Image { id: sleeve; visible: status === Image.Ready; y: 40; width: 264; height: 264; source: Media.cover; sourceSize: Qt.size(528, 528); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 Column {
                     x: song.side; y: 28
                     width: parent.width - x
                     Dot { t: root.t; width: parent.width; height: 84; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 40; text: song.player ? Notifs.clean(Media.title, 80) : "silence"; color: root.c.ink; cast: 0; font.pixelSize: 72 }
-                    Burnt { width: parent.width; text: song.player ? Notifs.clean(song.player.trackArtist, 60) || "unknown artist" : "nothing is playing" }
-                    Dim { width: parent.width; text: song.player ? Notifs.clean(song.player.trackAlbum, 60) : "play something and it shows here" }
+                    Burnt { width: parent.width; text: song.player ? Media.artist || "unknown artist" : "nothing is playing" }
+                    Dim { width: parent.width; text: song.player ? Media.album : "play something and it shows here" }
                     Item { width: 1; height: 14 }
                     Row {
                         visible: !!song.player
                         spacing: 14
-                        Cap { text: "back"; opacity: song.player?.canGoPrevious ? 1 : 0.5; onClicked: if (song.player.canGoPrevious) song.player.previous() }
-                        Cap { text: Media.playing ? "pause" : "play"; on: true; onClicked: song.player.togglePlaying() }
-                        Cap { text: "next"; opacity: song.player?.canGoNext ? 1 : 0.5; onClicked: if (song.player.canGoNext) song.player.next() }
+                        Cap { text: "back"; opacity: Media.canPrevious ? 1 : 0.5; onClicked: Media.previous() }
+                        Cap { text: Media.playing ? "pause" : "play"; on: true; onClicked: Media.toggle() }
+                        Cap { text: "next"; opacity: Media.canNext ? 1 : 0.5; onClicked: Media.next() }
                     }
                 }
                 Row {

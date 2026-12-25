@@ -2,13 +2,16 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import qs.core
 import qs.services
+import "skin.js" as Skin
 
 // What the last command did: "do not disturb: on", in the lower right corner for two seconds. The mouse goes through it.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: t.dark
+    readonly property var s: Skin.of(t, Look.light)
+    readonly property var c: s.now
     readonly property real unit: (screen?.height ?? 1440) / 1440
     readonly property var word: Command.word
 
@@ -37,7 +40,7 @@ PanelWindow {
             id: plate
             x: 28; y: 4
             width: name.width + says.width + 58; height: 56
-            t: root.t
+            t: root.s
             Display {
                 id: name
                 x: 20
@@ -45,7 +48,7 @@ PanelWindow {
                 width: Math.min(implicitWidth, 420)
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                t: root.t
+                t: root.s
                 text: root.word?.name ?? ""
                 color: root.c.fg
                 font.pixelSize: 28
@@ -59,7 +62,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.PlainText
                     text: root.word?.says ?? ""
-                    color: root.c.acc
+                    color: root.c.accText
                     font { family: root.t.fonts.mono; pixelSize: 16 }
                 }
             }

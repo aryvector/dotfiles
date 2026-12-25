@@ -5,10 +5,11 @@ Item {
     id: root
     property var t
     property var digits                     // [hours, minutes]
+    property string half                    // "pm", for a clock of twelve hours
     property real size: 320
     property color ink
     property color cut
-    implicitWidth: top.width
+    implicitWidth: top.width + (half ? noon.width + 0.03 * size : 0)
     implicitHeight: Math.round(0.8875 * size)
     component Digits: Row {
         id: row
@@ -21,4 +22,5 @@ Item {
     }
     Digits { x: Math.round(root.size / 27); y: x; colour: root.cut }
     Digits { id: top; colour: root.ink }
+    Dot { id: noon; visible: root.half; t: root.t; x: top.width + 0.03 * root.size; y: 0.1 * root.size; text: root.half; color: root.ink; cut: root.cut; cast: Math.max(1, Math.round(root.size / 90)); font.pixelSize: Math.max(16, Math.round(root.size / 4)) }
 }

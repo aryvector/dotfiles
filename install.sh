@@ -5,6 +5,7 @@
 #   ./install.sh --dry-run              ask and show, change nothing
 #   ./install.sh --yes                  no questions: what is not named below is as in [brackets]
 #   ./install.sh --uninstall            take back what it did and restore the backups
+#   ./install.sh --login                the login screen looks like your theme too; --login-off brings back the old one
 #
 #   --themes menu,ink                   which themes; the first one is the one that is on [all]
 #   --weather "Oslo"                    the town for the weather, or off [off]
@@ -28,6 +29,8 @@ title() { printf '\n%s\n' "$1"; }
 line() { if [[ $1 == ' '* ]]; then printf '  %s\n' "$1"; else printf '%s\n' "$*" | fold -s -w 110 | sed '1s/^/  /;2,$s/^/      /'; fi; }
 
 # ---- the words after ./install.sh
+
+case ${1:-} in --login | --login-off) exec "$repo/greeter/install.sh" "$@" ;; esac
 
 themes='' weather='' lyrics='' wallpapers='' switch='' yes='' dry='' uninstall=''
 while (($#)); do
@@ -467,6 +470,7 @@ if [[ $uninstall ]]; then
   title "This stays:"
   if ((${#packages[@]})); then line "the packages. To remove those that nothing else needs:"; line "    sudo pacman -Rsu ${packages[*]}"; fi
   line "this folder, $repo"
+  [[ ! -e /usr/share/aryshell-login ]] || line "the login screen. To take it back:  ./install.sh --login-off"
   line "pictures of your own in $data, and your choices and copies of program files from before in $state, if there are any"
   agree "Take all of this back?"
   if [[ $running ]]; then
@@ -521,7 +525,7 @@ fi
 title "Good to know"
 line "Files that are replaced go to  $backup  first. ./install.sh --uninstall takes everything back."
 line "Keep this folder: your desktop reads the shell from it."
-line "While it is on, aryshell uses these keys: Super with Tab, Space, the key left of 1, or A B C E G H I K L M N O R T V X, and Super+Shift with A N R T X. If you have something else on one of them, or on Super+W, that does not work until you switch it off."
+line "While it is on, aryshell uses these keys: Super with Tab, Space, the comma, the key left of 1, or A B C E G H I K L M N O R T V X, and Super+Shift with A B N R T X or 1 to 9. If you have something else on one of them, or on Super+W, that does not work until you switch it off."
 if [[ $lyrics == yes ]]; then line "For the words of the song that plays, its title and artist go to lrclib.net. To stop that:  aryshell lyrics off"; fi
 line "If you have a bar of your own, such as waybar, it keeps running beside aryshell until you take it out of your config."
 systemctl is-active -q NetworkManager 2>/dev/null || line "NetworkManager does not run here, so the bar will say that there is no connection."

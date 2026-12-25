@@ -6,10 +6,12 @@
 # aryshell theme                  the theme switcher; "theme <name>", "theme next", "theme list" go without it
 # aryshell wallpaper              the pictures of the theme that is on; "wallpaper <name>" takes one, "wallpaper none" takes it away
 # aryshell mix <part> <theme>     take the window, icons, clock, sounds, cursor or fetch from another theme; "own" gives it back
+# aryshell settings               the settings window; "settings weather" opens it there
 # aryshell weather <town>         the weather on the desktop; "weather off" asks nobody anything any more
 # aryshell lyrics on|off          the words of the song that plays; they come from lrclib.net, which gets title and artist
 # aryshell record                 film a part of the screen, or all of it with a click; the same again stops it
 # aryshell text                   copy the words in a part of the screen, Japanese too
+# aryshell screenshot             a picture of a part of the screen, or all of it with a click: in the clipboard and in Pictures/screenshots
 # aryshell lock           lock the screen; comes back once it is locked, or says that it is not
 # aryshell awake on|off|toggle|status   no sleep, no lock by itself and no dark screen until switched off
 # aryshell apps on, apps off      terminal, editor, files and the other programs follow the theme, or are as before
@@ -68,9 +70,40 @@ put() {
 }
 on() { jq -r ".theme // \"menu\"" "$state/state.json" 2>/dev/null || echo menu; }
 themes=$(dirname "$self")/../shell/themes
-built() { [[ $1 =~ ^[a-z][a-z0-9-]*$ ]] && jq -e '.status != "coming"' "$themes/$1/theme.json" >/dev/null 2>&1; }
-known() { built "$1" || { echo "$1 is not a theme that is built; aryshell theme list shows them" >&2; exit 1; }; }
+# The words that look most like the first: "main menu, manga page", or nothing when none does.
+near() {
+  printf '%s\n' "${@:2}" | awk -v a="$1" '
+    { b = $0; m = length(a); n = length(b); for (j = 0; j <= n; j++) d[0, j] = j
+      for (i = 1; i <= m; i++) { d[i, 0] = i; for (j = 1; j <= n; j++) {
+        c = d[i-1, j-1] + (substr(a, i, 1) != substr(b, j, 1)); if (d[i-1, j] + 1 < c) c = d[i-1, j] + 1; if (d[i, j-1] + 1 < c) c = d[i, j-1] + 1
+        if (i > 1 && j > 1 && substr(a, i, 1) == substr(b, j-1, 1) && substr(a, i-1, 1) == substr(b, j, 1) && d[i-2, j-2] + 1 < c) c = d[i-2, j-2] + 1
+        d[i, j] = c } }
+      if (index(b, a) == 1 && m > 1) d[m, n] = 1
+      if (d[m, n] <= (m < 6 ? 2 : 3) && d[m, n] < m && (best == "" || d[m, n] < least)) { least = d[m, n]; best = b } }
+    END { print best }'
+}
+# wrong <what it is not> <what shows them all> <word> <the right words>...
+wrong() { local close; close=$(near "$3" "${@:4}"); echo "$3 is not $1${close:+, did you mean $close?} ($2 shows them all)" >&2; exit 1; }
+# A theme by its folder or by the name it shows: mix, koma, "main menu", main-menu. Sets $theme to the folder.
+known() {
+  local id name word names=()
+  word=$(tr -d ' _-' <<<"${1,,}")
+  while IFS=$'\t' read -r id name; do
+    [[ $word == "$id" || $word == "$(tr -d ' _-' <<<"${name,,}")" ]] && theme=$id && return
+    names+=("$name"); [[ $name == "$id" ]] || names+=("$id")
+  done < <(jq -r 'select(.status != "coming") | "\(.id)\t\(.name | rtrimstr("_"))"' "$themes"/*/theme.json)
+  wrong "a theme" "aryshell theme list" "$1" "${names[@]}"
+}
 opened() { [[ $(answer -c aryshell ipc call switcher open "$1" 2>/dev/null) == true ]] || { echo "the shell is not on" >&2; exit 1; }; }
+
+# The picture stands still while the box is drawn, or a video would have gone on.
+still=
+freeze() {
+  command -v hyprpicker >/dev/null || return
+  hyprpicker -r -z 9>&- >/dev/null 2>&1 & still=$!
+  for _ in $(seq 20); do hyprctl layers | grep -q 'namespace: hyprpicker' && break; sleep 0.05; done      # the box has to come on top of it
+}
+thaw() { [[ -z $still ]] || kill "$still"; }
 
 gone() { [[ -z $(ours) ]]; }
 stop() {
@@ -156,6 +189,7 @@ case "${1:-} ${2:-}" in
   echo "$1"
   ;;
 "theme " | "wallpaper ") opened "$1" ;;
+"settings "*) [[ $(answer -c aryshell ipc call settings open "${2:-}" 2>/dev/null) == true ]] || { echo "the shell is not on" >&2; exit 1; } ;;
 "theme list")
   on=$(on)
   for f in "$themes"/*/theme.json; do jq -r '"\(.order)\t\(.id)\t\(.name)\t\(.status // "")"' "$f"; done | sort -n |
@@ -163,9 +197,9 @@ case "${1:-} ${2:-}" in
   ;;
 "theme next") hyprctl -q dispatch 'hl.dsp.event("aryshell theme next")' ;;
 "theme "?*)
-  known "$2"
-  put --arg v "$2" '.theme = $v'
-  jq -r .name "$themes/$2/theme.json"
+  known "${*:2}"
+  put --arg v "$theme" '.theme = $v'
+  jq -r .name "$themes/$theme/theme.json"
   ;;
 "wallpaper "?*)
   on=$(on)
@@ -178,12 +212,13 @@ case "${1:-} ${2:-}" in
   ;;
 "mix "?*)
   on=$(on)
-  [[ $2 =~ ^(window|icons|clock|sounds|cursor|fetch)$ && ${3:-} ]] || { echo "aryshell mix window|icons|clock|sounds|cursor|fetch <theme>|own" >&2; exit 1; }
+  [[ $2 =~ ^(window|icons|clock|sounds|cursor|fetch)$ ]] || wrong "a part of a theme" "aryshell mix window" "$2" window icons clock sounds cursor fetch
+  [[ ${3:-} ]] || { echo "aryshell mix window|icons|clock|sounds|cursor|fetch <theme>|own" >&2; exit 1; }
   if [[ $3 == own ]]; then put --arg t "$on" --arg p "$2" 'del(.mix[$t][$p])'
   else
-    known "$3"
-    jq -e --arg p "$2" '.parts[$p]' "$themes/$3/theme.json" >/dev/null || { echo "$3 has no $2 of its own" >&2; exit 1; }
-    put --arg t "$on" --arg p "$2" --arg v "$3" '.mix[$t][$p] = $v'
+    known "${*:3}"
+    jq -e --arg p "$2" '.parts[$p]' "$themes/$theme/theme.json" >/dev/null || { echo "$3 has no $2 of its own" >&2; exit 1; }
+    put --arg t "$on" --arg p "$2" --arg v "$theme" '.mix[$t][$p] = $v'
   fi
   echo "$2: $3"
   ;;
@@ -192,9 +227,9 @@ case "${1:-} ${2:-}" in
   echo "no weather, no requests"
   ;;
 "weather "?*)
-  # The town is sent once. Only the place rounded to about 11 km is kept, and only on this machine.
+  # The town is sent once. Its name and the place rounded to about 11 km are kept, only on this machine.
   found=$(curl -q -fsS -m 20 -A weather -G https://geocoding-api.open-meteo.com/v1/search --data-urlencode "name=${*:2}" -d count=1) || exit 1
-  spot=$(jq -er '.results[0] // empty | "\(.latitude * 10 | round / 10) \(.longitude * 10 | round / 10)"' <<<"$found") || { echo "no such town" >&2; exit 1; }
+  spot=$(jq -er '.results[0] // empty | "\(.latitude * 10 | round / 10) \(.longitude * 10 | round / 10)\n\(.name | gsub("\\s+"; " "))"' <<<"$found") || { echo "no such town" >&2; exit 1; }
   mkdir -p "$state"
   echo "$spot" >"$state/place"
   jq -r '.results[0] | "weather for \(.name), \(.country)"' <<<"$found"
@@ -230,17 +265,31 @@ case "${1:-} ${2:-}" in
   folder) xdg-open "${out%/*}" ;;
   esac
   ;;
+"screenshot ")
+  need slurp grim wl-copy
+  exec 9>"$run/text.lock"; flock -n 9 || exit 0
+  freeze
+  area=$(slurp -o) || { thaw; exit 0; }
+  pictures=$(xdg-user-dir PICTURES 2>/dev/null); [[ ${pictures:-$HOME} == "$HOME" ]] && pictures=$HOME/Pictures
+  out="$pictures/screenshots/$(date +%F_%H-%M-%S).png"
+  mkdir -p "${out%/*}"
+  grim -g "$area" "$out" || { thaw; notify-send -a screenshot "No picture was taken"; exit 1; }
+  thaw
+  wl-copy --type image/png <"$out" 9>&-
+  flock -u 9
+  case $(notify-send -a screenshot -i "$out" -A default="open it" -A folder="show the folder" "Screenshot copied" "${out##*/} in ${pictures##*/}/screenshots") in
+  default) xdg-open "$out" ;;
+  folder) xdg-open "${out%/*}" ;;
+  esac
+  ;;
 "text ")
   need tesseract slurp grim wl-copy
   exec 9>"$run/text.lock"; flock -n 9 || exit 0
-  # The picture stands still while the box is drawn, or a video would have gone on.
-  still=
-  if command -v hyprpicker >/dev/null; then hyprpicker -r -z 9>&- >/dev/null 2>&1 & still=$!
-    for _ in $(seq 20); do hyprctl layers | grep -q 'namespace: hyprpicker' && break; sleep 0.05; done; fi      # the box has to come on top of it
-  area=$(slurp) || { [[ $still ]] && kill "$still"; exit 0; }
+  freeze
+  area=$(slurp) || { thaw; exit 0; }
   shot=$(mktemp -p "$run" text.XXXXXX.png); trap 'rm -f "$shot"' EXIT
   grim -s 3 -g "$area" "$shot"      # three times as large: tesseract reads letters of 30 pixels best
-  [[ $still ]] && kill "$still"
+  thaw
   # A box that is much higher than wide holds Japanese that runs down.
   IFS=' x' read -r _ wide high <<<"$area"
   how=(-l jpn+eng --psm 6); ((high * 2 > wide * 3)) && how=(-l jpn_vert --psm 5)
@@ -301,10 +350,17 @@ case "${1:-} ${2:-}" in
   check 'require("aryshell.init") in hyprland.lua' "grep -q '^require(\"aryshell.init\")' '$config/hypr/hyprland.lua'"
   check "aryshell-lock.service, which starts a crashed lock screen again" "systemctl --user cat aryshell-lock.service"
   check "Hyprland config without errors" "[[ -z \$(hyprctl configerrors | tr -d '[:space:]') ]]"
+  [[ ! -e /usr/share/aryshell-login ]] || check "the login screen is that of this folder; if not: ./install.sh --login" "'$(dirname "$self")/../greeter/install.sh' same"
   echo "mode     $(cat "$state/mode" 2>/dev/null || echo off)"
   echo "notifications go to $(ps -o comm= -p "$(notifier)" 2>/dev/null || echo nobody)"
   qs --version
   exit $bad
   ;;
-*) sed -n '2,/^set /s/^# *//p' "$0"; exit 1 ;;
+" " | "help "* | "-h "* | "--help "*) sed -n '2,/^set /s/^# *//p' "$0" | sed '$d' ;;
+*)
+  mapfile -t words < <(sed -n '2,/^set /s/^# aryshell \([a-z]*\).*/\1/p' "$0" | sort -u)
+  [[ " ${words[*]} " == *" $1 "* ]] || wrong "a command" "aryshell help" "$1" "${words[@]}"
+  echo "$* is not a command, there is: $(sed -nE "2,/^set /s/^# (aryshell $1.*[^ ])  +.*/\1/p" "$0" | paste -sd, | sed 's/,/, /g')" >&2
+  exit 1
+  ;;
 esac

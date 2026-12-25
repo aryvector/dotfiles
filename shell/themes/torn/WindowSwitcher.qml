@@ -14,8 +14,9 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: t.dark         // she only comes out of the dark: the same in the light look
-    readonly property real unit: (screen?.height ?? 1440) / 1440     // the window has no size until it is shown
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 1700)     // the window has no size until it is shown
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real lift: ((screen?.height ?? 1440) - 1440 * unit) / 2      // in the middle of an upright screen
 
     property bool open: false               // Super+Tab is held. Not always visible: see "quiet" in hypr/init.lua
     property var order: []                  // the windows, last used first and the one we came from at the end. Fixed while it is open
@@ -102,7 +103,7 @@ PanelWindow {
         space = next.id;
         chosen = order.find(w => next.windows.includes(w)) ?? null;
     }
-    function focus(w) { Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`) }
+    function focus(w) { Windows.go(w) }
     function go() {
         const team = Windows.teams.find(s => s.id === space);        // gone when its last window has just closed
         if (chosen) focus(chosen);
@@ -158,14 +159,16 @@ PanelWindow {
         sourceComponent: FrameLog {
             openedAt: root.openedAt
             running: root.visible
-            state: JSON.stringify(root.order.map(w => [w, root.places[w.address]]).filter(p => p[1]).map(([w, p]) => [w.address, ...[p.x, p.y, p.w, p.h, p.w, p.h].map(v => Math.round(v * root.unit))]))
+            state: JSON.stringify(root.order.map(w => [w, root.places[w.address]]).filter(p => p[1]).map(([w, p]) => [w.address, ...[p.x, p.y + root.lift / root.unit, p.w, p.h, p.w, p.h].map(v => Math.round(v * root.unit))]))
         }
     }
 
     component Burnt: Dot { t: root.t; color: root.c.ink; cast: 3 }
     component Dim: Burnt { color: root.c.dim }
 
+    Rectangle { anchors.fill: parent; color: root.c.void }
     Rectangle {
+        y: root.lift
         width: root.wide
         height: 1440
         scale: root.unit
@@ -182,7 +185,7 @@ PanelWindow {
                 readonly property bool here: team.id === Windows.idOf(root.from?.workspace)
                 x: modelData.x; y: modelData.y
                 width: modelData.w; height: modelData.h
-                Burnt { id: digit; anchors.horizontalCenter: parent.horizontalCenter; y: 20; height: 0.86 * font.pixelSize; text: mark.team.mark; cast: 8; elide: Text.ElideNone; font.pixelSize: Math.min(192, 16 * Math.floor(Math.min(mark.width * 1.85, mark.height * 0.6) / 16)) }
+                Burnt { id: digit; anchors.horizontalCenter: parent.horizontalCenter; y: 20; height: 0.86 * font.pixelSize; text: mark.team.mark.toLowerCase(); cast: 8; elide: Text.ElideNone; font.pixelSize: Math.min(192, 16 * Math.floor(Math.min(mark.width * 1.85, mark.height * 0.6) / 16)) }
                 Burnt { visible: mark.here && mark.width > 80; anchors { horizontalCenter: parent.horizontalCenter; top: digit.bottom; topMargin: 10 } horizontalAlignment: Text.AlignHCenter; text: "you are\nhere"; lineHeight: 22; lineHeightMode: Text.FixedHeight; font.pixelSize: 22 }
             }
         }
@@ -240,7 +243,7 @@ PanelWindow {
             readonly property real high: w ? size[1] * k : 0
             readonly property string name: w ? Apps.of(w).name : "empty"
             readonly property string letter: root.letters.find(l => l.w === w)?.letter ?? ""
-            readonly property string place: "workspace " + Windows.label(root.space)
+            readonly property string place: "workspace " + Windows.called(root.space)
             readonly property string kind: !w ? "" : w.lastIpcObject.pinned ? "pinned" : w.lastIpcObject.floating ? "floating" : "tiled"
             // The upper left corner of the window.
             x: Math.round(tall ? (root.wide - wide - 330) / 2 + 330 : (root.wide - wide) / 2)
@@ -251,14 +254,14 @@ PanelWindow {
                 width: 64; height: 64
                 color: root.c.ink
                 Rectangle { z: -1; x: 6; y: 6; width: 64; height: 64; color: "#000000" }
-                Dot { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; height: 62; text: stage.letter; color: root.c.void; font.pixelSize: 48 }
+                Dot { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; height: 62; text: stage.letter.toLowerCase(); color: root.c.void; font.pixelSize: 48 }
             }
 
             // above
             Rectangle {
                 visible: !stage.tall
                 x: -70; y: -116
-                width: Math.max(stage.w ? 660 : 940, stage.wide - 90); height: 116
+                width: Math.max(title.x + 24 + where.width + 64 + Math.min(title.implicitWidth, 360), stage.w ? 660 : 940, stage.wide - 90); height: 116
                 color: root.c.void
                 Rectangle { x: -28; width: 28; height: 116; color: "#010101" }
                 Rip { t: root.t; x: -120; y: -4; width: parent.width + 180; height: 9; from: 700; row: 5 }
@@ -268,16 +271,16 @@ PanelWindow {
                     height: 116
                     spacing: 22
                     Emblem { visible: !!stage.w; t: root.t; w: stage.w; width: 80; height: 80; anchors.verticalCenter: parent.verticalCenter }
-                    Burnt { height: 112; text: stage.name; cast: 8; font.pixelSize: 96; width: Math.min(implicitWidth, 560) }
+                    Burnt { height: 112; text: stage.name; cast: 8; font.pixelSize: 96; width: Math.min(implicitWidth, root.wide / 4.6) }
                     Letter { anchors.verticalCenter: parent.verticalCenter }
-                    Burnt { height: 116; font.pixelSize: 32; text: stage.w ? Apps.title(stage.w) : "nothing open here"; width: Math.max(0, Math.min(implicitWidth, where.x - x - 40)); visible: width > 60 || !stage.w }
+                    Burnt { id: title; height: 116; font.pixelSize: 32; text: stage.w ? Apps.title(stage.w) : "nothing open here"; width: Math.max(0, Math.min(implicitWidth, where.x - x - 40)); visible: width > 60 || !stage.w }
                 }
-                Row { id: where; anchors { right: parent.right; rightMargin: 24 } Burnt { height: 116; text: stage.place } Dim { height: 116; visible: stage.kind; text: "  ·  " } Burnt { height: 116; text: stage.kind } }
+                Row { id: where; anchors { right: parent.right; rightMargin: 24 } Burnt { height: 116; width: Math.min(implicitWidth, 330); text: stage.place } Dim { height: 116; visible: stage.kind; text: "  ·  " } Burnt { height: 116; text: stage.kind } }
             }
             // beside
             Rectangle {
                 visible: stage.tall
-                x: -330; y: 40
+                x: -330; y: Math.min(40, hers.y + hers.height - 24 - stage.y - height)       // it stays in her band
                 width: 330; height: beside.height + 56
                 color: root.c.void
                 Rectangle { y: -28; width: 330; height: 28; color: "#010101" }
@@ -289,8 +292,9 @@ PanelWindow {
                     Emblem { t: root.t; w: stage.w; width: 80; height: 80 }
                     Burnt { text: stage.name; cast: 8; width: 290; font.pixelSize: Math.min(96, 16 * Math.floor(560 / Math.max(1, stage.name.length) / 16)) || 32 }
                     Letter {}
-                    Burnt { text: Apps.title(stage.w); width: 284; font.pixelSize: 32 }
-                    Row { Burnt { text: stage.place } Dim { text: " · " } Burnt { text: stage.kind } }
+                    Burnt { text: Apps.title(stage.w); width: 284; wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 34; lineHeightMode: Text.FixedHeight; font.pixelSize: 32 }
+                    Burnt { width: 290; text: stage.place }
+                    Dim { text: stage.kind }
                 }
             }
 
@@ -324,12 +328,13 @@ PanelWindow {
         // The widest piece of the wound that is left holds the counter.
         Counter {
             readonly property var room: root.made.left
-            readonly property int fits: 16 * Math.floor(Math.min(320, room.w / 2.75, room.h * 0.9) / 16)
+            readonly property int fits: 16 * Math.floor(Math.min(320, room.w / (half ? 3.4 : 2.75), room.h * 0.9) / 16)
             visible: fits >= 96
             x: room.x + (room.w - width) / 2; y: room.y + (room.h - height) / 2 - 8
             t: root.t; ink: root.c.ink; cut: "#000000"
             size: Math.max(16, fits)
-            digits: [Qt.formatTime(clock.date, "hh"), Qt.formatTime(clock.date, "mm")]
+            digits: [Settings.hour(clock.date), Qt.formatTime(clock.date, "mm")]
+            half: Settings.half(clock.date)
         }
         SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.visible }
 

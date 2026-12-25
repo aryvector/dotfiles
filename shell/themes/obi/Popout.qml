@@ -13,9 +13,10 @@ PanelWindow {
     property real lift: 52             // the height of what it stands on
     property real middle: 0            // where the part is, in units
     property real wide: 340
+    property var keys: null            // a function that takes a key: true when it was for it
     default property alias content: inside.data
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property real room: (screen?.width ?? 2560) / unit
 
     onVisibleChanged: {
@@ -24,8 +25,6 @@ PanelWindow {
             Busy.popout = root;
         } else if (Busy.popout === root) Busy.popout = null;
     }
-    // Under a fullscreen window it would hold the keys unseen.
-    Connections { target: Busy; function onOnChanged() { if (Busy.on) root.visible = false } }
     function toggle(item) {
         if (visible) return visible = false;
         middle = item.mapToItem(null, item.width / 2, 0).x / unit;
@@ -55,6 +54,7 @@ PanelWindow {
         border { width: 2; color: root.c.rule }
         focus: true
         Keys.onEscapePressed: Switches.ask ? Switches.answer(false) : root.visible = false
+        Keys.onPressed: event => root.keys?.(event)
         Item { id: inside; x: 2; y: 2; width: parent.width - 4 }
     }
 }

@@ -11,7 +11,7 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property var word: Command.word
 
     onWordChanged: {
@@ -26,7 +26,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
     // Under the tall band of an empty page, else on top of the strip.
-    margins { bottom: (Windows.bare.includes(screen?.name) ? 16 : 64) * unit; right: 20 * unit }
+    margins { bottom: (Windows.bare.includes(screen?.name) ? 24 : 76) * unit; right: 24 * unit }
     implicitWidth: leaf.width * unit
     implicitHeight: 60 * unit
     WlrLayershell.layer: WlrLayer.Overlay

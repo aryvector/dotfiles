@@ -1,6 +1,7 @@
 import QtQuick
 
-// What is burnt into the tape: letters of 16 by 16 dots, in lower case, with a hard shadow where they lie on the wound.
+// What is burnt into the tape: letters of 16 by 16 dots, with a hard shadow where they lie on the wound. The theme writes
+// its own words in lower case; a title, a link or a copied text stays as it is.
 Text {
     id: root
     property var t
@@ -9,7 +10,7 @@ Text {
     textFormat: Text.PlainText
     elide: Text.ElideRight
     verticalAlignment: Text.AlignVCenter
-    font { family: t.fonts.display; capitalization: Font.AllLowercase; pixelSize: 24 }
+    font { family: t.fonts.display; pixelSize: 24 }
     renderType: font.pixelSize >= 40 ? Text.CurveRendering : Text.QtRendering
     Loader {
         z: -1

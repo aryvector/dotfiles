@@ -20,7 +20,6 @@ PanelWindow {
     readonly property var night: Object.assign({}, t, { c: t.dark })
     readonly property bool shown: Windows.bare.includes(modelData?.name)
     readonly property bool ready: hers.status !== Image.Loading && (!own.visible || own.status !== Image.Loading)
-    readonly property var english: Qt.locale("en_US")
 
     screen: modelData
     anchors { left: true; right: true; top: true; bottom: true }
@@ -102,10 +101,10 @@ PanelWindow {
 
     // ---------- what the paper says
     readonly property string said: {
-        if (!sun) return Weather.place ? "The weather is not here yet. It tries again every minute." : "No town is set. To see when the sun comes up, type aryshell weather and the name of your town.";
+        if (!sun) return Weather.place ? "The weather is not here yet. It tries again every minute." : "No town is set. Click here to set one, and this says when the sun comes up.";
         const early = now >= sun.up || now < sun.down, to = early ? sun.set : sun.rise;
         const ms = dark ? ((sun.up - now + 1440) % 1440) * 60000 : ((sun.down - now + 1440) % 1440) * 60000;
-        return (dark ? "The sun comes up at " : "The sun goes down at ") + Qt.formatTime(to, "hh:mm") + ". " + Words.left(ms, dark ? "night" : "day");
+        return (dark ? "The sun comes up at " : "The sun goes down at ") + Settings.time(to) + ". " + Words.left(ms, dark ? "night" : "day");
     }
     readonly property string trouble: Stats.cpuHeat >= 90 ? "cpu is hot" : Stats.gpuHeat >= 90 ? "gpu is hot" : Stats.memory > 0.93 * Stats.memoryAll ? "memory is full" : ""
     function enter(id) { Hyprland.dispatch(`hl.dsp.focus({ workspace = ${id} })`) }
@@ -136,7 +135,9 @@ PanelWindow {
         readonly property bool foreign: root.picture !== "" && !/\/her(-\w+)?\.png$/.test(root.picture)
         visible: root.shown
         width: 2560; height: 1440
-        scale: Math.min(root.width / 2560, root.height / 1440)
+        // On a screen that stands upright its right part: the paper is there, and the workspaces come beside it.
+        readonly property bool tall: root.height > root.width
+        scale: tall ? root.height / 1440 : Math.min(root.width / 2560, root.height / 1440)
         transformOrigin: Item.TopLeft
         x: root.width - 2560 * scale
 
@@ -210,13 +211,14 @@ PanelWindow {
                 id: space
                 required property int index
                 readonly property var team: Windows.teams.find(team => team.id === index + 1) ?? null
-                readonly property bool here: Windows.teams[Windows.current]?.id === index + 1
+                readonly property bool here: Windows.teams[Windows.currentOn(root.modelData?.name)]?.id === index + 1
                 readonly property bool open: !!team?.windows.length
                 readonly property bool day: Look.light && !page.foreign
                 readonly property var on: day ? root.day : root.night
                 y: 150 + 82 * index - 36
-                x: 70
+                x: page.tall ? 2560 - root.width / page.scale + 10 : 70
                 width: 270; height: 72
+                Rectangle { visible: page.tall; anchors { fill: parent; topMargin: -5; bottomMargin: -5 } color: space.on.c.bg }
                 hoverEnabled: true
                 onClicked: root.enter(index + 1)
                 Image {
@@ -246,7 +248,7 @@ PanelWindow {
                     required property var modelData
                     x: 2060
                     y: 40 + 1360 * (modelData[1] - root.sun.down) / (root.sun.up - root.sun.down) - height / 2
-                    text: String(modelData[0]).padStart(2, "0")
+                    text: Settings.twelve ? (modelData[0] % 12 || 12) + (modelData[0] < 12 ? "am" : "pm") : String(modelData[0]).padStart(2, "0")
                     color: modelData[1] <= root.now ? root.day.c.fg : root.day.c.muted
                 }
             }
@@ -266,10 +268,20 @@ PanelWindow {
             Item {
                 visible: Look.shows("clock")
                 width: parent.width
-                M { visible: written.theme === "ink"; y: 93; text: Qt.formatTime(clock.date, "hh:mm"); font { pixelSize: 42; bold: true; letterSpacing: -1 } }
+                MouseArea { width: 380; height: 580; onClicked: Busy.toggle("dashboard") }
+                M { visible: written.theme === "ink"; x: 38; y: 93; text: Settings.time(clock.date); font { pixelSize: 42; bold: true; letterSpacing: -1 } }
                 // A clock from another theme stands where the digits are. By night it is drawn for a dark ground.
-                Rectangle { visible: written.theme !== "ink" && !Look.light; x: -8; y: 90; width: 262; height: 58; color: root.night.c.bg }
-                Part { id: written; readonly property bool mine: theme === "ink"; name: "Clock"; fit: true; x: mine ? 282 : 0; y: mine ? 74 : 94; width: mine ? 100 : 246; height: mine ? 508 : 50 }
+                Rectangle { visible: written.theme !== "ink" && !Look.light; x: -8; y: 90; width: 250; height: 58; color: root.night.c.bg }
+                Part { id: written; readonly property bool mine: theme === "ink"; name: "Clock"; fit: true; x: mine ? 282 : 38; y: mine ? 74 : 94; width: mine ? 100 : 196; height: mine ? 508 : 50 }
+                // The way to config, before the time as in the bar, which is not there on an empty screen.
+                Emblem {
+                    y: 106
+                    width: 26; height: 26
+                    k: root.day
+                    paper: written.mine || Look.light
+                    app: ({ emblem: "settings", name: "config" })
+                    MouseArea { anchors { fill: parent; margins: -10 } cursorShape: Qt.PointingHandCursor; onClicked: Busy.toggle("config") }
+                }
                 Written {
                     x: 248; y: 98
                     k: root.day
@@ -278,7 +290,7 @@ PanelWindow {
                     pitch: 24
                     font.pixelSize: 21
                 }
-                Dim { y: 152; width: 238; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.pixelSize: 16; text: clock.date.toLocaleDateString(root.english, "ddd d MMM").toLowerCase() + (Weather.now ? ` · ${Weather.name(Weather.now.current.weather_code)} ${Math.round(Weather.now.current.temperature_2m)}°` : "") }
+                Dim { y: 152; width: 238; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.pixelSize: 16; text: Settings.date(clock.date, "ddd d MMM").toLowerCase() + (Weather.now ? ` · ${Weather.name(Weather.now.current.weather_code)} ${Math.round(Weather.now.current.temperature_2m)}°` : "") }
             }
             Brush {
                 visible: Look.shows("night")
@@ -291,6 +303,7 @@ PanelWindow {
                 elide: Text.ElideRight
                 lineHeight: 29; lineHeightMode: Text.FixedHeight
                 font.pixelSize: 20
+                MouseArea { visible: !Weather.place; anchors.fill: parent; onClicked: Settings.show("weather") }
             }
 
             Item {
@@ -321,30 +334,31 @@ PanelWindow {
                         Item {
                             id: task
                             required property var modelData
-                            readonly property bool late: !!modelData.when && Words.until(modelData, clock.date) === "late"
+                            readonly property bool late: !!modelData.when && Todo.late(modelData)
                             width: 236; height: 31
                             Rectangle { y: 7; width: 17; height: 17; color: "transparent"; border { width: 2; color: root.day.c.fg } }
+                            MouseArea { x: -8; width: 32; height: 31; onClicked: Todo.tick(task.modelData) }
                             M { x: 28; width: 236 - x - (over.visible ? over.width + 8 : 0); anchors.verticalCenter: parent.verticalCenter; text: task.modelData.what; font.pixelSize: 16 }
                             Wait { id: over; visible: task.late; k: root.day; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "late" }
                         }
                     }
                     Dim { visible: tasks.list.length > 4; height: 31; verticalAlignment: Text.AlignVCenter; leftPadding: 28; text: `and ${tasks.list.length - 3} more` }
                     Brush { visible: !Todo.tasks.length; height: 40; verticalAlignment: Text.AlignVCenter; k: root.day; text: "Nothing is left to do." }
-                    Dim { visible: !Todo.tasks.length; text: "one line in todo.txt is one task" }
+                    Dim { visible: !Todo.tasks.length; text: "the dashboard takes a new one" }
                 }
                 Row {
                     visible: !!Todo.next?.time
                     y: 178
                     spacing: 10
                     M {
-                        readonly property string full: Todo.next ? Todo.next.what + " at " + Todo.next.time : ""
+                        readonly property string full: Todo.next ? Todo.next.what + " at " + Settings.time(Todo.next.when) : ""
                         width: Math.min(implicitWidth, 226 - soon.width)
                         anchors.verticalCenter: parent.verticalCenter
                         // Too long for the line: the tag says when.
                         text: full.length * 9.7 > 226 - soon.width ? Todo.next?.what ?? "" : full
                         font.pixelSize: 16
                     }
-                    Wait { id: soon; k: root.day; text: Todo.next ? Words.until(Todo.next, clock.date) : "" }
+                    Wait { id: soon; k: root.day; text: Todo.next ? Words.until(Todo.next, clock.date, Settings) : "" }
                 }
             }
 
@@ -422,6 +436,8 @@ PanelWindow {
                 }
             }
 
+            // What runs, and is not to be forgotten.
+            M { y: 1260; width: 380; font.bold: true; text: [Pomodoro.begun ? Pomodoro.name + " " + Pomodoro.time + (Pomodoro.running ? "" : " stopped") : "", Idle.awake ? "stays awake" : "", Battery.here ? "battery " + Battery.level + "%" + (Battery.charging ? ", charging" : "") : ""].filter(Boolean).join(" · ") }
             M { y: 1286; text: (Audio.muted ? "muted" : "vol " + Audio.volume) + " · " + (Net.online ? `${Net.kind === "wifi" ? "wi-fi" : "wired"} ↓${Net.rate} mb/s` : "offline") + (Audio.deaf ? " · mic off" : "") }
             M { y: 1312; text: (Vpn.state === "connected" ? "vpn " + Vpn.place : Vpn.state === "error" ? "vpn failed" : Vpn.state ? "vpn " + (Vpn.state === "disconnected" ? "off" : Vpn.state) : "no vpn") + (Updates.list.length ? ` · ${Updates.list.length} updates` : "") }
             Wait {

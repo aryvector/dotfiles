@@ -12,10 +12,10 @@ Rectangle {
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     property var bar: null                // its window, for what it opens; without one it is only a picture
-    property int shown: Windows.current   // the pole that is lit
+    property int shown: Windows.currentOn(bar?.screen?.name)   // the pole that is lit
     property var chosen: null             // the window that is lit instead of the focused one
     property string travels: ""           // said instead of the title: the switcher is open
-    readonly property var front: Windows.front
+    readonly property var front: Windows.frontOn(bar?.screen?.name)
     readonly property var lit: chosen ?? front
 
     height: 64
@@ -51,6 +51,8 @@ Rectangle {
         Word { readonly property string says: root.travels || (Command.open ? "super + space" : root.lit ? Apps.title(root.lit) : "nothing open here"); visible: says; width: Math.min(implicitWidth, parent.width - what.width); text: " · " + says; color: root.c.muted; font.pixelSize: 14 }
     }
 
+    Loader { id: choices; active: !!root.bar; sourceComponent: Choices { t: root.t; c: root.c; bar: root.bar } }
+
     Row {       // the screen is recorded
         visible: Film.on
         x: 396; height: parent.height
@@ -70,10 +72,10 @@ Rectangle {
         x: 500
         width: right.x - 28 - x; height: parent.height
         clip: true
-        readonly property var laid: Lay.lay(wire.poles, width)
+        readonly property real spare: song.visible ? 48 : 0                         // the sign of the song always has its place
+        readonly property var laid: Lay.lay(wire.poles, width - spare)
 
         Rectangle { y: 31; width: parent.width; height: 2; color: root.c.dim }
-        MouseArea { anchors.fill: parent; onWheel: event => wire.slide(event.angleDelta.y < 0 ? 1 : -1) }
         Rectangle { visible: !!line.laid.view; x: line.laid.view?.x ?? 0; y: 6; width: line.laid.view?.w ?? 0; height: 52; color: "transparent"; border { width: 1; color: root.c.acc } }
         Repeater {
             model: line.laid.items.length
@@ -91,10 +93,17 @@ Rectangle {
                     visible: thing.own.kind === "pole"
                     readonly property color ink: thing.pole?.here ? root.c.tone : root.c.muted
                     anchors.fill: parent
-                    Rectangle { x: 13; y: 22; width: 2; height: 42; color: parent.ink }
-                    Rectangle { x: 6; y: 27; width: 16; height: 2; color: parent.ink }
-                    Rectangle { x: 6; y: 33; width: 16; height: 2; color: parent.ink }
-                    Dot { t: root.t; y: 3; width: 28; horizontalAlignment: Text.AlignHCenter; text: thing.pole?.mark ?? ""; color: thing.pole?.here ? root.c.acc : over.containsMouse ? root.c.fg : root.c.muted }
+                    Rectangle { x: 13; y: 5; width: 2; height: 34; color: parent.ink }
+                    Rectangle { x: 5; y: 11; width: 18; height: 2; color: parent.ink }
+                    Rectangle { x: 8; y: 18; width: 12; height: 2; color: parent.ink }
+                    Repeater { model: [5, 21]; Rectangle { required property int modelData; x: modelData; y: 7; width: 2; height: 4; color: parent.ink } }
+                    Rectangle {     // its number stands on a plate at its foot
+                        x: 2; y: 38
+                        width: 24; height: 22
+                        color: thing.pole?.here ? root.c.acc : over.containsMouse ? root.c.ghost : root.c.bg
+                        border { width: 1; color: thing.pole?.here ? root.c.acc : thing.pole?.nodes.length ? root.c.muted : root.c.line }
+                        Dot { t: root.t; anchors.centerIn: parent; text: thing.pole?.mark ?? ""; color: thing.pole?.here ? root.c.onAcc : thing.pole?.nodes.length || over.containsMouse ? root.c.fg : root.c.muted }
+                    }
                 }
                 Rectangle {
                     visible: thing.own.kind === "empty"
@@ -121,10 +130,44 @@ Rectangle {
                     id: over
                     anchors { fill: parent; leftMargin: -5; rightMargin: -5 }
                     hoverEnabled: true
-                    onClicked: if (thing.node) wire.travel(thing.node.w); else if (thing.pole) wire.enter(thing.pole)
-                    onWheel: event => wire.slide(event.angleDelta.y < 0 ? 1 : -1)
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                    onClicked: event => {
+                        if (!thing.node) { if (thing.pole && event.button === Qt.LeftButton) wire.enter(thing.pole) }
+                        else if (event.button === Qt.LeftButton) wire.travel(thing.node.w);
+                        else if (event.button === Qt.MiddleButton) Windows.close(thing.node.w);
+                        else choices.item?.ask(thing.node.w, thing);
+                    }
                 }
             }
+        }
+
+        // ---- the song, where the wire leaves the last pole: only as long as the rest of it, and at least its sign
+        Item {
+            id: song
+            readonly property real most: Math.min(440, line.width - line.laid.wide - 24)
+            readonly property bool said: most > 130
+            visible: !!root.bar && Media.here
+            x: line.width - width
+            width: said ? Math.min(most, long.advanceWidth + 46) : 34; height: 64
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width; height: 34
+                color: listen.containsMouse ? root.c.ghost : root.c.bg
+                border { width: 1; color: Media.playing ? root.c.dim : root.c.line }
+            }
+            Item {
+                anchors.fill: parent
+                opacity: Media.playing ? 1 : 0.55
+                Item {      // playing or paused, in pixels of 2
+                    x: 11; anchors.verticalCenter: parent.verticalCenter
+                    width: 12; height: 12
+                    Repeater { model: Media.playing ? [12, 8, 4] : []; Rectangle { required property int modelData; required property int index; x: 4 * index; y: 2 * index; width: 4; height: modelData; color: root.c.tone } }
+                    Repeater { model: Media.playing ? [] : [0, 8]; Rectangle { required property int modelData; x: modelData; width: 4; height: 12; color: root.c.tone } }
+                }
+                TextMetrics { id: long; font: words.font; text: words.text }
+                Mono { id: words; visible: song.said; t: root.t; x: 32; width: parent.width - x - 10; anchors.verticalCenter: parent.verticalCenter; text: [Media.title, Media.artist].filter(part => part).join(" · ").toLowerCase(); color: root.c.fg; font.pixelSize: 14 }
+            }
+            MouseArea { id: listen; anchors.fill: parent; hoverEnabled: true; onClicked: Media.toggle() }
         }
     }
 
@@ -140,7 +183,30 @@ Rectangle {
             visible: active
             sourceComponent: Meters { t: root.t; c: root.c; bar: root.bar; height: 64 }
         }
-        Dot { t: root.t; anchors.verticalCenter: parent.verticalCenter; text: Qt.formatTime(clock.date, "hh:mm"); color: root.c.fg; font.pixelSize: 32; MouseArea { anchors { fill: parent; margins: -12 } enabled: root.bar; onClicked: Busy.toggle("dashboard") } }
+        Word {
+            height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: Settings.date(clock.date, "ddd d MMM").toLowerCase()
+            color: root.c.muted; font.pixelSize: 14
+            TapHandler { enabled: !!root.bar; margin: 10; onTapped: Busy.toggle("dashboard") }
+        }
+        // Next to the time at the outer end, so nothing that comes or goes in the bar moves it.
+        Emblem {
+            visible: !!root.bar
+            anchors.verticalCenter: parent.verticalCenter
+            t: root.t; c: root.c
+            width: 24; height: 24
+            app: ({ emblem: "settings", name: "config" })
+            on: Busy.sheet === "config"
+            Rectangle { z: -1; visible: parent.on; anchors { fill: parent; margins: -4 } color: root.c.acc }
+            MouseArea { anchors { fill: parent; margins: -10 } onClicked: Busy.toggle("config") }
+        }
+        Dot {
+            height: parent.height; verticalAlignment: Text.AlignVCenter
+            t: root.t
+            text: Settings.time(clock.date)
+            color: root.c.fg; font.pixelSize: 32
+            TapHandler { enabled: !!root.bar; margin: 10; onTapped: Busy.toggle("dashboard") }
+        }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 }

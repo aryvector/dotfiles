@@ -25,8 +25,8 @@ Row {
         height: root.height
         property string title
         Rectangle { visible: !parent.leads; width: 1; height: parent.height; color: root.ink }
-        Mono { t: root.t; x: parent.pad; y: 22; height: 24; verticalAlignment: Text.AlignVCenter; text: "// " + parent.title; color: root.ink; font { pixelSize: 16; letterSpacing: 1.3 } }
-        Mono { t: root.t; x: parent.pad + parent.inner - width; y: 22; height: 24; verticalAlignment: Text.AlignVCenter; text: parent.side; color: root.ink; font.pixelSize: 16 }
+        Mono { t: root.t; x: parent.pad; y: 22; height: 24; verticalAlignment: Text.AlignVCenter; id: over; text: "// " + parent.title; color: root.ink; font { pixelSize: 16; letterSpacing: 1.3 } }
+        Mono { t: root.t; x: parent.pad + parent.inner - width; width: Math.min(implicitWidth, parent.inner - over.implicitWidth - 24); y: 22; height: 24; verticalAlignment: Text.AlignVCenter; text: parent.side; color: root.ink; font.pixelSize: 16 }
     }
 
     Blurb {
@@ -89,7 +89,7 @@ Row {
     }
     Blurb {
         id: wx
-        name: "weather"; title: "outside"
+        name: "weather"; title: "outside"; side: Weather.town
         readonly property var now: Weather.now?.current ?? null
         Serif { id: degrees; t: root.t; x: wx.pad; y: 52; visible: wx.now; text: wx.now ? Math.round(wx.now.temperature_2m) + "°" : ""; color: root.ink; font.pixelSize: 84 }
         Serif {
@@ -107,17 +107,19 @@ Row {
             model: wx.now ? [told[1] + (Weather.feels ? " · feels " + Weather.feels : ""), Weather.days.slice(0, 2).map(day => `${day.at} ${day.warm} ${day.name}`).join(" · ") || (told[2] ?? "")] : []
             Mono { required property string modelData; required property int index; t: root.t; x: wx.pad; y: 144 + 26 * index; width: wx.inner; text: modelData; color: root.ink; font.pixelSize: 17 }
         }
-        Serif { t: root.t; visible: !wx.now; x: wx.pad; y: 62; width: wx.inner; text: Weather.place ? "No weather yet" : "No town set"; color: root.ink; font { pixelSize: 30; italic: true } }
-        Mono { t: root.t; visible: !wx.now; x: wx.pad; y: 146; width: wx.inner; text: Weather.place ? "trying again soon" : "aryshell weather <town>"; color: root.ink; font.pixelSize: 17 }
+        Serif { t: root.t; visible: !wx.now; x: wx.pad; y: 62; width: wx.inner; text: Weather.place ? "No weather yet" : "And outside?"; color: root.ink; font { pixelSize: 30; italic: true } }
+        Mono { t: root.t; visible: !wx.now; x: wx.pad; y: 146; width: wx.inner; text: Weather.place ? "trying again soon" : "set a town ›"; color: root.ink; font { pixelSize: 17; underline: setTown.containsMouse } }
+        MouseArea { id: setTown; anchors.fill: parent; enabled: !Weather.place; hoverEnabled: enabled; onClicked: Settings.show("weather") }
     }
     Blurb {
         id: list
         name: "todo"; title: "to do"
-        side: Todo.done.length ? Todo.done.length + " of " + (Todo.done.length + Todo.tasks.length) : Todo.rest.length ? Todo.rest.length + " open" : ""
+        side: Todo.done.length ? Todo.done.length + " of " + (Todo.done.length + Todo.tasks.length) : Todo.tasks.length ? Todo.tasks.length + " open" : ""
         // What is done stands first and struck out, as far as the open ones leave a line.
-        readonly property var done: Todo.done.slice(0, Math.max(0, Math.min(2, 3 - Todo.rest.length)))
+        readonly property var open: Look.shows("plan") ? Todo.rest : Todo.tasks       // the next one stands under the clock
+        readonly property var done: Todo.all.filter(task => task.done).slice(0, Math.max(0, Math.min(2, 3 - open.length)))
         Repeater {
-            model: [...list.done.map(what => ({ what, done: true })), ...Todo.rest].slice(0, 3)
+            model: [...list.done, ...list.open].slice(0, 3)
             Item {
                 required property var modelData
                 required property int index
@@ -125,11 +127,12 @@ Row {
                 width: list.inner; height: 42
                 opacity: modelData.done ? 0.62 : 1
                 Rectangle { y: 13; width: 16; height: 16; color: parent.modelData.done ? root.ink : "transparent"; border { width: 1.5; color: root.ink } }
-                Serif { t: root.t; x: 30; y: 8; width: parent.width - 30; height: 32; text: parent.modelData.what; color: root.ink; font { pixelSize: 25; strikeout: !!parent.modelData.done } }
+                Serif { t: root.t; x: 30; y: 8; width: parent.width - 30; height: 32; text: parent.modelData.what; color: root.ink; font { pixelSize: 25; strikeout: parent.modelData.done } }
+                MouseArea { anchors.fill: parent; onClicked: parent.modelData.done ? Todo.untick(parent.modelData) : Todo.tick(parent.modelData) }
             }
         }
-        Serif { t: root.t; visible: !Todo.rest.length && !list.done.length; x: list.pad; y: 62; width: list.inner; text: "Nothing left to do"; color: root.ink; font { pixelSize: 30; italic: true } }
-        Mono { t: root.t; visible: !Todo.rest.length && !list.done.length; x: list.pad; y: 146; width: list.inner; text: "the list is todo.txt"; color: root.ink; font.pixelSize: 17 }
+        Serif { t: root.t; visible: !list.open.length && !list.done.length; x: list.pad; y: 62; width: list.inner; text: "Nothing left to do"; color: root.ink; font { pixelSize: 30; italic: true } }
+        Mono { t: root.t; visible: !list.open.length && !list.done.length; x: list.pad; y: 146; width: list.inner; text: "the jacket has the whole list"; color: root.ink; font.pixelSize: 17 }
     }
     Blurb {
         id: sys
@@ -150,7 +153,7 @@ Row {
                 width: sys.inner; height: 34
                 Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]; color: root.ink }
                 Rectangle {
-                    visible: !isNaN(parent.modelData[1])
+                    visible: !isNaN(parent.modelData[1]) && parent.width > 330
                     x: Math.min(parent.width - 280, 110); anchors.verticalCenter: parent.verticalCenter
                     width: 90; height: 6
                     color: "transparent"; border { width: 1; color: root.ink }

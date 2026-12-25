@@ -20,9 +20,9 @@ Row {
         property string widest: value       // so the bar does not twitch with every digit
         property bool strong: true
         signal clicked(var event)
-        signal wheel(int by)
+        signal wheel(var event)
         height: parent.height
-        implicitWidth: name.width + 8 + Math.max(room.width, says.implicitWidth)
+        implicitWidth: name.width + (value ? 8 + Math.max(room.width, says.implicitWidth) : 0)
         Mono { id: name; t: root.t; width: meter.mark || implicitWidth; anchors.verticalCenter: parent.verticalCenter; text: meter.label; color: root.c.muted }
         TextMetrics { id: room; font: says.font; text: meter.widest }
         Mono { id: says; t: root.t; anchors { left: name.right; leftMargin: 8; verticalCenter: parent.verticalCenter } text: meter.value; color: meter.strong ? root.c.fg : root.c.muted }
@@ -30,7 +30,7 @@ Row {
             anchors { fill: parent; leftMargin: -13; rightMargin: -13 }
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: event => meter.clicked(event)
-            onWheel: event => meter.wheel(event.angleDelta.y > 0 ? 1 : -1)
+            onWheel: event => { event.accepted = false; meter.wheel(event) }
         }
     }
 
@@ -62,19 +62,16 @@ Row {
                         trayMenu.item = item;
                         trayMenu.toggle(icon);
                     }
-                    onWheel: event => icon.modelData.scroll(event.angleDelta.y, false)
                 }
             }
         }
     }
     Meter {
         visible: !!Audio.speaker
-        label: "vol"
-        value: Audio.muted ? "off" : String(Audio.volume)
-        widest: "100"
-        strong: !Audio.muted
+        mark: 24
         onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Audio.mute()
-        onWheel: by => Audio.step(2 * by)
+        onWheel: event => Audio.wheel(event)
+        Sign { anchors.verticalCenter: parent.verticalCenter; size: 24; name: Audio.muted ? "mute" : "sound" + (Audio.volume < 1 ? 0 : Audio.volume < 50 ? 1 : 2); ink: Audio.muted ? root.c.muted : root.c.fg }
     }
     Meter {
         id: net
@@ -99,23 +96,42 @@ Row {
         id: blue
         readonly property var one: Switches.here.find(s => s.name === "bluetooth")
         visible: !!one
-        label: "bt"
-        value: one?.on ? "on" : "off"
-        strong: one?.linked.length > 0
+        mark: 20
         onClicked: devices.toggle(blue)
+        // Bright with a device on it, crossed out while it is off.
+        Sign { anchors.verticalCenter: parent.verticalCenter; size: 22; name: "bluetooth"; ink: blue.one?.linked.length > 0 ? root.c.fg : root.c.muted }
+        Rectangle { visible: !blue.one?.on; anchors.centerIn: parent; width: 26; height: 3; rotation: -45; color: root.c.muted }
     }
     Meter {
         id: power
-        visible: Switches.profile !== ""
-        label: "pwr"
-        value: ({ saver: "low", balanced: "mid", fast: "max" })[Switches.profile] ?? ""
+        visible: Switches.profile !== "" && Switches.profile !== "balanced"      // only what is not as usual
+        mark: 16
+        value: Switches.profile
         onClicked: profiles.toggle(power)
+        Sign { anchors.verticalCenter: parent.verticalCenter; size: 20; name: "bolt"; ink: root.c.fg }
     }
     Meter {
-        visible: Pomodoro.running
-        label: Pomodoro.resting ? "break" : "focus"
-        value: Math.ceil(Pomodoro.left / 60) + "m"
+        visible: Pomodoro.begun
+        label: Pomodoro.name
+        value: Pomodoro.time
+        strong: Pomodoro.running
         onClicked: Busy.toggle("config")
+    }
+    Meter {
+        visible: Battery.here
+        mark: 26
+        value: Battery.level + "%"
+        widest: "100%"
+        onClicked: Busy.toggle("config")
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24; height: 14
+            color: "transparent"
+            border { width: 2; color: Battery.low ? root.c.acc : root.c.fg }
+            Rectangle { x: 24; y: 4; width: 2; height: 6; color: parent.border.color }
+            Rectangle { x: 4; y: 4; width: 16 * Battery.level / 100; height: 6; color: parent.border.color }
+            Sign { visible: Battery.plugged; anchors.centerIn: parent; size: 18; name: "bolt"; ink: root.c.acc }
+        }
     }
     // Lit while the computer is kept awake. A click opens config with the switch: one wrong click must not end a night of downloads.
     Key {
@@ -141,14 +157,6 @@ Row {
         }
     }
 
-    Emblem {
-        id: gear
-        anchors.verticalCenter: parent.verticalCenter
-        t: root.t
-        app: ({ emblem: "settings", name: "config" })
-        on: Busy.sheet === "config"
-        MouseArea { anchors { fill: parent; margins: -10 } onClicked: Busy.toggle("config") }
-    }
     // Lists that are only there while they are open: they search for networks and devices.
     component Lists: Popout {
         id: lists
@@ -188,29 +196,8 @@ Row {
         t: root.t; c: root.c
         bar: root.bar
         wide: 640
-        onVisibleChanged: { Notifs.shown = Notifs.shown.filter(note => note.critical); Notifs.readAll() }
-        Column {
-            width: parent.width
-            Item {
-                width: parent.width
-                height: 54
-                Mono { t: root.t; x: 24; anchors.verticalCenter: parent.verticalCenter; text: "// notifications · " + (Notifs.all.length || "none"); color: root.c.muted; font { pixelSize: 15; letterSpacing: 1.2 } }
-                Row {
-                    anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
-                    spacing: 12
-                    Key { t: root.t; c: root.c; keys: [Notifs.quiet ? "quiet: on" : "quiet: off"]; lit: Notifs.quiet; button: true; onClicked: Notifs.toggleQuiet() }
-                    Key { t: root.t; c: root.c; visible: Notifs.all.length > 0; keys: ["clear all"]; button: true; onClicked: Notifs.clear() }
-                }
-            }
-            Serif { visible: !Notifs.all.length; t: root.t; x: 24; height: 60; text: "nothing new"; color: root.c.muted; font.italic: true }
-            ListView {
-                width: parent.width
-                height: Math.min(contentHeight, 1100)
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: ScriptModel { values: list.visible ? Notifs.all : [] }
-                delegate: Note { required property var modelData; width: ListView.view.width; t: root.t; c: root.c; note: modelData }
-            }
-        }
+        keys: event => Notifs.key(event)
+        onVisibleChanged: { Notifs.shown = Notifs.shown.filter(note => note.critical); if (!visible) Notifs.readAll() }
+        Loader { width: parent.width; active: list.visible; sourceComponent: Messages { t: root.t; c: root.c; most: Math.min(1100, (list.screen?.height ?? 1440) / list.unit - 180) } }
     }
 }

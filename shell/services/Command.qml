@@ -7,10 +7,10 @@ import qs.core
 import "calc.js" as Calc
 
 // What the launcher finds and does. A theme draws `tiles` and `rows`, shows `sel`, and calls move, go and run.
-// An entry: { id, name, note, app (for an Emblem) or null, plain (true: a text to read, not a name), run, ask }.
+// An entry: { id, name, note, app (for an Emblem) or null, plain (true: a text to read, not a name), run, ask, stay }.
 Singleton {
     id: root
-    readonly property var tabs: ["all", "apps", "play", "files", "clipboard", "keys", "projects"]
+    readonly property var tabs: ["all", "apps", "play", "files", "clipboard", "keys", "projects", "actions"]
     property bool open: false
     property string tab: "all"
     property string query: ""
@@ -22,6 +22,8 @@ Singleton {
 
     readonly property string text: query.trim()
     readonly property bool sum: text.startsWith("=")
+    // Without the "=" only what can be nothing else: a sign between two numbers, or a function. Not a date.
+    readonly property string plainSum: /[\d)%]\s*[-+*\/^×·÷−]\s*[-.(\d]|[a-z]\(.*\d/i.test(text) && !/^\d+([-\/])\d+\1\d+$/.test(text) ? Calc.calculate(text) : ""
     readonly property bool order: text.startsWith(">")
     readonly property bool home: tab === "all" && !text
 
@@ -37,7 +39,7 @@ Singleton {
     Timer {
         id: later
         interval: 100
-        onTriggered: { Games.refresh(60000); Finder.refreshProjects(); root.look() }
+        onTriggered: { Games.refresh(60000); Finder.refreshProjects(); Binds.refresh(); Switches.look(); if (!Brightness.asked) Brightness.look(); root.look() }
     }
     function look() {
         if (!open) return;
@@ -65,20 +67,31 @@ Singleton {
         sel = Math.max(0, Math.min(tiles.length - 1, sel + by));
         return true;
     }
+    // Alt+1 to Alt+9 take a row on the screen. For the key handler of a theme: true when it was one of them.
+    //   if (Command.pick(event, root.first, root.shown)) return;      the number of the first row, and how many there are
+    function pick(event, first, shown) {
+        const nth = event.nativeScanCode - 10;      // the place on the keyboard: on a French one Alt+1 is no 1
+        if (!(event.modifiers & Qt.AltModifier) || nth < 0 || nth > 8) return false;
+        event.accepted = true;
+        if (event.isAutoRepeat || nth >= shown || !rows[first + nth]) return true;
+        sel = tiles.length + first + nth;
+        go();
+        return true;
+    }
     function go() { const entry = tiles[sel] ?? rows[sel - tiles.length]; if (entry) run(entry) }
     function run(entry) {
         if (entry.ask && armed !== entry.id) { armed = entry.id; askedAt = Date.now(); return }
         if (entry.ask && Date.now() - askedAt < 500) return;    // a double click is not an answer
         if (!entry.run) return;
         if (/^(app|game):/.test(entry.id)) count(entry.id);
-        done();
+        if (!entry.stay) done();
         entry.run();
     }
 
     // ---- starting things. Lists of words, never a line for a shell.
     readonly property var unit: Quickshell.env("UWSM_WAIT_VARNAMES") ? ["uwsm", "app", "--"] : []    // its own place in the session, as with Super+letter
     function start(words, folder) { Quickshell.execDetached({ command: [...unit, ...words], workingDirectory: folder || Finder.home }) }
-    function wordsOf(entry) { return [...(entry.runInTerminal ? [Quickshell.env("TERMINAL") || "kitty", "-e"] : []), ...entry.command.filter(word => !/^%[a-zA-Z]$/.test(word))] }
+    function wordsOf(entry) { return [...(entry.runInTerminal ? [Settings.terminal, "-e"] : []), ...entry.command.filter(word => !/^%[a-zA-Z]$/.test(word))] }
     function copy(text, what) { Clipboard.copy(text); say(what, "copied") }
     function say(name, says) { word = null; word = { name, says } }
 
@@ -96,22 +109,41 @@ Singleton {
     //   aryshell light | dark
     //   aryshell wallpaper      the picture chooser
     //   aryshell theme          the theme switcher
-    // A part that is not there yet makes aryshell print its help and fail without an error text.
+    readonly property var switches: ({ wifi: "wifi wireless network internet", bluetooth: "headphones wireless", night: "nightlight blue warm red", quiet: "dnd quiet notifications silent" })
     readonly property var commands: [
         command("lock", "lock the screen", "screen", () => tool.ask("lock", ["lock"], true)),
         command("light", "light mode", "theme white day", () => tool.ask("light", ["light"])),
         command("dark", "dark mode", "theme black night", () => tool.ask("dark", ["dark"])),
+        ...Switches.here.filter(one => switches[one.name]).map(one => command(one.label, one.detail, switches[one.name], () => press(one))),
         command("stay awake", "no lock, no screen off, no sleep · on or off", "caffeine idle", () => tool.ask("stay awake", ["awake", "toggle"], true)),
-        command("do not disturb", Notifs.quiet ? "is on" : "is off", "quiet notifications silent", () => { Notifs.toggleQuiet(); say("do not disturb", Notifs.quiet ? "on" : "off") }),
+        command("volume mute", Audio.muted ? "is on" : "is off", "sound silent speaker unmute", () => Audio.mute()),
+        ...["up", "down"].map(way => Object.assign(command("brightness " + way, Brightness.note || Math.round(100 * Brightness.value) + " %", way === "up" ? "brighter screen light" : "darker dim screen",
+            () => Brightness.here ? Brightness.put(Brightness.value + (way === "up" ? 0.1 : -0.1)) : say("brightness", Brightness.note)), { stay: Brightness.here })),
+        command("timer", Pomodoro.running ? "stop · " + Pomodoro.time : "start · " + Pomodoro.time, "focus pomodoro clock break pause", () => { Pomodoro.toggle(); say("timer", Pomodoro.running ? "runs, " + Pomodoro.time : "stopped") }),
+        command("screenshot", "drag to take a part, click to take all", "screen picture capture print", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "screenshot"])),
         command("record", Film.on ? "stop · " + Film.time : "drag to record a part, click to record all", "screen recording film video capture", () => Film.toggle()),
         command("copy text", "read the words in a picture or a video, japanese too", "ocr grab screen read", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "text"])),
         command("wallpaper", "choose a picture", "background picture", () => tool.ask("wallpaper", ["wallpaper"], true)),
         command("theme", "choose a theme", "look style", () => tool.ask("theme", ["theme"], true)),
-        command("suspend", "power · locks first", "power sleep", () => tool.ask("suspend", ["lock"], true, () => Quickshell.execDetached(["systemctl", "suspend"])), true),
-        command("log out", "power", "power exit leave", () => unit.length ? Quickshell.execDetached(["uwsm", "stop"]) : Hyprland.dispatch("hl.dsp.exit()"), true),
-        command("reboot", "power", "power restart", () => Quickshell.execDetached(["systemctl", "reboot"]), true),
-        command("power off", "power", "shutdown shut down", () => Quickshell.execDetached(["systemctl", "poweroff"]), true)
+        command("settings", "clock, weather, programs, sounds, timer, shortcuts", "options preferences config control panel", () => Settings.show()),
+        command("sleep", "power · locks first", "power suspend standby", () => tool.ask("sleep", ["lock"], true, () => Quickshell.execDetached(["systemctl", "suspend"])), true),
+        command("log out", "power", "power exit leave", () => logOut(), true),
+        command("restart", "power", "power reboot", () => Quickshell.execDetached(["systemctl", "reboot"]), true),
+        command("shut down", "power", "shutdown power off turn off", () => Quickshell.execDetached(["systemctl", "poweroff"]), true)
     ]
+    function logOut() { if (unit.length) Quickshell.execDetached(["uwsm", "stop"]); else Hyprland.dispatch("hl.dsp.exit()") }
+    // It says what became of it once the thing itself has answered.
+    property var waits: null
+    function press(one) { waits = one; Switches.press(one.name) }
+    Connections {
+        target: Switches
+        function onPressedChanged() {
+            const one = root.waits;
+            if (Switches.pressed || !one) return;
+            root.waits = null;
+            root.say(one.label, Switches.said.startsWith(one.label) ? one.on ? "on" : "off" : Switches.said);
+        }
+    }
     function command(name, note, also, run, ask) { return { id: "do:" + name, name, note, app: { emblem: "settings", name }, run, ask: !!ask, find: plain(name), also: plain(also) } }
 
     Process {
@@ -131,7 +163,7 @@ Singleton {
         stderr: StdioCollector { id: complaint }
         onExited: code => Qt.callLater(() => {
             const last = text => text.trim().split("\n").pop().slice(0, 80);
-            if (code) root.say(name, last(complaint.text) || "not in this version yet");
+            if (code) root.say(name, last(complaint.text) || "did not work");
             else if (then) then();
             else if (!silent) root.say(name, "on");
         })
@@ -153,13 +185,39 @@ Singleton {
         }
         return all + name.length / 1000;
     }
+    // One wrong, missing, extra or swapped letter, but not the first one: "firefx", "setings".
+    function near(word, right) {
+        let i = 0;
+        while (i < word.length && word[i] === right[i]) i++;
+        return i > 0 && (right.startsWith(word.slice(i + 1), i) || right.startsWith(word.slice(i + 1), i + 1) || right.startsWith(word.slice(i), i + 1)
+            || word[i] === right[i + 1] && word[i + 1] === right[i] && right.startsWith(word.slice(i + 2), i + 2));
+    }
+    function slip(words, text) {
+        const known = text.split(/[^a-z0-9]+/);
+        return words.every(word => known.some(right => right.startsWith(word) || word.length > 3 && Math.abs(right.length - word.length) < 3 && near(word, right)));
+    }
+    // What a kind of entry stands behind, so that a program is not beaten by a window, a command or a key that only begins alike.
+    readonly property var behind: ({ window: 0.1, do: 0.6, key: 2.2 })
     function filter(entries, words) {
         if (!words.length) return entries;
-        const found = [];
+        // Among equals: what is started often, then the shorter name.
+        const place = (score, entry) => [score + (behind[entry.id.split(":")[0]] ?? 0) - Math.min(0.5, (used[entry.id] ?? 0) / 20), entry];
+        let found = [];
         for (const entry of entries) {
-            const score = fit(words, entry.find, entry.also ?? "");
-            // Among equals: an open window, then what is started often, then the shorter name.
-            if (score >= 0) found.push([score - (entry.id.startsWith("window:") ? 0.6 : Math.min(0.5, (used[entry.id] ?? 0) / 20)), entry]);
+            const scores = [fit(words, entry.find, entry.also ?? ""), entry.called ? fit(words, entry.called, "") : -1].filter(score => score >= 0);
+            if (scores.length) found.push(place(Math.min(...scores), entry));
+        }
+        // Nothing, or only letters that happen to be in there: then it may be a slip.
+        if (!found.some(f => f[0] < 5)) {
+            const slips = entries.filter(entry => entry.find.length < 200).map(entry => place(slip(words, entry.find + " " + (entry.called ?? "")) ? 3 : slip(words, entry.also ?? "") ? 4 : 99, entry)).filter(f => f[0] < 90);
+            found = [...slips, ...found.filter(f => !slips.some(other => other[1] === f[1]))];
+        }
+        // The windows of a program that was meant come right after it.
+        const key = entry => entry.app.emblem || entry.app.name;
+        for (const f of found) {
+            if (!f[1].id.startsWith("window:") || f[0] >= 1) continue;
+            const own = found.filter(other => other[1].id.startsWith("app:") && key(other[1]) === key(f[1])).map(other => other[0]);
+            if (own.length) f[0] = Math.min(...own) + f[0] / 10000;
         }
         return found.sort((a, b) => a[0] - b[0]).map(f => f[1]);
     }
@@ -175,7 +233,7 @@ Singleton {
             // Copies, because an entry is gone once they are read again.
             const words = root.wordsOf(entry), folder = entry.workingDirectory;
             return { id: "app:" + entry.id, name: entry.name, note: entry.genericName || entry.comment, app: Apps.ofEntry(entry), words, run: () => root.start(words, folder),
-                find: root.plain(entry.name), also: root.plain([entry.id, entry.genericName, ...entry.keywords].join(" ")) };
+                find: root.plain(entry.name), called: root.plain(Apps.ofEntry(entry).name), also: root.plain([entry.id, entry.genericName, ...entry.keywords].join(" ")) };
         })
     }
     readonly property var usual: ["brave", "kitty", "code", "dolphin", "blender", "obs", "claude", "steam"]
@@ -201,11 +259,16 @@ Singleton {
             .sort((a, b) => (a.w === Windows.active) - (b.w === Windows.active) || Windows.age(a.w) - Windows.age(b.w))
             .map(({ team, w }) => {
                 const app = Apps.of(w), title = Apps.title(w);
-                return { id: "window:" + w.address, name: title || app.name, note: (title ? app.name + " · " : "") + "open in " + team.name, app,
-                    run: () => Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`), find: plain(app.name + " " + w.title), also: "" };
+                return { id: "window:" + w.address, name: title || app.name, note: (title ? app.name + " · " : "") + "open in " + Windows.called(team), app,
+                    run: () => Windows.go(w), find: plain(app.name + " " + w.title), also: "" };
             });
     }
 
+    function answer(result) { return { id: "sum", name: result, note: "enter copies it", app: null, run: () => copy(result, result) } }
+    // The address goes to the default browser. The words leave the machine only on Enter.
+    function webEntry() {
+        return { id: "web", name: text, note: "search the web", plain: true, app: { emblem: "", name: "web", icon: "web-browser" }, run: () => start(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(text)]) };
+    }
     function short(path) { return path.startsWith(Finder.home + "/") ? "~" + path.slice(Finder.home.length) : path }
     function fileEntry(file) {
         const cut = file.path.lastIndexOf("/");
@@ -218,10 +281,11 @@ Singleton {
         run: () => start([...(editor?.words ?? ["xdg-open"]), path]),
         find: plain(path.slice(path.lastIndexOf("/") + 1)), also: plain("project " + short(path))
     }))
-    readonly property var binds: Binds.list.map(bind => ({ id: "key:" + bind.keys, name: bind.what, note: bind.keys, plain: true, app: null, find: plain(bind.what), also: bind.keys + " " + bind.keys.replace(/ \+ /g, "+") }))
-    readonly property var clips: Clipboard.list.map((text, i) => ({
-        id: "clip:" + i, name: text.trim().slice(0, 200).replace(/\s+/g, " "), note: text.length > 80 ? text.length + " characters" : "", plain: true, app: null,
-        run: () => copy(text, "clipboard"), find: plain(text.slice(0, 5000)), also: ""
+    readonly property var binds: Binds.list.map(bind => ({ id: "key:" + bind.keys, name: bind.what, note: bind.keys, group: bind.group, plain: true, app: null, find: plain(bind.what),
+        also: [bind.keys, bind.keys.replace(/ \+ /g, "+"), bind.group, / to \d$/.test(bind.keys) ? "1 2 3 4 5 6 7 8 9" : ""].join(" ") }))
+    readonly property var clips: Clipboard.items.map((item, i) => ({
+        id: "clip:" + i, name: item.picture ? "picture" : item.text.trim().slice(0, 200).replace(/\s+/g, " "), note: [item.pinned ? "pinned" : "", item.text.length > 80 ? item.text.length + " characters" : ""].filter(part => part).join(" · "),
+        plain: true, app: null, clip: item, run: () => copy(item, "clipboard"), find: item.picture ? "picture image screenshot" : plain(item.text.slice(0, 5000)), also: ""
     }))
 
     readonly property var tiles: open && home ? appsByUse.slice(0, 8) : []
@@ -229,7 +293,7 @@ Singleton {
         if (!open) return [];
         if (sum) {
             const result = Calc.calculate(text.slice(1));
-            return result ? [{ id: "sum", name: result, note: "enter copies it", app: null, run: () => copy(result, result) }] : [];
+            return result ? [answer(result)] : [];
         }
         const words = plain(order ? text.slice(1) : text).split(/\s+/).filter(word => word);
         if (order) return filter(commands, words);
@@ -242,10 +306,11 @@ Singleton {
         case "clipboard": return found(clips);
         case "keys": return found(binds);
         case "projects": return found(projects);
+        case "actions": return found(commands);
         }
         if (!words.length) return (games.length ? games : windows()).slice(0, 6);
-        // The files come last, because they come late and must not push away what is already chosen.
-        return [...filter([...windows(), ...apps, ...games, ...projects, ...commands], words).slice(0, 40), ...files()];
+        // The files come late and must not push away what is already chosen, so they stand below. The web is the last: it waits for them.
+        return [...plainSum ? [answer(plainSum)] : [], ...filter([...windows(), ...apps, ...games, ...projects, ...commands, ...binds.filter((bind, i) => binds.findIndex(other => other.name === bind.name) === i)], words).slice(0, 40), ...files(), ...Finder.searching ? [] : [webEntry()]];
     }
     // What the list is, or why it is empty.
     readonly property string about: {
@@ -257,7 +322,7 @@ Singleton {
     readonly property string empty: {
         if (sum) return "a sum, like = 12 * (3 + 4)";
         if (tab === "files" && !order) return Finder.searching ? "looking …" : text.length < 2 ? "type at least two letters" : "no file with that name";
-        if (text) return "nothing with that name";
+        if (text) return tab === "all" ? "looking …" : "nothing with that name";
         return ({ all: "", play: "no games found", clipboard: "nothing copied yet", projects: "no git project found", keys: "" })[tab] ?? "";
     }
 }

@@ -11,7 +11,8 @@ Singleton {
     // A browser calls every video a song. One that names no album is a video, and what the owner watches is nobody's business.
     readonly property bool song: !!player && !!player.trackTitle && !!player.trackArtist
         && (!!player.trackAlbum || !/chrom|brave|firefox|librewolf|vivaldi|opera|edge|zen/i.test(player.dbusName + player.identity))
-    readonly property string key: song && off.text().trim() !== "off" ? player.trackArtist + "\n" + player.trackTitle : ""
+    readonly property bool allowed: off.text().trim() !== "off"
+    readonly property string key: song && allowed ? player.trackArtist + "\n" + player.trackTitle : ""
     readonly property bool seen: Windows.bare.length > 0 || Busy.looking
 
     property var lines: []              // { at, text }: from which second on. Empty when nobody knows the words

@@ -18,7 +18,7 @@ Column {
             width: ListView.view.width
             height: 56
             Serif { y: 5; width: parent.width; s: root.s; text: line.modelData.name }
-            Mono { y: 32; width: parent.width; s: root.s; color: root.s.muted; font.pixelSize: 14; text: line.modelData.from + " → " + line.modelData.to }
+            Mono { y: 32; width: parent.width; s: root.s; color: root.s.muted; font.pixelSize: 15; text: line.modelData.from + " → " + line.modelData.to }
             Dash { anchors.bottom: parent.bottom; width: parent.width; ink: root.s.line }
         }
     }

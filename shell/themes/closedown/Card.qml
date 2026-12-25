@@ -9,19 +9,32 @@ Item {
     property bool light: false
     property string picture                 // for the circle; the road of the theme stands in for one that is not there
     readonly property real middle: width / 2
-    readonly property real radius: Math.min(660, middle - 620)      // the columns beside it are 592 wide
+    property real radius: Math.min(660, middle - 620)      // the columns beside it are 592 wide
+    property real centre: height / 2
     readonly property bool ready: grid.status !== Image.Loading && disc.status !== Image.Loading
     height: 1440
 
+    Rectangle { anchors.fill: parent; color: root.c.bg }
     Image {
         id: grid
-        anchors.centerIn: parent
+        x: root.middle - width / 2; y: root.centre - height / 2
         width: Math.max(2560, parent.width); height: width * 9 / 16
         source: root.t.dir + (root.light ? "art/card-light.jpg" : "art/card.jpg")
         asynchronous: true
     }
+    // The grid is not as high as an upright screen: it fades out there.
+    Repeater {
+        model: root.height > grid.height ? [grid.y, grid.y + grid.height - 240] : []
+        Rectangle {
+            required property real modelData
+            required property int index
+            readonly property color ground: root.c.bg
+            y: modelData - (index ? 0 : 2); width: root.width; height: 242
+            gradient: Gradient { GradientStop { position: index ? 1 : 0; color: ground } GradientStop { position: index ? 0 : 1; color: Qt.rgba(ground.r, ground.g, ground.b, 0) } }
+        }
+    }
     ClippingRectangle {
-        x: root.middle - root.radius; y: 720 - root.radius
+        x: root.middle - root.radius; y: root.centre - root.radius
         width: 2 * root.radius; height: width
         radius: root.radius
         color: "#000000"
@@ -41,7 +54,7 @@ Item {
         Connections { target: root; function onPictureChanged() { disc.lost = false } }
     }
     Rectangle {
-        x: root.middle - root.radius - 8; y: 720 - root.radius - 8
+        x: root.middle - root.radius - 8; y: root.centre - root.radius - 8
         width: 2 * root.radius + 16; height: width
         radius: width / 2
         color: "transparent"

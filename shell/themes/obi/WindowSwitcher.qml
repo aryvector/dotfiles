@@ -14,7 +14,7 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440   // the window has no size until it is shown
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)   // the window has no size until it is shown
     readonly property real high: height / unit
 
     property int team: 0            // index in Windows.teams
@@ -76,7 +76,7 @@ PanelWindow {
     function go() {
         const w = chosen, space = Windows.teams[team];
         if (w) {
-            Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+            Windows.go(w);
         } else if (space && team !== Windows.current) {
             Windows.enter(space);
         }
@@ -243,7 +243,7 @@ PanelWindow {
             height: sheet.height - 190
             Row {
                 spacing: 22
-                Mono { t: root.t; text: page.part ? "part " + page.part.mark + (page.part.name !== page.part.mark ? " · " + page.part.name : "") : ""; color: root.c.muted; font { pixelSize: 16; letterSpacing: 1.3 } }
+                Mono { t: root.t; text: page.part ? "part " + Windows.called(page.part) : ""; color: root.c.muted; font { pixelSize: 16; letterSpacing: 1.3 } }
                 Mono { t: root.t; visible: root.chosen; text: "chapter " + page.number + " of " + root.count; color: root.c.muted; font { pixelSize: 16; letterSpacing: 1.3 } }
                 Mono { t: root.t; visible: page.live && !root.dragged; text: "live"; color: root.c.acc; font { pixelSize: 16; letterSpacing: 1.3 } }
             }
@@ -376,7 +376,7 @@ PanelWindow {
                                 height: 52
                                 topPadding: 27
                                 spacing: 14
-                                Mono { t: root.t; text: "part " + part.modelData.mark + (part.modelData.name !== part.modelData.mark ? " · " + part.modelData.name : ""); color: part.aim ? root.t.dark.onObi : root.c.muted; font { pixelSize: 16; letterSpacing: 1.3 } }
+                                Mono { t: root.t; text: "part " + Windows.called(part.modelData); color: part.aim ? root.t.dark.onObi : root.c.muted; font { pixelSize: 16; letterSpacing: 1.3 } }
                                 Mono { t: root.t; visible: part.index === Windows.current && !part.aim; text: "you are here"; color: root.c.acc; font { pixelSize: 16; letterSpacing: 1.3 } }
                             }
                             Repeater {

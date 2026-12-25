@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import "../../services/when.js" as When
 
 // Draws the lock screen; ../../lock.qml takes the keys. A login at a terminal on the left, somebody in a room full of
 // machines on the right. In 1/1440 of the screen height.
@@ -16,6 +17,7 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property real unit: Math.min(width / 2560, height / 1440)
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
@@ -61,21 +63,23 @@ Item {
         Quiet {
             x: 160; y: 124
             lineHeight: 24; lineHeightMode: Text.FixedHeight
-            text: [`[ lock ] screen locked at ${Qt.formatTime(root.since, "hh:mm")}`, `[  ok  ] the session of ${root.user} is still running`,
-                root.notices ? `[ ${String(root.notices).padStart(3)}  ] unread message${root.notices === 1 ? "" : "s"}` : "[  ok  ] no new messages"].join("\n")
+            text: root.login ? "[  ok  ] system is up\n[ wait ] nobody is logged in" : [`[ lock ] screen locked at ${When.time(root.since, root.t.twelve)}`, `[  ok  ] the session of ${root.user} is still running`,
+                root.notices ? `[ ${String(root.notices).padStart(3)}  ] unread notification${root.notices === 1 ? "" : "s"}` : "[  ok  ] no new notifications"].join("\n")
         }
 
         Row {
             x: 144; y: 368
             component Figure: Dot { t: root.t; color: root.c.fg; font.pixelSize: 320; height: 320; verticalAlignment: Text.AlignVCenter }
-            Figure { text: Qt.formatTime(clock.date, "hh") }
+            id: figures
+            Figure { text: When.hour(clock.date, root.t.twelve) }
             Figure { text: ":"; color: root.c.tone }
             Figure { text: Qt.formatTime(clock.date, "mm") }
         }
+        Dot { t: root.t; anchors { left: figures.right; leftMargin: 10 } y: 580; text: When.half(clock.date, root.t.twelve); color: root.c.tone; font.pixelSize: 64 }
         Dot {
             t: root.t
             x: 160; y: 704
-            text: ["日", "月", "火", "水", "木", "金", "土"][clock.date.getDay()] + "曜日 · " + clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM yyyy").toLowerCase()
+            text: ["日", "月", "火", "水", "木", "金", "土"][clock.date.getDay()] + "曜日 · " + When.date(clock.date, "ddd d MMM yyyy", root.t.monthFirst).toLowerCase()
             color: root.c.fg
             font.pixelSize: 32
         }
@@ -104,7 +108,7 @@ Item {
             Row {
                 Mono { t: root.t; visible: root.caps; text: "caps lock is on"; color: root.c.acc; font.pixelSize: 14 }
                 Quiet { text: (root.caps ? "" : "caps lock off") + (root.layout ? " · keys " + root.layout : "") + " · " }
-                Key { t: root.t; c: root.c; keys: ["enter"]; label: "unlocks" }
+                Key { t: root.t; c: root.c; keys: ["enter"]; label: root.login ? "logs in" : "unlocks" }
             }
             Mono { t: root.t; visible: text; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 4; lineHeight: 1.3; text: root.message ? "> " + root.message.toLowerCase() : ""; color: root.c.fg }
         }
@@ -116,17 +120,26 @@ Item {
             function time(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s % 60)).padStart(2, "0") }
             readonly property var p: root.player
             x: 160; y: 1298
-            width: 784
-            text: !p?.trackTitle ? "nothing is playing" : (p.isPlaying ? "playing" : "paused") + " · " + p.trackTitle.replace(/\s+/g, " ").slice(0, 60).toLowerCase()
+            width: 784 - (skips.visible ? skips.width + 20 : 0)
+            text: root.login ? "" : !p?.trackTitle ? "nothing is playing" : (p.isPlaying ? "playing" : "paused") + " · " + p.trackTitle.replace(/\s+/g, " ").slice(0, 40).toLowerCase()
                 + (p.positionSupported && p.lengthSupported && p.length > 0 ? ` · ${time(Math.min(p.position, p.length))} of ${time(p.length)}` : "")
             // A player does not announce that time passes.
-            Timer { interval: 1000; repeat: true; running: !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
+            Timer { interval: 1000; repeat: true; running: !!song.p?.isPlaying; onTriggered: song.p.positionChanged() }
         }
         Row {
+            id: skips
+            visible: !root.login && !!song.p?.trackTitle
+            x: 944 - width; y: 1294
+            spacing: 20
+            Key { t: root.t; c: root.c; keys: ["f4"]; label: song.p?.isPlaying ? "pause" : "play" }
+            Key { t: root.t; c: root.c; keys: ["f5"]; label: "next" }
+        }
+        Row {
+            visible: !root.login
             x: 160; y: 1334
             spacing: 24
             Repeater {
-                model: [["f1", "suspend", "suspend"], ["f2", "reboot", "reboot"], ["f3", "power off", "poweroff"]]
+                model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "shut down", "poweroff"]]
                 Key {
                     required property var modelData
                     t: root.t; c: root.c

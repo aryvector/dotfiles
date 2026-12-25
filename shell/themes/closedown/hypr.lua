@@ -45,14 +45,13 @@ local function numbered(space)
 end
 
 if bars then
-  -- The plugin draws the strip of a floating window: one colour, a line of text, and buttons. These buttons do nothing.
-  -- They are the wedge, broken up like a grating, which is what says that a window floats.
+  -- The plugin draws the strip of a floating window: one colour, a line of text, and the button that closes it.
   hl.config({ plugin = { hyprbars = {
     bar_height = 32, bar_color = rgb(c.strip), col = { text = rgb(c.text) }, inactive_button_color = 0,
     bar_text_font = "JetBrains Mono, Noto Sans Mono", bar_text_size = 17, bar_text_weight = "bold", bar_text_align = "left",
-    bar_padding = 0, bar_button_padding = -10, bar_part_of_window = true, bar_precedence_over_border = true,
+    bar_padding = 6, bar_button_padding = 6, bar_part_of_window = true, bar_precedence_over_border = true,
   } } })
-  for i = 8, 2, -1 do bars.add_button({ bg_color = "rgba(00000000)", fg_color = rgb(wedge[i]), size = 38, icon = "▌▌", action = "true" }) end
+  bars.add_button({ bg_color = rgb("0a0a08"), fg_color = rgb("c6ff00"), size = 28, icon = "✕", action = "hyprctl -q dispatch 'hl.dsp.window.close()'" })
   hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
   hl.window_rule({ match = { float = true }, border_color = rgb(wedge[1]) .. " " .. rgb(c.edge) })
   hl.window_rule({ match = { float = true, focus = true }, ["hyprbars:bar_color"] = rgb(wedge[1]), ["hyprbars:title_color"] = rgb(c.mark) })

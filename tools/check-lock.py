@@ -73,7 +73,7 @@ stub('password', '[ "$(/usr/bin/tr -d "\\0")" = right ]')
 (copy / 'pam/stand-in').write_text(f'auth required pam_exec.so quiet expose_authtok {copy}/password\n')
 (copy / 'pam/blocked').write_text(f'auth optional pam_echo.so The account is locked due to 3 failed logins.\nauth required pam_exec.so quiet expose_authtok {copy}/password\nauth requisite pam_deny.so\n')
 patch('shell/lock.qml', 'config: "login"', f'config: "stand-in"; configDirectory: "{copy}/pam"')
-patch('shell/lock.qml', '["systemctl", what]', f'["{stub("power", f"echo power $1 >>{log}")}", what]')
+patch('shell/LockScreen.qml', '["systemctl", what]', f'["{stub("power", f"echo power $1 >>{log}")}", what]')
 inhibit = stub('inhibit', f'''trap 'echo free "$1" "$2" >>{log}' EXIT; trap exit TERM
 echo hold "$1" "$2" >>{log}; cat <&0 & wait''')
 patch('shell/services/Idle.qml', '["systemd-inhibit"', f'["{inhibit}"')
@@ -95,7 +95,7 @@ LOCK = nest / 'config/quickshell/aryshell/lock.qml'
 def prove():
     """Every lock command goes through here first."""
     env = dict(line.split('=', 1) for line in inside('env').splitlines() if '=' in line)
-    lock = LOCK.read_text()
+    lock = LOCK.read_text() + LOCK.with_name('LockScreen.qml').read_text()
     facts = {
         'runtime folder': env['XDG_RUNTIME_DIR'] == str(nest),
         'display': (nest / env['WAYLAND_DISPLAY']).is_socket(),

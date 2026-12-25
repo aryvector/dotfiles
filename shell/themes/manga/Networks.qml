@@ -73,7 +73,7 @@ Column {
                 }
                 Mono { visible: !word.text; s: root.s; x: 14; anchors.verticalCenter: parent.verticalCenter; text: "password, then enter"; color: root.s.muted }
             }
-            Connections { target: net.modelData; function onConnectionFailed() { Switches.say("wi-fi: that did not work, check the password") } }
+            Connections { target: net.modelData; function onConnectionFailed() { Switches.say("wi-fi: that did not work, check the password"); if (!net.open) root.asked = net.modelData } }
         }
     }
 }

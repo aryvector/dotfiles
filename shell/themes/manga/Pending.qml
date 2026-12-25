@@ -18,7 +18,7 @@ Column {
             width: ListView.view.width
             height: 56
             Dela { y: 10; font.pixelSize: 17; width: parent.width; s: root.s; text: line.modelData.name }
-            Mono { y: 34; width: parent.width; s: root.s; color: root.s.muted; font.pixelSize: 14; text: line.modelData.from + " → " + line.modelData.to }
+            Mono { y: 34; width: parent.width; s: root.s; color: root.s.muted; font.pixelSize: 16; text: line.modelData.from + " → " + line.modelData.to }
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: root.s.line }
         }
     }

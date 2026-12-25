@@ -4,12 +4,13 @@ import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import qs.services
 
-// The right side of the running head: tray, network, VPN, volume, bell, time.
+// The right side of the running head: the song, tray, network, VPN, volume, bell, date, the sign of config and time.
 Row {
     id: root
     required property var s
     required property var t
     property var bar: null
+    property real room: 10000        // how wide it may get: the song takes what the rest leaves
     spacing: 26
 
     component Meter: MouseArea {
@@ -17,13 +18,13 @@ Row {
         property string glyph           // none: NetMark
         property string value
         property bool strong: true
-        signal wheeled(int by)
+        signal wheeled(var event)
         readonly property color ink: strong ? root.s.fg : root.s.muted
         anchors.verticalCenter: parent.verticalCenter
         width: inside.width; height: 60
         enabled: !!root.bar
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onWheel: event => wheeled(event.angleDelta.y > 0 ? 1 : -1)
+        onWheel: event => { event.accepted = false; wheeled(event) }
         Row {
             id: inside
             anchors.verticalCenter: parent.verticalCenter
@@ -45,17 +46,31 @@ Row {
         Mono { id: filmed; x: 44; anchors.verticalCenter: parent.verticalCenter; s: root.s; font.bold: true; text: Film.time }
         MouseArea { anchors { fill: parent; topMargin: -14; bottomMargin: -10 } enabled: !!root.bar; onClicked: Film.toggle() }
     }
+    // A click pauses it.
+    MouseArea {
+        id: song
+        readonly property real free: { let used = 0; for (const other of root.children) if (other !== song && other.visible && other.width) used += other.width + root.spacing; return root.room - used }
+        visible: Media.here && free > 130
+        anchors.verticalCenter: parent.verticalCenter
+        width: sung.width; height: 60
+        opacity: Media.playing ? 1 : 0.5
+        enabled: !!root.bar
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: event => event.button === Qt.RightButton ? Busy.toggle("dashboard") : Media.toggle()
+        Row {
+            id: sung
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            Dela { id: sign; anchors.verticalCenter: parent.verticalCenter; s: root.s; color: root.s.accText; font.pixelSize: 24; text: "♪" }
+            Mono { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, Math.min(song.free, 340) - sign.width - 8); s: root.s; font { bold: true; strikeout: !Media.playing } text: Media.title }
+        }
+    }
+
     // Only while the computer is kept awake. A click opens config with the switch: one wrong click must not end a night of downloads.
     Key { visible: Switches.here.some(s => s.name === "awake" && s.on); anchors.verticalCenter: parent.verticalCenter; s: root.s; size: 14; on: true; button: !!root.bar; text: "awake"; onClicked: Busy.toggle("config") }
-    Meter { visible: Pomodoro.running; glyph: "clock"; value: Math.ceil(Pomodoro.left / 60) + (Pomodoro.resting ? " off" : " min"); onClicked: Busy.toggle("config") }
-    Meter { visible: Updates.list.length > 0; glyph: "update"; value: Updates.list.length; onClicked: Busy.toggle("config") }
-    Sticker {
-        anchors.verticalCenter: parent.verticalCenter
-        s: root.s
-        app: ({ emblem: "settings", name: "config" })
-        on: Busy.sheet === "config"
-        MouseArea { anchors { fill: parent; topMargin: -16; bottomMargin: -14 } enabled: !!root.bar; onClicked: Busy.toggle("config") }
-    }
+    Meter { visible: Pomodoro.begun; glyph: "clock"; strong: Pomodoro.running; value: Math.ceil(Pomodoro.left / 60) + (Pomodoro.resting ? " off" : " min"); onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Pomodoro.toggle() }
+    Meter { visible: Battery.here; glyph: "power"; value: Battery.level + "%" + (Battery.charging ? " ↑" : Battery.low ? " !" : ""); onClicked: Busy.toggle("config") }
+    Meter { visible: Updates.list.length > 0; glyph: "update"; value: Updates.list.length; onClicked: Busy.toggle("config", "updates") }
 
     Row {
         visible: icons.count > 0
@@ -86,7 +101,6 @@ Row {
                         trayMenu.item = item;
                         trayMenu.toggle(icon);
                     }
-                    onWheel: event => icon.modelData.scroll(event.angleDelta.y, false)
                 }
             }
         }
@@ -114,7 +128,7 @@ Row {
         value: Audio.muted ? "off" : String(Audio.volume)
         strong: !Audio.muted
         onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Audio.mute()
-        onWheeled: by => Audio.step(2 * by)
+        onWheeled: event => Audio.wheel(event)
     }
     Item {
         id: bell
@@ -137,14 +151,7 @@ Row {
             onClicked: event => event.button === Qt.RightButton ? Notifs.toggleQuiet() : list.toggle(bell)
         }
     }
-    Dela {
-        anchors.verticalCenter: parent.verticalCenter
-        s: root.s
-        font.pixelSize: 28
-        text: Qt.formatTime(clock.date, "hh:mm")
-        MouseArea { anchors { fill: parent; margins: -16; rightMargin: -40 } enabled: !!root.bar; onClicked: Busy.toggle("dashboard") }
-    }
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    Hour { anchors.verticalCenter: parent.verticalCenter; s: root.s; button: !!root.bar }
 
     Connections {
         target: Hyprland
@@ -200,6 +207,8 @@ Row {
         bar: root.bar
         wide: 660
         title: "notifications · " + (Notifs.all.length || "none")
+        onKey: event => Notifs.key(event)
+        Connections { target: Notifs; function onChosenChanged() { const i = notes.model.values.indexOf(Notifs.chosen); if (i >= 0) notes.positionViewAtIndex(i, ListView.Contain) } }
         onVisibleChanged: { Notifs.shown = Notifs.shown.filter(note => note.critical); Notifs.readAll() }
         Column {
             width: parent.width
@@ -227,13 +236,22 @@ Row {
                 height: Math.min(contentHeight, 1100)
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                model: ScriptModel { values: list.visible ? Notifs.all : [] }
-                delegate: Notice {
+                model: ScriptModel { values: list.visible ? [].concat(...Notifs.groups.map(group => group.notes)) : [] }
+                // The first of a program has its name over it, and the day where a new one begins.
+                delegate: Column {
+                    id: entry
                     required property var modelData
+                    readonly property var group: Notifs.groups.find(group => group.notes.includes(modelData)) ?? null
+                    readonly property bool head: group?.notes[0] === modelData
                     width: notes.width
-                    s: root.s
-                    note: modelData
-                    dated: true
+                    Dela { visible: entry.head && !!entry.group?.first; x: 10; topPadding: 6; bottomPadding: 4; s: root.s; font.pixelSize: 24; text: entry.group?.day.toLowerCase() ?? "" }
+                    Item {
+                        visible: entry.head
+                        width: parent.width; height: 40
+                        Sticker { x: 10; y: 4; width: 32; height: 32; s: root.s; app: entry.group?.who ?? ({ emblem: "", name: " " }) }
+                        Mono { x: 52; height: 40; verticalAlignment: Text.AlignVCenter; s: root.s; font { pixelSize: 16; bold: true } text: "// " + (entry.group?.app.toLowerCase() ?? "") + (entry.group?.notes.length > 1 ? " · " + entry.group.notes.length : "") }
+                    }
+                    Notice { width: parent.width; s: root.s; note: entry.modelData; dated: true }
                 }
             }
         }

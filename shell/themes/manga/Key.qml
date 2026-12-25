@@ -10,7 +10,8 @@ Rectangle {
     property int size: 16
     property color ink: s.fg
     signal clicked
-    width: label.implicitWidth + 26
+    implicitWidth: label.implicitWidth + 26
+    width: implicitWidth
     height: size + 18
     color: on || press.containsMouse ? s.acc : "transparent"
     border { width: 3; color: (on || press.containsMouse) && s.bg === s.black ? s.acc : ink }

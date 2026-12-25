@@ -11,13 +11,18 @@ import "../../services/calc.js" as Calc
 
 // The launcher. What is typed stands in the lamp in the letters of the card, and what it finds under it. On the left the
 // apps that have a letter and the games, on the right what can be switched. services/Command.qml finds and does things,
-// this draws them and reads the keys. The lamp is lit in the light look too. The hours of the day take the place of the bar.
+// this draws them and reads the keys. The lamp is lit in both looks, the rest follows them. The hours of the day take the place of the bar.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
+    // On an upright screen the lamp stands between the blocks and not beside them.
+    readonly property bool upright: !!screen && screen.width < 1.2 * screen.height
+    readonly property real unit: upright ? screen.width / 1500 : (screen?.height ?? 1440) / 1440
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real high: (screen?.height ?? 1440) / unit
+    readonly property var at: upright ? { left: wide / 2 - 576, right: wide / 2 + 24, lamp: 1582, games: 2196, walls: 588, song: 2196 }
+        : { left: 56, right: wide - 608, lamp: 720, games: 984, walls: 1016, song: 1156 }
     readonly property color ink: "#0a0a08"
     property bool over: false       // opened on purpose over a fullscreen window, where there is no bar
     property real openedAt          // when the key was pressed, for the frame log
@@ -127,18 +132,19 @@ PanelWindow {
 
     Item {
         width: root.wide
-        height: 1440
+        height: root.high
         scale: root.unit
         transformOrigin: Item.TopLeft
 
-        Card { id: card; t: root.t; c: root.c; width: parent.width; picture: root.t.dir + "art/lamp.jpg" }
+        Card { id: card; t: root.t; c: root.c; light: Look.light; width: parent.width; height: parent.height; centre: root.at.lamp; radius: root.upright ? 590 : Math.min(660, middle - 620); picture: root.t.dir + "art/lamp.jpg" }
         Month { t: root.t; c: root.c; width: parent.width }
         MouseArea { anchors.fill: parent; onClicked: root.visible = false }
 
         // ---- the lamp
         Item {
-            x: card.middle - 510
-            width: 1020
+            x: card.middle - 510; y: card.centre - 720
+            width: 1020; height: 1440
+            scale: card.radius / 660
             MouseArea { y: 130; width: parent.width; height: 960 }      // between the rows is not beside the list
 
             Ink { visible: !!input.text; anchors.horizontalCenter: parent.horizontalCenter; y: 144; color: "#474d43"; font.pixelSize: 24; text: Command.tab === "all" ? "type · the list narrows" : Command.about }
@@ -157,7 +163,7 @@ PanelWindow {
                 text: Command.query
                 onTextEdited: Command.query = text
                 color: root.ink
-                selectionColor: root.c.lifted
+                selectionColor: root.t.dark.lifted
                 selectedTextColor: root.ink
                 font { family: root.t.fonts.display; pixelSize: size }
                 // Does not blink: an open launcher that nobody uses draws nothing.
@@ -174,7 +180,8 @@ PanelWindow {
                     }
                 }
                 Keys.onPressed: event => {
-                    const ctrl = event.modifiers & Qt.ControlModifier;
+                    if (Command.pick(event, root.first, root.shown)) return;
+                    const ctrl = event.modifiers & Qt.ControlModifier, clip = Command.rows[root.row]?.clip;
                     event.accepted = true;
                     switch (event.key) {
                     case Qt.Key_Escape: if (Command.armed) Command.armed = ""; else root.visible = false; break;
@@ -188,6 +195,8 @@ PanelWindow {
                     case Qt.Key_Left: event.accepted = Command.moveTile(-1); break;
                     case Qt.Key_Right: event.accepted = Command.moveTile(1); break;
                     case Qt.Key_K: if (ctrl) Command.show("keys"); else event.accepted = false; break;
+                    case Qt.Key_P: if (ctrl && clip) Clipboard.pin(clip); else event.accepted = false; break;
+                    case Qt.Key_Delete: if (clip && cursorPosition === length) Clipboard.remove(clip); else event.accepted = false; break;
                     default: event.accepted = false;
                     }
                 }
@@ -221,7 +230,7 @@ PanelWindow {
                     width: 1020 / 8; height: 116
                     Rectangle { visible: tile.on; anchors { fill: parent; leftMargin: 4; rightMargin: 4 } color: root.ink }
                     Emblem { x: (parent.width - 68) / 2; y: 8; width: 68; height: 68; t: root.t; on: tile.on; app: tile.entry?.app ?? ({ emblem: "", name: " " }) }
-                    Mono { t: root.t; x: 8; y: 82; width: parent.width - 16; height: 26; horizontalAlignment: Text.AlignHCenter; text: tile.entry?.app.name.toLowerCase() ?? ""; color: tile.on ? root.c.fg : root.ink; font { pixelSize: 17; bold: true } }
+                    Mono { t: root.t; x: 8; y: 82; width: parent.width - 16; height: 26; horizontalAlignment: Text.AlignHCenter; text: tile.entry?.app.name.toLowerCase() ?? ""; color: tile.on ? root.t.dark.fg : root.ink; font { pixelSize: 17; bold: true } }
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
@@ -243,13 +252,18 @@ PanelWindow {
                     readonly property bool on: !!entry && place === root.row
                     readonly property bool asks: !!entry && Command.armed === entry.id
                     readonly property real tall: root.tall
-                    readonly property color text: on ? root.c.fg : root.ink
+                    readonly property color text: on ? root.t.dark.fg : root.ink
+                    readonly property color faint: on ? "#aab3a0" : "#3a4037"
+                    readonly property var clip: entry?.clip ?? null
+                    readonly property string group: Command.tab === "keys" && !Command.text && (!index || entry?.group !== Command.rows[place - 1]?.group) ? entry?.group ?? "" : ""
+                    // In a list of everything each says what it is.
+                    readonly property string kind: Command.home || Command.tab !== "all" ? "" : ({ do: "action · ", game: "game · ", file: "file · ", project: "project · ", key: "keys · " })[entry?.id.split(":")[0]] ?? ""
                     readonly property string key: entry?.id.startsWith("app:") ? Layout.LETTER[entry.app?.emblem] ?? "" : ""
                     // Of an app: where it is open.
                     readonly property string where: {
                         if (!entry?.id.startsWith("app:")) return "";
-                        const on = Windows.teams.filter(team => team.windows.some(w => { const app = Apps.of(w); return app.emblem ? app.emblem === entry.app.emblem : app.name === entry.app.name })).map(team => Windows.label(team.id));
-                        return "app · " + (on.length ? "open on " + [on.slice(0, -1).join(", "), on[on.length - 1]].filter(part => part).join(" and ") : "not running");
+                        const on = Windows.teams.filter(team => team.windows.some(w => { const app = Apps.of(w); return app.emblem ? app.emblem === entry.app.emblem : app.name === entry.app.name })).map(team => Windows.called(team));
+                        return "program · " + (on.length ? "open on " + [on.slice(0, -1).join(", "), on[on.length - 1]].filter(part => part).join(" and ") : "not running");
                     }
                     visible: !!entry
                     y: root.list + index * tall
@@ -263,12 +277,17 @@ PanelWindow {
                         height: parent.height
                         Repeater { model: 4; Rectangle { required property int index; width: 92; height: wedge.height; color: root.t.wedge.dark[7 - index] } }
                     }
-                    Emblem { id: sign; visible: !!line.entry?.app; x: 12; anchors.verticalCenter: parent.verticalCenter; width: line.tall * 0.6; height: width; t: root.t; app: line.entry?.app ?? ({ emblem: "", name: " " }) }
+                    // Alt and this number takes it.
+                    Mono { visible: line.index < 9; t: root.t; x: 9; height: parent.height; text: line.index + 1; color: line.faint; font.pixelSize: 15 }
+                    Mono { visible: line.group; z: 1; t: root.t; x: 32; y: 8; height: 22; text: "// " + line.group; color: line.faint; font.pixelSize: 15 }
+                    Image { id: small; visible: !!line.clip?.picture; x: 32; y: 6; width: 150; height: parent.height - 14; fillMode: Image.PreserveAspectCrop; source: line.clip?.picture ?? ""; sourceSize.height: 180; asynchronous: true; cache: false }
+                    Emblem { id: sign; visible: !!line.entry?.app; x: 32; anchors.verticalCenter: parent.verticalCenter; width: line.tall * 0.6; height: width; t: root.t; app: line.entry?.app ?? ({ emblem: "", name: " " }) }
                     // The words push the wedge back.
                     Rectangle { visible: line.on; x: words.x; width: words.width + 16; height: parent.height; color: root.ink }
                     Row {
                         id: words
-                        x: line.entry?.app ? sign.width + 30 : 20
+                        x: line.entry?.app ? sign.width + 50 : small.visible ? 200 : 32
+                        y: line.group ? 12 : 0
                         height: parent.height
                         spacing: 22
                         readonly property real room: 1020 - x - end.width - 40
@@ -297,18 +316,27 @@ PanelWindow {
                             height: parent.height
                             width: Math.min(implicitWidth, words.room - 22 - (line.entry?.plain ? words.children[1].width : name.width))
                             elide: Text.ElideMiddle
-                            text: line.asks ? "enter again: yes · esc: no" : line.where || (line.entry?.note ?? "")
-                            color: line.asks ? root.t.dark.acc : line.on ? "#aab3a0" : "#3a4037"
+                            text: line.asks ? "enter again: yes · esc: no" : line.where || line.kind + (line.entry?.note ?? "")
+                            color: line.asks ? root.t.dark.acc : line.faint
                             font { pixelSize: 20; bold: true }
                         }
                     }
                     Item {
                         id: end
                         anchors { right: parent.right; rightMargin: 14 }
-                        width: cap.visible ? cap.width : 0; height: parent.height
+                        width: tools.visible ? tools.width : cap.visible ? cap.width : 0; height: parent.height
+                        z: 1
+                        Row {
+                            id: tools
+                            visible: line.on && !!line.clip
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            spacing: 8
+                            Key { t: root.t; size: 18; button: true; ink: root.t.dark.acc; ground: root.ink; text: line.clip?.pinned ? "unpin" : "pin"; onClicked: Clipboard.pin(line.clip) }
+                            Key { t: root.t; size: 18; button: true; ink: root.t.dark.acc; ground: root.ink; text: "×"; onClicked: Clipboard.remove(line.clip) }
+                        }
                         Key {
                             id: cap
-                            visible: line.on || line.key
+                            visible: !tools.visible && (line.on || line.key)
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             t: root.t; size: 18
                             ink: line.on ? root.t.dark.acc : root.ink
@@ -332,11 +360,23 @@ PanelWindow {
                 Ink { visible: Command.rows.length > 0; text: `${Math.max(1, root.row + 1)} of ${Command.rows.length}  ` }
                 Cap { text: "tab" } Ink { text: "next  " }
                 Cap { text: "enter" } Ink { text: Command.sum || Command.tab === "clipboard" ? "copy  " : "go  " }
-                Cap { text: "esc" } Ink { text: "close  " }
-                Cap { text: "=" } Ink { text: "sum  " }
-                Cap { text: ">" } Ink { text: "command  " }
-                Cap { text: "ctrl k" } Ink { text: "keys" }
+                Row {
+                    visible: Command.tab !== "clipboard"
+                    spacing: 8
+                    Cap { text: "alt 1–6" } Ink { text: "that row  " }
+                    Cap { text: "=" } Ink { text: "sum  " }
+                    Cap { text: ">" } Ink { text: "command  " }
+                    Cap { text: "ctrl k" } Ink { text: "keys" }
+                }
+                Row {
+                    visible: Command.tab === "clipboard"
+                    spacing: 8
+                    Cap { text: "ctrl p" } Ink { text: "pin  " }
+                    Cap { text: "delete" } Ink { text: "out  " }
+                    Cap { button: true; text: "clear all"; onClicked: Clipboard.forget() }
+                }
             }
+            Ink { visible: Command.tab === "clipboard"; anchors.horizontalCenter: parent.horizontalCenter; y: root.below + 40; color: "#3a4037"; font { pixelSize: 18; bold: false } text: Clipboard.rule }
             Row {
                 readonly property var list: {
                     const seen = [];
@@ -348,7 +388,7 @@ PanelWindow {
                 }
                 visible: list.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: Math.max(984, root.below + 62)
+                y: Math.max(984, root.below + (Command.tab === "clipboard" ? 84 : 62))
                 spacing: 30
                 Mono { t: root.t; height: 44; verticalAlignment: Text.AlignVCenter; text: "last used"; color: "#2f332c"; font.pixelSize: 19 }
                 Repeater {
@@ -360,7 +400,7 @@ PanelWindow {
                         Emblem { width: 44; height: 44; t: root.t; app: used.modelData.app }
                         Mono { t: root.t; height: 44; verticalAlignment: Text.AlignVCenter; text: used.modelData.app.name.toLowerCase(); color: root.ink; font { pixelSize: 19; bold: true; underline: go.hovered } }
                         HoverHandler { id: go }
-                        TapHandler { onTapped: { root.visible = false; Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${used.modelData.address}" })`) } }
+                        TapHandler { onTapped: { root.visible = false; Windows.go(used.modelData) } }
                     }
                 }
             }
@@ -377,7 +417,7 @@ PanelWindow {
 
         // ---- the apps that have a letter
         Block {
-            x: 56; y: 52
+            x: root.at.left; y: 52
             height: 916
             head: "super + letter"
             note: "go there · start it if closed"
@@ -412,7 +452,7 @@ PanelWindow {
                             onClicked: {
                                 if (!app.on) return Command.run(app.entry);
                                 root.visible = false;
-                                Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${app.windows[0].address}" })`);
+                                Windows.go(app.windows[0]);
                             }
                         }
                     }
@@ -421,7 +461,7 @@ PanelWindow {
         }
         // ---- the games
         Block {
-            x: 56; y: 984
+            x: root.at.left; y: root.at.games
             height: Games.all ? 404 : 132
             head: "games"
             note: Games.all ? [Games.all, ...Object.entries(Games.counts).filter(l => l[1]).map(l => l.join(" "))].join(" · ") : ""
@@ -452,7 +492,7 @@ PanelWindow {
             id: control
             readonly property var now: Weather.now
             function order(name) { return Command.commands.find(entry => entry.name === name) }
-            x: parent.width - 608; y: 52
+            x: root.at.right; y: 52
             height: 34 + 58 * lines.count + 24
             head: "control"
             note: [up.words, Updates.list.length ? Updates.list.length + " updates" : ""].filter(part => part).join(" · ")
@@ -474,7 +514,7 @@ PanelWindow {
                 readonly property real value: node?.audio?.volume ?? 0
                 x: 86; width: 270; height: 58
                 visible: !!node
-                Steps { y: 11; width: 270; t: root.t; value: Math.min(1, slider.value); off: slider.off }
+                Steps { y: 11; width: 270; t: root.t; light: Look.light; value: Math.min(1, slider.value); off: slider.off }
                 MouseArea {
                     anchors.fill: parent
                     function set(x) { if (slider.node?.audio) slider.node.audio.volume = Math.round(100 * Math.max(0, Math.min(1, x / width))) / 100 }
@@ -489,7 +529,7 @@ PanelWindow {
                 y: 34
                 Line {
                     label: "today"
-                    Said { x: 86; height: 58; width: 434; text: [control.now ? Weather.name(control.now.current.weather_code) + " " + Math.round(control.now.current.temperature_2m) + "°" : "no weather", Todo.next ? (Todo.next.time + " " + Todo.next.what).trim() : Todo.tasks.length ? Todo.tasks.length + " to do" : "nothing to do"].join(" · ") }
+                    Said { x: 86; height: 58; width: 434; text: [control.now ? Weather.name(control.now.current.weather_code) + " " + Math.round(control.now.current.temperature_2m) + "°" : "no weather", Todo.next ? (Todo.next.time ? Settings.time(Todo.next.when) + " " : "") + Todo.next.what : Todo.tasks.length ? Todo.tasks.length + " to do" : "nothing to do"].join(" · ") }
                 }
                 // A click on the number mutes.
                 Line {
@@ -528,8 +568,8 @@ PanelWindow {
         }
         component Power: Line {
             label: "power"
-            Either { x: 86; anchors.verticalCenter: parent.verticalCenter; from: [["lock", "lock"], ["sleep", "suspend"], ["restart", "reboot"], ["off", "power off"]].map(p => [p[0], Command.armed === "do:" + p[1], () => Command.run(control.order(p[1]))]) }
-            Said { visible: /^do:(suspend|reboot|power off)$/.test(Command.armed); anchors.right: parent.right; height: 58; text: "again: yes"; color: root.c.warn }
+            Either { x: 86; anchors.verticalCenter: parent.verticalCenter; from: [["lock", "lock"], ["sleep", "sleep"], ["restart", "restart"], ["shut down", "shut down"]].map(p => [p[0], Command.armed === "do:" + p[1], () => Command.run(control.order(p[1]))]) }
+            Said { visible: /^do:(sleep|restart|shut down)$/.test(Command.armed); anchors.right: parent.right; height: 58; text: "again"; color: root.c.warn }
         }
 
         // ---- the pictures for the circle, when there is a choice
@@ -539,7 +579,7 @@ PanelWindow {
             readonly property string hung: Choice.data.wallpaper.closedown ?? root.t.picture
             readonly property var files: folder.status !== FolderListModel.Ready ? [] : Array.from({ length: folder.count }, (_, i) => folder.get(i, "fileName")).filter(file => !/^(preview|lock)\./.test(file)).slice(0, 6)
             visible: files.length > 1
-            x: parent.width - 608; y: 1016
+            x: root.at.right; y: root.at.walls
             height: 380
             head: "wallpaper"
             note: files.includes(hung) ? `${files.indexOf(hung) + 1} of ${files.length} · ${hung.replace(/^\d+-/, "").replace(/\.\w+$/, "")}` : files.length + " pictures"
@@ -570,18 +610,18 @@ PanelWindow {
         // ---- what plays
         Block {
             visible: !walls.visible
-            x: parent.width - 608; y: 1156
+            x: root.at.right; y: root.at.song
             height: 232
             head: Media.player ? Media.playing ? "playing" : "paused" : "sound"
             note: Media.player ? Media.time.replace(/\b0(\d:)/g, "$1") : ""
             Anton { t: root.t; y: 34; width: 520; height: 76; verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 34; text: Media.player ? Media.title : "silence"; color: root.c.fg; font { pixelSize: 68; letterSpacing: 1 } }
-            Said { y: 112; width: 520; text: Media.player ? Media.player.trackArtist || "unknown artist" : "nothing is playing"; font.bold: false }
+            Said { y: 112; width: 520; text: Media.player ? Media.artist || "unknown artist" : "nothing is playing"; font.bold: false }
             Either {
                 visible: !!Media.player
                 y: 158
-                from: [["back", false, () => Media.player.previous()], [Media.playing ? "pause" : "play", false, () => Media.player.togglePlaying()], ["next", false, () => Media.player.next()]]
+                from: [["back", false, () => Media.previous()], [Media.playing ? "pause" : "play", false, () => Media.toggle()], ["next", false, () => Media.next()]]
             }
         }
-        Hours { y: 1396; t: root.t; c: root.c; width: parent.width }
+        Hours { y: parent.height - 44; t: root.t; c: root.c; width: parent.width }
     }
 }

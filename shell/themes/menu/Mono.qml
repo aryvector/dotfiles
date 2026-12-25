@@ -19,7 +19,7 @@ Slant {
         id: words
         width: root.width
         textFormat: Text.PlainText
-        color: root.t.dark.fg
+        color: root.t.now.fg
         font { family: root.t.fonts.mono; pixelSize: 14 }
     }
 }

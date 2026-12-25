@@ -14,7 +14,7 @@ Item {
         t: root.t
         anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 10 }
         text: "// " + root.text
-        color: root.t.dark.muted
+        color: root.t.now.muted
         font.letterSpacing: 1.1
     }
     Mono {
@@ -23,7 +23,7 @@ Item {
         width: Math.min(implicitWidth, root.width - 180)
         elide: Text.ElideRight
         text: root.note + (root.opens ? " ›" : "")
-        color: over.containsMouse ? root.t.dark.fg : root.t.dark.acc
+        color: over.containsMouse ? root.t.now.fg : root.t.now.accText
         MouseArea { id: over; anchors { fill: parent; margins: -8 } enabled: root.opens; hoverEnabled: true; onClicked: root.clicked() }
     }
 }

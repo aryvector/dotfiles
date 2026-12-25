@@ -8,9 +8,10 @@ Frame {
     readonly property string about: Switches.ask
     readonly property var words: ({
         vpn: ["vpn off?", "your real address becomes visible at once.", "yes, turn it off"],
-        suspend: ["suspend?", Switches.here.some(s => s.name === "awake" && s.on) ? "stay awake is on, so this will not work." : "the screen locks first.", "yes, suspend"],
-        reboot: ["reboot?", "unsaved work is lost and downloads stop.", "yes, reboot"],
-        poweroff: ["power off?", "unsaved work is lost and downloads stop.", "yes, power off"]
+        suspend: ["sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "stay awake is on, so this will not work." : "the screen locks first.", "yes, sleep"],
+        logout: ["log out?", "every program closes and unsaved work is lost.", "yes, log out"],
+        reboot: ["restart?", "unsaved work is lost and downloads stop.", "yes, restart"],
+        poweroff: ["shut down?", "unsaved work is lost and downloads stop.", "yes, shut down"]
     })[about] ?? ["", "", ""]
     visible: about !== ""
     pad: 24

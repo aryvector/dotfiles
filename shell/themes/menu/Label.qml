@@ -8,7 +8,7 @@ Slant {
     property string japanese
     width: Math.min(row.implicitWidth + 32, 400)
     height: 40
-    Rectangle { anchors.fill: parent; antialiasing: true; color: root.t.dark.acc }
+    Rectangle { anchors.fill: parent; antialiasing: true; color: root.t.now.acc }
     Row {
         id: row
         x: 16; y: 4
@@ -19,13 +19,13 @@ Slant {
             elide: Text.ElideRight
             textFormat: Text.PlainText
             text: root.text
-            color: root.t.dark.bg
+            color: root.t.now.black
             font.pixelSize: 32
         }
         Text {
             y: 4
             text: root.japanese
-            color: root.t.dark.bg
+            color: root.t.now.black
             font { family: "Noto Sans CJK JP"; weight: Font.Black; pixelSize: 20 }
         }
     }

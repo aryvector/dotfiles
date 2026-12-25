@@ -54,8 +54,8 @@ Column {
                 visible: root.asked === net.modelData
                 width: parent.width
                 height: 44
-                color: root.t.dark.card
-                border { width: 2; color: root.t.dark.fg }
+                color: root.t.now.card
+                border { width: 2; color: root.t.now.fg }
                 onVisibleChanged: { word.clear(); if (visible) { root.before = root.before ?? word.Window.activeFocusItem; word.forceActiveFocus() } }
                 TextInput {
                     id: word
@@ -66,14 +66,14 @@ Column {
                     passwordMaskDelay: 0
                     passwordCharacter: "■"
                     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhHiddenText | Qt.ImhNoPredictiveText
-                    color: root.t.dark.fg
+                    color: root.t.now.fg
                     font { family: root.t.fonts.mono; pixelSize: 16 }
                     onAccepted: { net.modelData.connectWithPsk(text); clear(); root.asked = null }
                     Keys.onEscapePressed: root.asked = null
                 }
-                Mono { visible: !word.text; t: root.t; x: 14; anchors.verticalCenter: parent.verticalCenter; text: "password, then enter"; color: root.t.dark.muted }
+                Mono { visible: !word.text; t: root.t; x: 14; anchors.verticalCenter: parent.verticalCenter; text: "password, then enter"; color: root.t.now.muted }
             }
-            Connections { target: net.modelData; function onConnectionFailed() { Switches.say("wi-fi: that did not work, check the password") } }
+            Connections { target: net.modelData; function onConnectionFailed() { Switches.say("wi-fi: that did not work, check the password"); if (!net.open) root.asked = net.modelData } }
         }
     }
 }

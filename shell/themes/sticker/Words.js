@@ -5,18 +5,18 @@ function week(d) {
     const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - (d.getDay() + 6) % 7);
     return 1 + Math.floor(Math.round((thursday - new Date(thursday.getFullYear(), 0, 1)) / 86400000) / 7);
 }
-function name(d, format) { return d.toLocaleDateString(Qt.locale("en_US"), format).toLowerCase() }
-function date(d) { return name(d, "dddd d MMM") + " · week " + week(d) }
 function daysTo(when, now) {
     const start = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
     return Math.round((start(when) - start(now)) / 86400000);
 }
-// The chip on a line of the list: "today", "tomorrow", "fri 25", "4 mar". A day that is over is late.
-function due(task, now) {
+// The chip on a line of the list: "today", "tomorrow", "fri 25", "4 mar". A day that is over is late. `date` is Settings.date.
+function due(task, now, date) {
     if (!task.when) return "";
     const days = daysTo(task.when, now);
-    return days < 0 ? "late" : days < 2 ? ["today", "tomorrow"][days] : days < 14 ? name(task.when, "ddd d") : name(task.when, "d MMM");
+    return days < 0 ? "late" : days < 2 ? ["today", "tomorrow"][days] : date(task.when, days < 14 ? "ddd d" : "d MMM").toLowerCase();
 }
+// What a result of the launcher is, by the beginning of its id.
+function kind(id) { return ({ app: "program", window: "window", do: "action", web: "web", game: "game", file: "file", project: "project", key: "shortcut", sum: "sum" })[id.split(":")[0]] ?? "" }
 // The face in the sky, from the WMO codes of the weather service.
 function sky(code, night) {
     return [[1, night ? "moon" : "sun"], [2, night ? "moon" : "partly"], [3, "cloud"], [48, "fog"], [67, "rain"], [77, "snow"], [82, "rain"], [86, "snow"], [99, "storm"]].find(row => code <= row[0])?.[1] ?? "cloud";
@@ -71,13 +71,12 @@ function rows(shapes, width, height, gap, head, most) {
     return best;
 }
 
-// "go to brave" on "super + b": { brave: "b" }. `known` is Apps.known.
-function letters(binds, known) {
+// "go to brave" on "super + b": { brave: "b" }.
+function letters(binds) {
     const all = {};
     for (const bind of binds) {
-        const letter = /^super \+ (\w)$/.exec(bind.keys)?.[1], program = /^go to (\S+)$/.exec(bind.what)?.[1];
-        const emblem = program === "gnome-text-editor" ? "editor" : known.find(k => k[0].test(program ?? ""))?.[1];
-        if (letter && emblem) all[emblem] = letter;
+        const letter = /^super \+ (\w)$/.exec(bind.keys)?.[1];
+        if (letter && bind.app) all[bind.app] = letter;
     }
     return all;
 }

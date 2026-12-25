@@ -19,7 +19,7 @@ PanelWindow {
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property color ink: t.dark.onObi
     readonly property var printed: ({ fg: ink, muted: ink, acc: ink, bg: t.dark.obi })     // the colours on the band
-    readonly property real unit: screen.height / 1440
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2304)       // no narrower than a screen of 16:10
     readonly property real hair: Math.max(1, 1 / unit)       // a thin line is never less than one pixel, or it goes missing
     readonly property real wide: screen.width / unit
     property real openedAt: Date.now()
@@ -36,7 +36,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.bottom: 52 * unit
+    margins.bottom: 52 * bar.unit
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-dashboard"
@@ -56,6 +56,8 @@ PanelWindow {
     MouseArea { anchors.fill: parent; onClicked: root.leave() }
 
     Item {
+        id: sheet
+        y: root.height - 1388 * root.unit       // at the bottom, round which the band goes, also on a screen that stands upright
         width: root.wide; height: 1388
         scale: root.unit
         transformOrigin: Item.TopLeft
@@ -63,7 +65,7 @@ PanelWindow {
         Keys.onPressed: event => {
             event.accepted = true;
             if (event.key === Qt.Key_Escape) root.leave();
-            else if (event.key === Qt.Key_Space && Media.player?.canTogglePlaying) Media.player.togglePlaying();
+            else if (event.key === Qt.Key_Space) Media.toggle();
             else if (event.key === Qt.Key_Left) month.turn--;
             else if (event.key === Qt.Key_Right) month.turn++;
             else if (event.key === Qt.Key_Home) month.turn = 0;
@@ -104,7 +106,7 @@ PanelWindow {
                     renderTypeQuality: Text.VeryHighRenderTypeQuality
                     font { family: "Noto Serif CJK JP"; weight: Font.Medium; pixelSize: 470 * cover.part }
                 }
-                Small { x: 72; y: 52; text: clock.date.toLocaleDateString(Qt.locale("en_US"), "dddd d MMMM yyyy").toLowerCase() + " · week " + Words.week(clock.date) }
+                Small { x: 72; y: 52; text: Settings.date(clock.date, "dddd d MMMM yyyy").toLowerCase() + " · week " + Words.week(clock.date) }
                 Clock { t: root.t; x: 60; y: 96; scale: 0.67 }
                 Rectangle { x: 72; y: 446; width: 440; height: root.hair; color: root.c.rule }
                 Item {
@@ -116,17 +118,38 @@ PanelWindow {
                     Serif { t: root.t; visible: sky.now; anchors { left: degrees.right; leftMargin: 14; baseline: degrees.baseline } text: sky.now ? Weather.name(sky.now.weather_code) : ""; color: root.c.fg; font { pixelSize: 38; italic: true } }
                     // The first of "4° clear · wind 12 km/h · sunset 16:12" is above in large type.
                     Small { y: 128; text: Weather.text.split(" · ").slice(1).join(" · ") }
-                    Serif { t: root.t; visible: !sky.now; y: 6; width: 460; text: Weather.place ? "No weather yet" : "No town set"; color: root.c.fg; font { pixelSize: 44; italic: true } }
-                    Small { visible: !sky.now; y: 70; text: Weather.place ? "trying again soon" : "aryshell weather <town>" }
+                    Serif { t: root.t; visible: !sky.now; y: 6; width: 460; text: Weather.place ? "No weather yet" : "And outside?"; color: root.c.fg; font { pixelSize: 44; italic: true } }
+                    Small { visible: !sky.now; y: 70; text: Weather.place ? "trying again soon" : "name a town, and it stands here" }
+                    TapHandler { onTapped: town.open = true }
+                    height: 150
                 }
+                // The next hours and days, as a small table.
+                Row {
+                    visible: !!sky.now
+                    x: 72; y: 678
+                    Repeater {
+                        model: [...Weather.hours.filter((hour, i) => i % 2 === 0).slice(0, 3), ...Weather.days.slice(0, 2)]
+                        Item {
+                            id: later
+                            required property var modelData
+                            required property int index
+                            width: 92; height: 96
+                            Rectangle { visible: later.index === 3; x: -10; width: root.hair; height: parent.height; color: root.c.muted }
+                            Small { text: later.modelData.at; font.pixelSize: 16 }
+                            Serif { t: root.t; y: 30; text: later.modelData.warm; color: root.c.fg; font { pixelSize: 32; features: { "lnum": 1 } } }
+                            Small { y: 70; text: Words.short(later.modelData.code); font.pixelSize: 15 }
+                        }
+                    }
+                }
+                Town { id: town; t: root.t; x: 72; y: 622; width: 400; size: 17; family: root.t.fonts.mono; ink: root.c.fg; ground: root.c.bg; accent: root.c.acc }
                 Serif {
                     t: root.t
-                    x: 72; y: 690
+                    x: 72; y: sky.now ? 812 : 690
                     width: 420
-                    wrapMode: Text.Wrap; maximumLineCount: 5
+                    wrapMode: Text.Wrap; maximumLineCount: 4
                     topPadding: 0; bottomPadding: 0
                     lineHeight: 0.95
-                    text: Todo.next ? "Next: " + Todo.next.what + ", " + Words.when(Todo.next, clock.date) + "." : "Nothing planned. The page is yours."
+                    text: Todo.next ? "Next: " + Todo.next.what + ", " + Words.when(Todo.next, clock.date, Settings.time(Todo.next.when)) + "." : "Nothing planned. The page is yours."
                     color: root.c.fg
                     font { pixelSize: 38; italic: true }
                 }
@@ -161,8 +184,8 @@ PanelWindow {
                             required property int index
                             readonly property bool here: index === Windows.current
                             readonly property var screen: Hyprland.workspaces.values.find(s => Windows.idOf(s) === modelData.id)?.monitor ?? Hyprland.focusedMonitor
-                            readonly property real k: width / ((screen?.width ?? 2560) / (screen?.scale ?? 1))
-                            readonly property real tall: (screen?.height ?? 1440) / (screen?.scale ?? 1) * k
+                            readonly property real tall: width * Math.min(0.63, (screen?.height ?? 1440) / (screen?.width ?? 2560))      // a screen that stands upright gets a narrow picture
+                            readonly property real k: tall / (screen?.height ?? 1440) * (screen?.scale ?? 1)
                             function depth(w) { return w.lastIpcObject.fullscreen ? 2 : w.lastIpcObject.floating ? 1 : 0 }
                             function area(w) { const [wide = 0, high = 0] = w.lastIpcObject.size ?? []; return wide * high }
                             width: (plates.width - 24 * (parent.columns - 1)) / parent.columns
@@ -171,7 +194,8 @@ PanelWindow {
                             Rectangle { width: parent.width; height: plate.tall; color: root.c.card }
                             Serif { visible: !plate.modelData.windows.length; t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: (plate.tall - height) / 2; text: "a blank page"; color: root.c.muted; font { pixelSize: 24; italic: true } }
                             Item {
-                                width: parent.width; height: plate.tall
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Math.min(parent.width, (plate.screen?.width ?? 2560) / (plate.screen?.scale ?? 1) * plate.k); height: plate.tall
                                 clip: true
                                 Repeater {
                                     // What floats over what is tiled, the small over the large, so that each can be clicked. Fullscreen over all.
@@ -196,12 +220,12 @@ PanelWindow {
                                             color: root.c.bg
                                             Seal { anchors.fill: parent; t: root.t; w: win.modelData; ink: root.c.fg; ground: root.c.bg }
                                         }
-                                        MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: { root.leave(); Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${win.modelData.address}" })`) } }
+                                        MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: { root.leave(); Windows.go(win.modelData) } }
                                     }
                                 }
                             }
                             Rectangle { width: parent.width; height: plate.tall; color: "transparent"; border { width: plate.here ? 2 : Math.ceil(root.hair); color: plate.here || over.containsMouse ? root.c.rule : root.c.dots } }
-                            Serif { id: name; t: root.t; y: plate.tall + 13; width: Math.min(implicitWidth, plate.width - 100); text: plate.modelData.name === plate.modelData.mark ? "Plate " + plate.modelData.mark : (plate.modelData.id > 0 ? plate.modelData.mark + ". " : "") + Words.title(plate.modelData.name); color: root.c.fg; font { pixelSize: 21; italic: true; underline: over.containsMouse } }
+                            Serif { id: name; t: root.t; y: plate.tall + 13; width: Math.min(implicitWidth, plate.width - 100); text: Windows.called(plate.modelData); color: root.c.fg; font { pixelSize: 21; italic: true; underline: over.containsMouse } }
                             Small { anchors.right: parent.right; y: plate.tall + 10; font.pixelSize: 16; text: plate.here ? plates.teams.length > 4 ? "here" : "you are here" : plate.modelData.windows.length || ""; color: plate.here ? root.c.acc : root.c.muted }
                         }
                     }
@@ -212,34 +236,11 @@ PanelWindow {
                 width: root.flap - root.back - 96
                 Item {
                     width: 315
-                    Head { t: root.t; c: root.c; text: month.name; note: month.turn ? "today" : ""; opens: month.turn !== 0; onClicked: month.turn = 0 }
+                    Head { t: root.t; c: root.c; text: month.name; note: month.turn ? "today" : ""; opens: month.turn !== 0; onClicked: month.turn = 0; turns: true; onTurned: by => month.turn += by }
                     Month { id: month; y: 54; width: parent.width; row: 47; t: root.t; c: root.c; size: 19 }
                     Small { y: 372; width: parent.width; visible: !!month.plan; text: month.plan; color: root.c.fg; font.pixelSize: 16 }
                 }
-                Item {
-                    id: plans
-                    x: 343
-                    width: parent.width - x
-                    readonly property var list: [...(Todo.next ? [Todo.next] : []), ...Todo.rest]
-                    Head { t: root.t; c: root.c; text: "to do"; note: plans.list.length ? plans.list.length + " open" : "" }
-                    Column {
-                        y: 62
-                        Repeater {
-                            model: plans.list.slice(0, plans.list.length > 5 ? 4 : 5)
-                            Item {
-                                id: task
-                                required property var modelData
-                                width: plans.width; height: what.height + 40
-                                Rectangle { y: 4; width: 15; height: 15; color: "transparent"; border { width: 1.5; color: task.modelData === Todo.next ? root.c.acc : root.c.fg } }
-                                Serif { id: what; t: root.t; x: 27; width: parent.width - x; wrapMode: Text.Wrap; maximumLineCount: 2; text: task.modelData.what; color: root.c.fg; font.pixelSize: 22 }
-                                Small { x: 27; y: what.height + 6; width: parent.width - x; font.pixelSize: 15; text: task.modelData.when ? task.modelData.when < clock.date ? "was due " + task.modelData.when.toLocaleDateString(Qt.locale("en_US"), "d MMMM").toLowerCase() : Words.when(task.modelData, clock.date) : "any day"; color: task.modelData === Todo.next ? root.c.acc : root.c.muted }
-                            }
-                        }
-                        Small { visible: plans.list.length > 5; height: 30; x: 27; font.pixelSize: 16; text: `and ${plans.list.length - 4} more in todo.txt` }
-                    }
-                    Serif { t: root.t; visible: !plans.list.length; y: 66; width: parent.width; text: "Nothing left to do"; color: root.c.fg; font { pixelSize: 27; italic: true } }
-                    Small { visible: !plans.list.length; y: 104; text: "the list is todo.txt"; font.pixelSize: 16 }
-                }
+                Todos { x: 343; width: parent.width - x; height: 430; t: root.t; c: root.c }
             }
 
             // ---- the flap: the machine
@@ -327,8 +328,6 @@ PanelWindow {
         Rectangle {
             id: band
             readonly property var player: Media.player
-            // Only a picture on this machine is shown: one from elsewhere would tell a stranger what plays.
-            readonly property string cover: /^(file:|data:image\/)/.test(player?.trackArtUrl ?? "") ? player.trackArtUrl : ""
             y: 1060
             width: parent.width; height: 328
             color: root.t.dark.obi
@@ -353,7 +352,7 @@ PanelWindow {
                 width: 244; height: 244
                 color: root.ink
                 Text { anchors.centerIn: parent; text: "帯"; color: root.t.dark.obi; font { family: "Noto Serif CJK JP"; weight: Font.Medium; pixelSize: 168 } }
-                Image { anchors { fill: parent; margins: 1 } source: band.cover; sourceSize: Qt.size(488, 488); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                Image { anchors { fill: parent; margins: 1 } source: Media.cover; sourceSize: Qt.size(488, 488); fillMode: Image.PreserveAspectCrop; asynchronous: true }
             }
             Item {
                 x: 412
@@ -365,18 +364,18 @@ PanelWindow {
                     width: parent.width; height: 76
                     fontSizeMode: Text.HorizontalFit; minimumPixelSize: 40
                     verticalAlignment: Text.AlignVCenter
-                    text: band.player ? Notifs.clean(Media.title, 90) : "Nothing playing"
+                    text: band.player ? Media.title : "Nothing playing"
                     color: root.ink
                     font { pixelSize: 64; italic: true }
                 }
-                Label { y: 150; width: parent.width; font.pixelSize: 19; text: band.player ? [band.player.trackArtist, band.player.trackAlbum].map(s => Notifs.clean(s ?? "", 60)).filter(s => s).join(" · ") || "unknown artist" : "play a song and it shows up here" }
+                Label { y: 150; width: parent.width; font.pixelSize: 19; text: band.player ? [Media.artist, Media.album].filter(s => s).join(" · ") || "unknown artist" : "play a song and it shows up here" }
                 Row {
                     visible: !!band.player
                     y: 194
                     spacing: 8
-                    Knob { enabled: !!band.player?.canGoPrevious; path: "M3 3h2.500v14H3zM17 3v14L6.500 10z"; onClicked: band.player.previous() }
-                    Knob { enabled: !!band.player?.canTogglePlaying; path: Media.playing ? "M4 3h4v14H4zM12 3h4v14h-4z" : "M4 3v14l13-7z"; onClicked: band.player.togglePlaying() }
-                    Knob { enabled: !!band.player?.canGoNext; path: "M14.500 3H17v14h-2.500zM3 3v14l10.500-7z"; onClicked: band.player.next() }
+                    Knob { enabled: Media.canPrevious; path: "M3 3h2.500v14H3zM17 3v14L6.500 10z"; onClicked: Media.previous() }
+                    Knob { enabled: !!band.player?.canTogglePlaying; path: Media.playing ? "M4 3h4v14H4zM12 3h4v14h-4z" : "M4 3v14l13-7z"; onClicked: Media.toggle() }
+                    Knob { enabled: Media.canNext; path: "M14.500 3H17v14h-2.500zM3 3v14l10.500-7z"; onClicked: Media.next() }
                 }
                 Item {
                     visible: !!band.player
@@ -423,7 +422,7 @@ PanelWindow {
                     Verse { t: root.t; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 0.92; text: Lyrics.line || "⁂"; color: root.ink; font.pixelSize: Math.max(32, Math.min(40, 2700 / text.length)) }
                     Verse { t: root.t; visible: Lyrics.line; width: parent.width; text: Lyrics.next; color: root.ink; font.pixelSize: 24 }
                 }
-                Label { y: 222; text: Qt.formatDate(clock.date, "yyyy MM dd"); font.letterSpacing: 5 }
+                Label { y: 222; text: Settings.date(clock.date, "d MMMM yyyy").toLowerCase(); font.letterSpacing: 3 }
                 Label { anchors.right: parent.right; y: 222; text: Media.playing ? "how loud, the last five seconds" : "today, as a bar code" }
             }
 

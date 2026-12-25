@@ -13,6 +13,7 @@ PanelWindow {
     property real wide: 320
     property string title
     property string side
+    signal pressed(var event)         // a key that is not Esc
     default property alias content: hold.data
     readonly property var day: Object.assign({}, k, { c: Object.assign({}, k.dark, k.light) })
     readonly property real unit: (screen?.height ?? 1440) / 1440
@@ -24,8 +25,6 @@ PanelWindow {
             Busy.popout = root;
         } else if (Busy.popout === root) Busy.popout = null;
     }
-    // Under a fullscreen window it would hold the keys unseen.
-    Connections { target: Busy; function onOnChanged() { if (Busy.on) root.visible = false } }
     function toggle(item) {
         if (visible) return visible = false;
         middle = item.mapToItem(null, item.width / 2, 0).x / unit;
@@ -57,7 +56,7 @@ PanelWindow {
         Mono { k: root.day; x: 22; y: 20; text: root.title; color: root.day.c.muted; font.pixelSize: 14 }
         Mono { k: root.day; anchors { right: parent.right; rightMargin: 22 } y: 20; text: root.side; color: root.day.c.muted; font.pixelSize: 14 }
         focus: true
-        Keys.onEscapePressed: root.visible = false
+        Keys.onPressed: event => { if (event.key === Qt.Key_Escape) root.visible = false; else root.pressed(event) }
         Item { id: hold; x: 22; y: 50; width: parent.width - 44; height: parent.height - 72 }
     }
 }

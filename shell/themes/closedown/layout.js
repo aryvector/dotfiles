@@ -12,7 +12,7 @@ function numbered(windows) {
 function bars(wedge, wound) { return [...wedge.slice(0, 4), wound, ...wedge.slice(4)] }
 
 // ---- the switcher. Every window has a fixed place in the two columns beside the circle.
-const COL = 492, CAP = 38, GAP = 14, H = 1320, MOST = 531;      // CAP: the strip above a window and its border
+const COL = 492, HEAD = 63, CAP = HEAD + 3, GAP = 14, H = 1320, MOST = 531;      // HEAD: the strip above a window, its title and the border
 
 // spaces: one list of { w, h, float } for each workspace, in order.
 // 1. A workspace is never split over the two columns: they fill the left one until half of the rows are there. Only one

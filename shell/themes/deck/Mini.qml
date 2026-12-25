@@ -7,8 +7,11 @@ import "map.js" as Map
 Row {
     id: root
     required property var k
+    property int current: Windows.current
     property var front: null
+    property var pointed: null       // the window under the pointer: the bar says its name
     signal enter(var team)
+    signal offer(var w, var item)
     spacing: 14
 
     Repeater {
@@ -17,12 +20,11 @@ Row {
             id: cell
             required property var modelData
             required property int index
-            readonly property bool here: index === Windows.current
+            readonly property bool here: index === root.current
             width: number.implicitWidth + 86
             height: 46
             anchors.verticalCenter: parent.verticalCenter
             onClicked: root.enter(modelData)
-            onWheel: event => root.enter(Windows.teams[Windows.current + (event.angleDelta.y < 0 ? 1 : -1)])
 
             Mono {
                 id: number
@@ -52,7 +54,16 @@ Row {
                         width: at ? Math.max(5, Math.round(at[2] * 76) - 2) : 0
                         height: at ? Math.max(5, Math.round(at[3] * 42) - 2) : 0
                         color: modelData === root.front ? root.k.c.acc : floats ? root.k.c.track : root.k.c.bg
-                        border { width: 1; color: modelData === root.front ? root.k.c.acc : floats ? root.k.c.fg : root.k.c.muted }
+                        border { width: near.containsMouse ? 2 : 1; color: near.containsMouse || modelData === root.front ? root.k.c.acc : floats ? root.k.c.fg : root.k.c.muted }
+                        MouseArea {
+                            id: near
+                            anchors { fill: parent; margins: -1 }
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            onContainsMouseChanged: if (containsMouse) root.pointed = win.modelData; else if (root.pointed === win.modelData) root.pointed = null
+                            Component.onDestruction: if (root.pointed === win.modelData) root.pointed = null
+                            onClicked: event => event.button === Qt.MiddleButton ? Windows.close(win.modelData) : event.button === Qt.RightButton ? root.offer(win.modelData, win) : Windows.go(win.modelData)
+                        }
                         // The dark drawing on the filled cell.
                         Emblem {
                             Binding on light { when: win.modelData === root.front; value: true }

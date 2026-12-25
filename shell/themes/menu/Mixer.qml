@@ -22,7 +22,7 @@ Item {
         width: root.side - 10
         elide: Text.ElideRight
         text: root.label
-        color: over.containsMouse ? root.t.dark.fg : root.t.dark.muted
+        color: over.containsMouse ? root.t.now.fg : root.t.now.muted
         MouseArea { id: over; anchors { fill: parent; margins: -8 } hoverEnabled: true; onClicked: if (root.audio) root.audio.muted = !root.muted }
     }
     Track {
@@ -37,7 +37,7 @@ Item {
         t: root.t
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
         text: root.muted ? "muted" : Math.round(100 * (root.audio?.volume ?? 0)) + "%"
-        color: root.muted ? root.t.dark.muted : root.t.dark.fg
+        color: root.muted ? root.t.now.muted : root.t.now.fg
         MouseArea { anchors { fill: parent; margins: -8 } onClicked: if (root.audio) root.audio.muted = !root.muted }
     }
 }

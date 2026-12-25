@@ -14,6 +14,7 @@ local function last_used(windows, except)
   return best
 end
 
+local go = require("aryshell.go")
 local launch = installed("uwsm") and "uwsm app -- " or ""
 local note
 
@@ -26,7 +27,7 @@ local function summon(class, command)
   if #app > 0 then
     local in_front = active and active.class:lower() == class
     local target = in_front and last_used(windows, active.address) or not in_front and last_used(app)
-    if target then hl.dispatch(hl.dsp.focus({ window = "address:" .. target.address })) end
+    if target then go.to(target.address) end
   elseif installed(name) then
     hl.exec_cmd(launch .. command)
   elseif not (note and note:is_alive()) then

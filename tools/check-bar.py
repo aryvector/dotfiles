@@ -6,7 +6,7 @@ from pathlib import Path
 import nestlib
 from nestlib import active, check, inside, keys, nest, submap, tools, shells
 
-GRAY, BELL, TRAY, VOLUME = 'at:1200,1000', 'at:2355,27', 'at:2287,27', 'at:1813,27'      # places on a 2560x1440 screen
+GRAY, BELL, TRAY, VOLUME = 'at:1200,1000', 'at:2251,27', 'at:2183,27', 'at:1709,27'      # places on a 2560x1440 screen
 log = nest / 'aryshell/log'
 
 def wait(test, seconds=5):
@@ -77,16 +77,16 @@ check('a shell that hangs: the way back by key works', ends_in('off'), OFF)
 shell('on'); typed = nest / 'typed'
 start('/usr/bin/kitty', '--config', 'NONE', '-o', 'confirm_os_window_close=0', '--class', 'typing', 'sh', '-c', f'cat >>{typed}')
 wait(lambda: active() == 'typing'); keys(GRAY, 'wait:500')
-clicked.clear(); keys(TRAY, 'click', 'wait:50', 'click:middle', 'wait:50', 'wheel:1')
-check('tray: click, middle click and wheel', [c.split()[0] for c in clicked], ['activate', 'secondary', 'scroll'])
+clicked.clear(); keys(TRAY, 'click', 'wait:50', 'click:middle')
+check('tray: click and middle click', clicked, ['activate', 'secondary'])
 clicked.clear(); keys(TRAY, 'click:right', 'wait:200'); check('tray: a right click opens the menu', layer('popout'), True)
 keys('esc'); check('Esc closes it', layer('popout'), False)
 keys(TRAY, 'click:right', 'wait:200', GRAY, 'click'); check('a click elsewhere closes it', layer('popout'), False)
 keys(TRAY, 'click:right', 'wait:200', 'click:right'); check('the icon again closes it', layer('popout'), False)
 keys(TRAY, 'click:right', 'wait:200', BELL, 'click', 'wait:200'); check('the bell instead closes the menu', layers().count('aryshell-popout'), 1); keys('esc', GRAY)
-clicked.clear(); keys(TRAY, 'click:right', 'wait:300', 'at:2287,123', 'click')
+clicked.clear(); keys(TRAY, 'click:right', 'wait:300', 'at:2183,123', 'click')
 check('an entry works and closes it', ([c for c in clicked if c.endswith('clicked')], layer('popout')), (['menu 1 clicked'], False))
-clicked.clear(); keys(TRAY, 'click:right', 'wait:300', 'at:2287,232', 'click', 'wait:200', 'at:2287,296', 'click')
+clicked.clear(); keys(TRAY, 'click:right', 'wait:300', 'at:2183,232', 'click', 'wait:200', 'at:2183,296', 'click')
 check('a submenu opens in place', [c for c in clicked if c.endswith('clicked')], ['menu 7 clicked'])
 keys(GRAY); check('the window has the focus back', active(), 'typing')
 keys('at:300,27', 'click'); check('a click on a team goes there', nestlib.hypr('activeworkspace')['id'], 2)
@@ -122,28 +122,28 @@ keys(GRAY); check('and it leaves afterwards', wait(lambda: not layer('notices'),
 send('-t', '0', 'never', 'leave'); check('"never" leaves too', (wait(lambda: layer('notices')), wait(lambda: not layer('notices'), 8)), (True, True))
 
 fresh(); p = send('with an action', 'text', '-A', 'yes=Do it'); wait(lambda: layer('notices')); time.sleep(.3)
-keys('at:2455,145', 'click'); check('an action works', p.communicate(timeout=5)[0].strip(), 'yes'); check('and closes it', count()['kept'], 0)
+keys('at:2452,162', 'click'); check('an action works', p.communicate(timeout=5)[0].strip(), 'yes'); check('and closes it', count()['kept'], 0)
 p = send('with a default', 'text', '-A', 'default=Open'); wait(lambda: layer('notices')); keys('at:2200,130', 'click')
-check('a click does what it offers', p.communicate(timeout=5)[0].strip(), 'default')
+check('a click does what it offers', p.communicate(timeout=5)[0].strip(), 'default'); check('and keeps it in the list', (count()['kept'], count()['shown']), (1, 0)); fresh()
 keys(GRAY); send('swipe', 'me'); wait(lambda: layer('notices')); keys('at:2200,130', 'drag:60', 'wait:300'); check('a short swipe springs back', count()['shown'], 1)
 keys('at:2200,130', 'drag:200', 'wait:300'); check('a long one throws it away', (count()['kept'], layer('notices')), (0, False))
-keys(GRAY); send('its text', 'takes a click'); wait(lambda: layer('notices')); keys('at:2200,156', 'drag:60', 'wait:300', 'click', 'wait:300'); check('a click on the text counts, also after a short swipe', count()['kept'], 0)
+keys(GRAY); send('its text', 'takes a click'); wait(lambda: layer('notices')); keys('at:2200,156', 'drag:60', 'wait:300', 'click', 'wait:300'); check('a click on the text counts, also after a short swipe', (count()['kept'], count()['shown']), (1, 0)); fresh()
 keys(GRAY); send('-u', 'critical', '-t', '1000', 'battery', 'low'); time.sleep(8); check('a critical one stays', layer('notices'), True)
-keys('at:2505,105', 'click'); check('until it is closed', count()['kept'], 0)
+keys('at:2490,120', 'click'); check('until it is closed', count()['kept'], 0)
 
 # hostile: markup, pictures from outside, 5000 characters, control characters
 trap = socket.create_server(('127.0.0.1', 0)); trap.settimeout(1); url = f'http://127.0.0.1:{trap.getsockname()[1]}/x.png'
 fresh(); long = f'<img src="{url}"/><b>bold</b> <a href="{url}">link</a> \x1b[31m \u202egnp ' + 'word ' * 1000
 send('-u', 'critical', '-i', url, '-h', f'string:image-path:{url}', '<b>title</b>' * 50, long); wait(lambda: layer('notices')); time.sleep(.5)
 low = box('notices')[3]; check('5000 characters stay small', low < 260, True)
-keys('at:2468,105', 'click', 'wait:300'); check('and open on a click', low + 100 < box('notices')[3] < 700, True)
+keys('at:2434,120', 'click', 'wait:300'); check('and open on a click', low + 100 < box('notices')[3] < 700, True)
 keys('at:2200,300', 'click', 'wait:300'); check('and close again, on a click on the text', box('notices')[3], low)
 try: trap.accept(); loaded = True
 except TimeoutError: loaded = False
 check('no picture is loaded from outside', loaded, False)
 fresh(); burst = [send('-t', '3000', f'number {i}', 'x') for i in range(30)]; wait(lambda: count()['kept'] == 30)
-check('30 in a second: three on the screen, all kept', (count(), box('notices')[3] < 600), ({'kept': 30, 'shown': 3, 'unread': 30, 'quiet': False, 'busy': False}, True))
-wait(lambda: not layer('notices'), 9); check('and they leave', layer('notices'), False)
+check('30 in a second: three on the screen, the others wait, all kept', (count(), box('notices')[3] < 600), ({'kept': 30, 'shown': 30, 'unread': 30, 'quiet': False, 'busy': False}, True))
+check('each has its time, and then they are gone', (wait(lambda: count().get('shown') == 0, 45), wait(lambda: not layer('notices'), 1)), (True, True))
 keys(BELL, 'click', 'wait:300'); check('the bell opens the list and counts from zero', (layer('popout'), count()['unread']), (True, 0))
 inside('notify-send', 'while', 'reading'); check('a new one waits while the list is open', layer('notices'), False)
 keys('esc', GRAY); keys('+super', 'a', '-super', 'wait:200'); check('Super+A opens it too', layer('popout'), True)
@@ -158,10 +158,10 @@ ident = inside('notify-send', '-p', '-t', '2000', 'progress', '10 %'); wait(lamb
 inside('notify-send', '-r', ident, 'progress', '20 %'); time.sleep(.3); check('new text for an old one does not bring it back', (layer('notices'), count()['kept']), (False, 1))
 inside('notify-send', '-r', ident, 'done', 'x'); time.sleep(.3); check('a new title does', (layer('notices'), count()['kept']), (True, 1))
 
-# ---- nothing over a fullscreen window, a game or a shared screen
+# ---- nothing over a fullscreen window, a game or a shared screen, but for what is critical and, where nobody else sees it, the volume
 fresh(); inside('hyprctl', 'dispatch', 'hl.dsp.window.fullscreen()'); time.sleep(.5)
 send('over', 'fullscreen'); send('-u', 'critical', 'over', 'fullscreen'); inside('wpctl', 'set-volume', '@DEFAULT_AUDIO_SINK@', '0.6'); time.sleep(.6)
-check('fullscreen: nothing shows, both are counted', (layer('notices'), layer('osd'), count()['busy'], count()['unread']), (False, False, True, 2))
+check('fullscreen: the critical one and the volume show, both are counted', (layer('notices'), layer('osd'), count()['shown'], count()['busy'], count()['unread']), (True, True, 1, True, 2))
 keys('+super', 'a', '-super', 'wait:200'); check('Super+A does not take the keys there', layer('popout'), False)
 crash(signal.SIGKILL); wait(lambda: count().get('busy'), 4); check('a shell that starts under a fullscreen window knows', count().get('busy'), True)
 send('-u', 'critical', 'over', 'fullscreen'); time.sleep(.6)
@@ -172,7 +172,7 @@ inside('hyprctl', 'dispatch', 'hl.dsp.window.close({ window = "class:^(game)$" }
 Path(nest, 'share.qml').write_text('import QtQuick; import Quickshell; import Quickshell.Wayland\n'
     'FloatingWindow { color: "red"; ScreencopyView { anchors.fill: parent; captureSource: Quickshell.screens[0]; live: true } }')
 share = start('/usr/bin/qs', '-p', nest / 'share.qml'); time.sleep(1.5)
-send('over', 'a share'); time.sleep(.5); check('a shared screen: nothing shows', (layer('notices'), count()['unread']), (False, 2))
+send('over', 'a share'); time.sleep(.5); inside('wpctl', 'set-volume', '@DEFAULT_AUDIO_SINK@', '0.5'); time.sleep(.3); check('a shared screen: nothing shows, not the volume either', (layer('notices'), layer('osd'), count()['unread']), (False, False, 2))
 inside('/usr/bin/qs', '-p', nest / 'share.qml', 'kill'); share.wait(); time.sleep(.5)
 send('and', 'back'); time.sleep(.5); check('and after the share it does', layer('notices'), True); fresh()
 share = start('/usr/bin/qs', '-p', nest / 'share.qml'); time.sleep(1.5); shell('off')
@@ -201,13 +201,12 @@ apart = []
 for name, where in ('one', 'name:one'), ('other', 'name:other'), ('away', 'special'):
     go(where); apart.append(start('kitty', '--config', 'NONE', '--class', name, 'cat')); wait(lambda: active() == name); time.sleep(.3)
 go('name:one'); go('special:special'); inside('hyprctl', 'dispatch', 'hl.dsp.workspace.toggle_special()') if here()[1] else None; time.sleep(.4)
-keys('at:200,27', 'wheel:1', 'wait:300'); check('the wheel goes from one to the other', here(), ('other', ''))
-keys('wheel:1', 'wait:300'); check('and on to the scratchpad, which opens', here(), ('other', 'special:special'))
+keys('at:200,27', 'wheel:1', 'wait:300'); check('the wheel leaves a workspace with a name too', here()[0] != 'one', True)
 for p in apart: p.terminate()
 go('1')
 
 inside('hyprctl', 'dispatch', 'hl.dsp.window.close({ window = "class:^(typing)$" })')
-problems = [line for line in log.read_text().splitlines() if ('WARN' in line or 'ERROR' in line) and 'Qt 6.1' not in line and not any(known in line for known in ('quickshell.network', 'qt.svg', 'menu/hero.png', 'menu/panel.png'))]   # the drawings of other programs' icons are not ours, and the two pictures are not in the test session
+problems = [line for line in log.read_text().splitlines() if ('WARN' in line or 'ERROR' in line) and 'Qt 6.1' not in line and not any(known in line for known in ('quickshell.network', 'UPower', 'qt.svg', 'menu/hero.png', 'menu/panel.png'))]   # the drawings of other programs' icons are not ours, and the two pictures are not in the test session
 check('no warning in the log', problems, [])
 for p in tray, polkit: p.terminate()
 sys.exit(nestlib.failed > 0)

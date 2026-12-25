@@ -16,8 +16,8 @@ PanelWindow {
     required property var modelData
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     // The launcher and the settings stand in front of the picture alone.
-    readonly property bool calm: Command.open && Hyprland.focusedMonitor?.name === modelData.name
-    readonly property bool shown: Windows.bare.includes(modelData.name)
+    readonly property bool calm: Command.open && Hyprland.focusedMonitor?.name === modelData?.name
+    readonly property bool shown: Windows.bare.includes(modelData?.name)
     readonly property bool ready: picture.status !== Image.Loading
 
     // ---- the picture, 640x360 cells made by dither.py. By day another one, and without any our own: a town at night.
@@ -33,7 +33,7 @@ PanelWindow {
         const next = Todo.next;
         if (!next) return "";
         const now = clock.date, days = Math.round((new Date(next.when).setHours(12, 0, 0, 0) - new Date(now).setHours(12, 0, 0, 0)) / 86400000), left = Math.ceil((next.when - now) / 60000);
-        const when = [days ? next.when.toLocaleDateString(Qt.locale("en_US"), days < 7 ? "ddd" : "d MMM").toLowerCase() : "", next.time].filter(part => part).join(" ") || "today";
+        const when = [days ? Settings.date(next.when, days < 7 ? "ddd" : "d MMM").toLowerCase() : "", next.time && Settings.time(next.when)].filter(part => part).join(" ") || "today";
         return `${when} · ${next.what}` + (!next.time || left >= 2880 ? "" : ` · in ${left >= 60 ? Math.floor(left / 60) + " h " : ""}${left % 60} min`);
     }
     // The time and the length. Some players count on behind the end.
@@ -72,7 +72,7 @@ PanelWindow {
         // The line each window hangs on, as Hyprland last told where it stands (Bar.qml asks when something changed).
         // shortcut: a window that is made wider with the mouse keeps its line where it was until the next change.
         Repeater {
-            model: root.shown ? [] : Hyprland.toplevels.values.filter(w => w.workspace && w.workspace === Hyprland.monitors.values.find(m => m.name === root.modelData.name)?.activeWorkspace && w.lastIpcObject.at && !w.lastIpcObject.floating)
+            model: root.shown ? [] : Hyprland.toplevels.values.filter(w => w.workspace && w.workspace === Hyprland.monitors.values.find(m => m.name === root.modelData?.name)?.activeWorkspace && w.lastIpcObject?.at && !w.lastIpcObject.floating)
             Item {
                 required property var modelData
                 readonly property var own: modelData.lastIpcObject
@@ -129,7 +129,7 @@ PanelWindow {
             t: root.t
             visible: Look.shows("date") && !root.calm
             x: 1832; y: 376
-            text: ["日", "月", "火", "水", "木", "金", "土"][clock.date.getDay()] + "曜日 · " + clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM").toLowerCase()
+            text: ["日", "月", "火", "水", "木", "金", "土"][clock.date.getDay()] + "曜日 · " + Settings.date(clock.date, "ddd d MMM").toLowerCase()
             color: root.c.fg
             font.pixelSize: 32
         }
@@ -170,7 +170,7 @@ PanelWindow {
                 Column {
                     width: parent.width
                     Mono { id: song; t: root.t; width: parent.width; height: 24; text: Media.title.toLowerCase() || "nothing is playing"; color: Media.title ? root.c.fg : root.c.muted }
-                    Mono { t: root.t; width: parent.width; height: 24; visible: text; text: [Media.player?.trackArtist, Media.player?.trackAlbum].filter(part => part).join(" · ").replace(/\s+/g, " ").toLowerCase(); color: root.c.muted }
+                    Mono { t: root.t; width: parent.width; height: 24; visible: text; text: [Media.artist, Media.album].filter(part => part).join(" · ").toLowerCase(); color: root.c.muted }
                     // The sound of the last two seconds. Silence is a flat line.
                     Item {
                         width: parent.width; height: 76
@@ -193,9 +193,9 @@ PanelWindow {
                         Row {
                             anchors.centerIn: parent
                             spacing: 8
-                            Key { t: root.t; c: root.c; visible: Media.player?.canGoPrevious ?? false; keys: ["|<"]; button: true; onClicked: Media.player.previous() }
-                            Key { t: root.t; c: root.c; visible: Media.player?.canTogglePlaying ?? false; keys: [Media.playing ? "pause" : "play"]; lit: true; button: true; onClicked: Media.player.togglePlaying() }
-                            Key { t: root.t; c: root.c; visible: Media.player?.canGoNext ?? false; keys: [">|"]; button: true; onClicked: Media.player.next() }
+                            Key { t: root.t; c: root.c; visible: Media.player?.canGoPrevious ?? false; keys: ["|<"]; button: true; onClicked: Media.previous() }
+                            Key { t: root.t; c: root.c; visible: Media.player?.canTogglePlaying ?? false; keys: [Media.playing ? "pause" : "play"]; lit: true; button: true; onClicked: Media.toggle() }
+                            Key { t: root.t; c: root.c; visible: Media.player?.canGoNext ?? false; keys: [">|"]; button: true; onClicked: Media.next() }
                         }
                     }
                 }
@@ -219,8 +219,8 @@ PanelWindow {
                         Item {
                             required property var modelData
                             width: parent.width; height: 32
-                            Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; text: "[ ]"; color: root.c.acc }
-                            Mono { t: root.t; x: 41; width: parent.width - x; anchors.verticalCenter: parent.verticalCenter; text: (parent.modelData.time ? parent.modelData.time + " " : "") + parent.modelData.what; color: root.c.fg }
+                            Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; text: "[ ]"; color: root.c.acc; MouseArea { anchors { fill: parent; margins: -6 } onClicked: Todo.tick(parent.parent.modelData) } }
+                            Mono { t: root.t; x: 41; width: parent.width - x; anchors.verticalCenter: parent.verticalCenter; text: (parent.modelData.time ? Settings.time(parent.modelData.when) + " " : "") + parent.modelData.what; color: root.c.fg }
                         }
                     }
                     Mono { visible: !root.ahead.length && !root.after; t: root.t; height: 32; verticalAlignment: Text.AlignVCenter; text: "the line is quiet. nothing to do today."; color: root.c.muted }

@@ -22,6 +22,7 @@ if hl.plugin and hl.plugin.hyprbars then
     bar_height = 40, bar_color = light and "rgb(f2f0ea)" or "rgb(151515)", ["col.text"] = light and "rgb(55534e)" or "rgb(8a8a8a)", bar_text_font = "JetBrains Mono", bar_text_size = 14,
     bar_text_align = "left", bar_padding = 14, bar_part_of_window = true, bar_precedence_over_border = true,
   } } })
+  hl.plugin.hyprbars.add_button({ bg_color = "rgba(00000000)", fg_color = fg, size = 30, icon = "✕", action = "hyprctl -q dispatch 'hl.dsp.window.close()'" })
   hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
   dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return title ~= "" and title .. " · " .. name or name end)
 end

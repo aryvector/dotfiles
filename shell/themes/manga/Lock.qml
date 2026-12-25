@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "../../services/when.js" as When
 import "gfx.js" as Gfx
 import "skin.js" as Skin
 
@@ -16,11 +17,11 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property real unit: Math.min(width / 2560, height / 1440)
     readonly property var s: Skin.of(t, light)
     readonly property date since: new Date()
-    readonly property var english: Qt.locale("en_US")
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -98,15 +99,17 @@ Item {
                 y: 5
                 width: day.implicitWidth + 24; height: 28
                 color: root.s.fg
-                Mono { id: day; anchors.centerIn: parent; s: root.s; color: root.s.bg; font { pixelSize: 16; bold: true; letterSpacing: 0.96 } text: clock.date.toLocaleDateString(root.english, "ddd d MMM yyyy").toLowerCase() }
+                Mono { id: day; anchors.centerIn: parent; s: root.s; color: root.s.bg; font { pixelSize: 16; bold: true; letterSpacing: 0.96 } text: When.date(clock.date, "ddd d MMM yyyy", root.t.monthFirst).toLowerCase() }
             }
         }
-        Inked { x: 70; y: 150; s: root.s; size: 230; edge: 12; drop: 14; text: Qt.formatTime(clock.date, "HH:mm") }
+        Inked { id: hour; x: 70; y: 150; s: root.s; size: 230; edge: 12; drop: 14; text: When.hour(clock.date, root.t.twelve) + Qt.formatTime(clock.date, ":mm") }
+        Inked { visible: text; x: hour.x + hour.width + 34; y: 176; s: root.s; size: 64; edge: 7; text: When.half(clock.date, root.t.twelve) }
 
         Column {
             x: 80; y: 470
             spacing: 12
             Line {
+                visible: !root.login
                 label: "waiting"
                 text: root.notices === 0 ? "No notifications." : root.notices === 1 ? "One notification, kept folded." : root.notices + " notifications, kept folded."
             }
@@ -114,6 +117,27 @@ Item {
                 visible: !!root.player?.trackTitle
                 label: root.player?.isPlaying ? "playing" : "paused"
                 text: (root.player?.trackTitle ?? "").replace(/\s+/g, " ").slice(0, 70)
+            }
+            Row {
+                visible: !!root.player?.trackTitle
+                spacing: 10
+                Repeater {
+                    model: [["F4", root.player?.isPlaying ? "pause" : "play"], ["F5", "next"]]
+                    Rectangle {
+                        id: hint
+                        required property var modelData
+                        width: words.width + 24; height: 50
+                        color: root.s.bg
+                        border { width: 3; color: root.s.fg }
+                        Row {
+                            id: words
+                            x: 12; y: 8
+                            spacing: 10
+                            Key { s: root.s; text: hint.modelData[0] }
+                            Mono { height: 34; verticalAlignment: Text.AlignVCenter; s: root.s; font.pixelSize: 16; text: hint.modelData[1] }
+                        }
+                    }
+                }
             }
         }
 
@@ -137,7 +161,7 @@ Item {
             width: 860; height: 280
             color: root.s.bg
             border { width: 5; color: root.s.fg }
-            Tag { s: root.s; spot: true; text: "locked " + Qt.formatTime(root.since, "HH:mm") + " · type the password" }
+            Tag { s: root.s; spot: true; text: (root.login ? "log in" : "locked " + When.time(root.since, root.t.twelve)) + " · type the password" }
             Dela { x: 40; y: 58; width: 780; elide: Text.ElideRight; s: root.s; font.pixelSize: 60; text: root.user }
             Rectangle {
                 x: 40; y: 142
@@ -169,6 +193,7 @@ Item {
             }
         }
         Rectangle {
+            visible: !root.login
             anchors { right: parent.right; rightMargin: 80; bottom: parent.bottom; bottomMargin: 44 }
             width: keys.width + 36; height: 58
             color: root.s.bg
@@ -177,9 +202,9 @@ Item {
                 id: keys
                 x: 18; y: 12
                 spacing: 28
-                Power { key: "F1"; label: "suspend"; what: "suspend" }
-                Power { key: "F2"; label: "reboot"; what: "reboot" }
-                Power { key: "F3"; label: "power off"; what: "poweroff" }
+                Power { key: "F1"; label: "sleep"; what: "suspend" }
+                Power { key: "F2"; label: "restart"; what: "reboot" }
+                Power { key: "F3"; label: "shut down"; what: "poweroff" }
             }
         }
     }

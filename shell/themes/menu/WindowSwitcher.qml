@@ -6,15 +6,19 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 import "ranks.js" as Ranks
+import "skin.js" as Skin
 
 // Party select. hypr/init.lua holds the keys and sends them here as "aryshell <verb> <number>".
 // Everything is drawn on a sheet 1440 units high and scaled to the screen.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440   // the window has no size until it is shown
+    readonly property var s: Skin.of(t, Look.light)
+    readonly property var night: Skin.of(root.t, false)   // for words on the blue band and on the stage, which are dark in both looks
+    readonly property var c: s.now
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2200)   // the window has no size until it is shown
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real rise: ((screen?.height ?? 1440) / unit - 1440) / 2      // the room above and below on a screen that stands upright
 
     property int team: 0            // index in Windows.teams
     property int space: 0           // its workspace: the index moves when another workspace comes or goes
@@ -74,7 +78,7 @@ PanelWindow {
     function go() {
         const w = slots[sel], space = Windows.teams[team];
         if (w) {
-            Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+            Windows.go(w);
         } else if (space && team !== Windows.current) {
             Windows.enter(space);
         }
@@ -142,7 +146,7 @@ PanelWindow {
     onHubYChanged: rest()
     function rest() {
         if (visible && open && rests && layout.hub)
-            Hyprland.dispatch(`hl.dsp.cursor.move({ x = ${Math.round(screen.x + hubX * unit)}, y = ${Math.round(screen.y + hubY * unit)} })`);
+            Hyprland.dispatch(`hl.dsp.cursor.move({ x = ${Math.round(screen.x + hubX * unit)}, y = ${Math.round(screen.y + (rise + hubY) * unit)} })`);
     }
 
     // 40 to 130 from the diamond the direction chooses, further away the member under the pointer.
@@ -172,23 +176,24 @@ PanelWindow {
         sourceComponent: FrameLog {
             openedAt: root.openedAt
             running: root.visible
-            state: JSON.stringify(root.layout.cells.map((c, i) => [root.slots[i]?.address, ...[c.x, c.y, c.w, c.h, c.pw, c.ph].map(v => Math.round(v * root.unit))]))
+            state: JSON.stringify(root.layout.cells.map((c, i) => [root.slots[i]?.address, ...[c.x, root.rise + c.y, c.w, c.h, c.pw, c.ph].map(v => Math.round(v * root.unit))]))
         }
     }
 
     Item {
+        y: root.rise * root.unit
         width: root.wide
         height: 1440
         scale: root.unit
         transformOrigin: Item.TopLeft
 
-        Rectangle { anchors.fill: parent; color: root.c.bg }
+        Rectangle { y: -root.rise; width: parent.width; height: 1440 + 2 * root.rise; color: root.c.bg }
 
         Slant {
             lean: 0.1405
             x: 64; y: 70
             width: 1000; height: 400
-            Display { t: root.t; text: "party"; font.pixelSize: 400; renderType: Text.CurveRendering; color: root.c.ghost }
+            Display { t: root.s; text: "party"; font.pixelSize: 400; renderType: Text.CurveRendering; color: root.c.ghost }
         }
 
         // the back rank stands on this
@@ -241,26 +246,26 @@ PanelWindow {
                     required property int index
                     readonly property bool on: index + list.first === list.at
                     readonly property bool lit: on && root.lands
-                    readonly property color ink: on ? root.c.bg : modelData.windows.length ? root.c.fg : root.c.muted
+                    readonly property color ink: on ? root.c.black : modelData.windows.length ? root.c.fg : root.c.muted
                     y: 148 * index
                     Slant {
                         lean: 0.1405
                         x: 76; y: 8
                         width: 90; height: 116
-                        Display { t: root.t; text: row.modelData.mark; font.pixelSize: 116; color: row.ink }
+                        Display { t: root.s; text: row.modelData.mark; font.pixelSize: 116; color: row.ink }
                     }
                     Slant {
                         lean: 0.1405
                         x: 172; y: 20
                         width: 210; height: 44
-                        Display { t: root.t; text: row.modelData.name; font.pixelSize: 44; color: row.ink; width: 210; elide: Text.ElideRight }
+                        Display { t: root.s; text: row.modelData.name; font.pixelSize: 44; color: row.ink; width: 210; elide: Text.ElideRight }
                     }
                     Row {
                         x: 166; y: 78
                         spacing: 4
                         Repeater {
                             model: row.lit ? [] : row.modelData.windows.slice(0, row.modelData.windows.length > 6 ? 5 : 6)   // six fit on the plate
-                            Emblem { required property var modelData; t: root.t; w: modelData }
+                            Emblem { required property var modelData; t: root.s; w: modelData }
                         }
                         Text {
                             visible: row.lit || !row.modelData.windows.length || row.modelData.windows.length > 6
@@ -278,16 +283,16 @@ PanelWindow {
             visible: !root.dragged
             x: 76; y: 1220
             spacing: 24
-            Chip { t: root.t; key: "↑ ↓"; label: "or wheel: next team" }
-            Chip { t: root.t; key: "super 1…9"; label: "go to that team" }
-            Chip { t: root.t; key: "drag"; label: "a member to a team, or a new one" }
+            Chip { t: root.s; key: "↑ ↓"; label: "or wheel: next team" }
+            Chip { t: root.s; key: "super 1…9"; label: "go to that team" }
+            Chip { t: root.s; key: "drag"; label: "a member to a team, or a new one" }
         }
 
         // the chosen one, in the room the ranks leave
         Caption {
             readonly property var box: root.layout.caption ?? root.none
             visible: root.layout.caption
-            t: root.t
+            t: root.layout.band ? root.night : root.s
             index: root.sel
             w: root.slots[root.sel] ?? null
             entry: root.entry
@@ -297,7 +302,7 @@ PanelWindow {
         }
         Stage {
             visible: root.layout.stage
-            t: root.t
+            t: root.night
             unit: root.unit
             box: root.layout.stage ?? root.none
             member: visible ? members.itemAt(root.sel) : null
@@ -308,7 +313,7 @@ PanelWindow {
             id: members
             model: 8
             Member {
-                t: root.t
+                t: root.s
                 readonly property bool carried: !!w && w === root.dragged
                 cell: root.layout.cells[index] ?? root.none
                 w: root.slots[index] ?? null
@@ -356,15 +361,15 @@ PanelWindow {
         Row {
             x: 560; y: 1384
             spacing: 36
-            Chip { t: root.t; key: "J K L M"; label: "front rank"; fill: root.c.acc }
-            Chip { t: root.t; visible: root.slots.length > 4; key: "U I O P"; label: "back rank" }
-            Chip { t: root.t; visible: root.layout.hub; key: "flick"; label: "the mouse from the diamond toward a member" }
-            Chip { t: root.t; key: "release super"; label: "go" }
-            Chip { t: root.t; key: "esc"; label: "stay" }
+            Chip { t: root.s; key: "J K L M"; label: "front rank"; fill: root.c.acc }
+            Chip { t: root.s; visible: root.slots.length > 4; key: "U I O P"; label: "back rank" }
+            Chip { t: root.s; visible: root.layout.hub; key: "flick"; label: "the mouse from the diamond toward a member" }
+            Chip { t: root.s; key: "release super"; label: "go" }
+            Chip { t: root.s; key: "esc"; label: "stay" }
             Chip {
                 readonly property int more: (Windows.teams[root.team]?.windows.length ?? 0) - root.slots.length
                 visible: more > 0
-                t: root.t; key: "+" + more; label: "more in this team, not shown"
+                t: root.s; key: "+" + more; label: "more in this team, not shown"
             }
         }
 
@@ -404,7 +409,8 @@ PanelWindow {
         }
 
         Bar {
-            t: root.t
+            t: root.s
+            y: -root.rise
             width: root.wide
             shown: root.team
             chosen: root.slots[root.sel] ?? null

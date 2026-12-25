@@ -16,6 +16,7 @@
     "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#6b6b6b", "line": "#1a1a1a", "ghost": "#e9e6db",
     "accText": "#5a7300", "slab": "#1a1a1a", "onSlab": "#f6f4ee"
   },
+  "settings": { "head": "plate", "line": 4, "cast": [-18, 18, "deep"], "on": ["acc", "#0e0e0e"], "size": 70, "names": "display", "nameSize": 28, "caps": true, "lean": 0.2126 },
   "fonts": { "mono": "JetBrains Mono", "display": "Anton", "files": ["fonts/Anton-Regular.ttf"] },
   "picture": "hero.png", "pictures": { "hero.png": { "eye": 0.34 } },
   "widgets": ["clock", "date", "weather", "party", "play", "listen", "plan", "system"],

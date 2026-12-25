@@ -17,7 +17,7 @@ PanelWindow {
     required property var bar
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property var d: t.dark
-    readonly property real unit: screen.height / 1440
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2000)      // as the bar
     readonly property real wide: screen.width / unit
     readonly property real fits: Math.min(1, wide / 2560)     // a screen that is less wide gets all of it smaller
     property real openedAt: Date.now()
@@ -50,14 +50,14 @@ PanelWindow {
     // As on the screen itself, so that the grid goes on under the islands and the dock.
     Item {
         y: -root.margins.top
-        width: root.wide; height: 1440
+        width: root.wide; height: root.screen.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
         Keys.onPressed: event => {
             event.accepted = true;
             if (event.key === Qt.Key_Escape) root.leave();
-            else if (event.key === Qt.Key_Space && Media.player?.canTogglePlaying) Media.player.togglePlaying();
+            else if (event.key === Qt.Key_Space) Media.toggle();
             else if (event.key === Qt.Key_Left) days.turn--;
             else if (event.key === Qt.Key_Right) days.turn++;
             else if (event.key === Qt.Key_Home) days.turn = 0;
@@ -75,7 +75,7 @@ PanelWindow {
             width: 2560; height: 1440
             scale: root.fits
             transformOrigin: Item.Top
-            x: (root.wide - width) / 2; y: 500 * (1 - root.fits)
+            x: (root.wide - width) / 2; y: (parent.height - 1440 * root.fits) / 2
 
             // ---- the day, where the desktop has it
             Clock { t: root.t; x: 72; y: 96; size: 224 }
@@ -83,20 +83,20 @@ PanelWindow {
                 x: 86; y: 366; width: Math.max(470, date.implicitWidth + 120); height: 48
                 rotation: -2
                 color: root.d.pink
-                Mono { id: date; t: root.t; anchors.centerIn: parent; text: Words.date(clock.date); color: root.d.ink; font { pixelSize: 20; bold: true } }
+                Mono { id: date; t: root.t; anchors.centerIn: parent; text: Settings.date(clock.date, "dddd d MMM").toLowerCase() + " · week " + Words.week(clock.date); color: root.d.ink; font { pixelSize: 20; bold: true } }
             }
-            Paper { x: 84; y: 474; t: root.t; c: root.c; now: clock.date; Still {} }
-            Sky { x: 548; y: 462; rotation: 2; t: root.t; c: root.c; time: clock.date; Still {} }
+            Todos { x: 84; y: 462; t: root.t; c: root.c }
+            Sky { x: 548; y: 458; z: naming ? 1 : 0; rotation: 2; full: true; t: root.t; c: root.c; time: clock.date }
             Card {
                 id: month
-                x: 84; y: 878; width: 410; height: 404
+                x: 84; y: 882; width: 410; height: 400
                 t: root.t; c: root.c
                 stops: true
                 shadow: root.d.acc
-                head: Words.name(days.first, "MMMM yyyy")
+                head: Settings.date(days.first, "MMMM yyyy").toLowerCase()
                 readonly property var hovered: isNaN(days.hovered) ? null : days.due(days.hovered)
-                Pill { visible: days.turn !== 0; anchors.right: parent.right; y: -40; t: root.t; c: root.c; size: 15; button: true; text: "today"; onClicked: days.turn = 0 }
-                Days { id: days; t: root.t; c: root.c; today: clock.date; dates: Todo.tasks.filter(task => task.when); width: 362; row: weeks > 5 ? 38 : 45 }
+                Turns { anchors { right: parent.right; rightMargin: -8 } y: -40; t: root.t; c: root.c; away: days.turn !== 0; onTurned: by => days.turn += by; onBack: days.turn = 0 }
+                Days { id: days; turns: true; t: root.t; c: root.c; today: clock.date; dates: Todo.tasks.filter(task => task.when); width: 362; row: weeks > 5 ? 38 : 45 }
                 Mono {
                     t: root.t
                     y: 278; width: parent.width
@@ -105,18 +105,17 @@ PanelWindow {
                     readonly property var next: Todo.next
                     readonly property string says: {
                         const line = (day, what) => `<font color="${root.c.pinkText}"><b>${day}</b></font> ` + what.replace(/[&<]/g, "");
-                        if (month.hovered) return line(Words.name(days.hovered, "ddd d"), month.hovered.map(task => (task.time ? task.time + " " : "") + task.what).join(", ") || "nothing planned");
-                        return next ? line(Words.daysTo(next.when, clock.date) ? Words.due(next, clock.date) + (next.time ? " " + next.time : "") : next.time || "today", next.what) : "no plans with a date";
+                        if (month.hovered) return line(Settings.date(days.hovered, "ddd d").toLowerCase(), month.hovered.map(task => (task.time ? Settings.time(task.when) + " " : "") + task.what).join(", ") || "nothing planned");
+                        return next ? line(Words.daysTo(next.when, clock.date) ? Words.due(next, clock.date, Settings.date) + (next.time ? " " + Settings.time(next.when) : "") : next.time ? Settings.time(next.when) : "today", next.what) : "no plans with a date";
                     }
                     text: says
                     color: next || month.hovered ? root.c.fg : root.c.muted
                 }
-                WheelHandler { onWheel: event => days.turn += event.angleDelta.y > 0 ? -1 : 1 }
             }
             // What this machine is: a sticker like the ones on a lid.
             Item {
                 id: lid
-                x: 548; y: 886; width: 270; height: 384
+                x: 548; y: 898; width: 270; height: 384
                 rotation: -2
                 readonly property int minutes: Math.floor(parseFloat(uptime.text()) / 60) || 0
                 Rectangle { x: 11; y: 11; width: parent.width; height: parent.height; radius: 18; color: root.c.shade; antialiasing: true }
@@ -152,7 +151,7 @@ PanelWindow {
                 t: root.t; c: root.c
                 // Only a picture on this machine is shown: one from elsewhere would tell a stranger what plays.
                 cover: /^(file:|data:image\/)/.test(Media.player?.trackArtUrl ?? "") ? Media.player.trackArtUrl : ""
-                Still { anchors { fill: undefined; centerIn: parent } width: 620; height: 620; onClicked: if (Media.player?.canTogglePlaying) Media.player.togglePlaying() }
+                Still { anchors { fill: undefined; centerIn: parent } width: 620; height: 620; onClicked: Media.toggle() }
             }
             Spark { x: 868; y: 150; width: 84; t: root.t; color: root.d.pink }
             Spark { visible: !Lyrics.here; x: 1586; y: 760; width: 64; t: root.t; color: root.d.blue }
@@ -191,9 +190,9 @@ PanelWindow {
                         Picto { anchors.centerIn: parent; width: 26; height: 26; field: 20; solid: true; path: knob.sign; color: knob.on ? root.d.ink : root.c.fg }
                         MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; enabled: knob.can; onClicked: knob.clicked() }
                     }
-                    Knob { sign: "M4 4h2.5v12H4zM16 4v12L7.500 10z"; can: !!deck.player?.canGoPrevious; onClicked: deck.player.previous() }
-                    Knob { on: can; sign: Media.playing ? "M5 4h3.5v12H5zM11.500 4H15v12h-3.5z" : "M6 3.500v13l10.500-6.500z"; can: !!deck.player?.canTogglePlaying; onClicked: deck.player.togglePlaying() }
-                    Knob { sign: "M13.500 4H16v12h-2.500zM4 4v12l8.5-6z"; can: !!deck.player?.canGoNext; onClicked: deck.player.next() }
+                    Knob { sign: "M4 4h2.5v12H4zM16 4v12L7.500 10z"; can: Media.canPrevious; onClicked: Media.previous() }
+                    Knob { on: can; sign: Media.playing ? "M5 4h3.5v12H5zM11.500 4H15v12h-3.5z" : "M6 3.500v13l10.500-6.500z"; can: !!deck.player?.canTogglePlaying; onClicked: Media.toggle() }
+                    Knob { sign: "M13.500 4H16v12h-2.500zM4 4v12l8.5-6z"; can: Media.canNext; onClicked: Media.next() }
                 }
                 Track {
                     c: root.c
@@ -245,8 +244,11 @@ PanelWindow {
                         readonly property bool big: photos.columns === 2
                         readonly property bool here: index === Windows.current
                         readonly property var screen: Hyprland.workspaces.values.find(s => Windows.idOf(s) === modelData.id)?.monitor ?? Hyprland.focusedMonitor
-                        readonly property real k: (width - 24) / ((screen?.width ?? 2560) / (screen?.scale ?? 1))
-                        readonly property real tall: Math.min(0.7 * width, (screen?.height ?? 1440) / (screen?.scale ?? 1) * k)
+                        // Of a screen that stands upright a narrow picture, whole.
+                        readonly property real broad: (screen?.width ?? 2560) / (screen?.scale ?? 1)
+                        readonly property real long: (screen?.height ?? 1440) / (screen?.scale ?? 1)
+                        readonly property real k: Math.min((width - 24) / broad, 0.7 * width / long)
+                        readonly property real tall: long * k
                         function depth(w) { return w.lastIpcObject.fullscreen ? 2 : w.lastIpcObject.floating ? 1 : 0 }
                         function area(w) { const [wide = 0, high = 0] = w.lastIpcObject.size ?? []; return wide * high }
                         width: big ? 376 : 246; height: tall + (big ? 70 : 58)
@@ -269,7 +271,7 @@ PanelWindow {
                                     required property var modelData
                                     readonly property var at: modelData.lastIpcObject
                                     visible: !!at.at
-                                    x: ((at.at?.[0] ?? 0) - (photo.screen?.x ?? 0)) * photo.k
+                                    x: ((at.at?.[0] ?? 0) - (photo.screen?.x ?? 0)) * photo.k + (photo.width - 24 - photo.broad * photo.k) / 2
                                     y: ((at.at?.[1] ?? 0) - (photo.screen?.y ?? 0)) * photo.k
                                     width: Math.max(40, (at.size?.[0] ?? 0) * photo.k); height: Math.max(32, (at.size?.[1] ?? 0) * photo.k)
                                     color: root.c.win
@@ -282,13 +284,13 @@ PanelWindow {
                                         width: side; height: side
                                         t: root.t; w: win.modelData
                                     }
-                                    MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: { root.leave(); Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${win.modelData.address}" })`) } }
+                                    MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: { root.leave(); Windows.go(win.modelData) } }
                                 }
                             }
                         }
                         // A clipped picture that is turned has rough edges: the frame lies over them.
                         Rectangle { x: 10; y: 10; width: parent.width - 20; height: photo.tall + 4; radius: 4; antialiasing: true; color: "transparent"; border { width: 4; color: root.d.ink } }
-                        Mono { t: root.t; x: 18; y: photo.tall + (photo.big ? 28 : 22); width: parent.width - 36 - many.width - 8; text: (photo.modelData.id > 0 ? photo.modelData.mark + " " : "") + (photo.modelData.name !== photo.modelData.mark ? photo.modelData.name : ""); color: root.d.ink; font { pixelSize: photo.big ? 21 : 17; bold: true; underline: over.containsMouse } }
+                        Mono { t: root.t; x: 18; y: photo.tall + (photo.big ? 28 : 22); width: parent.width - 36 - many.width - 8; text: Windows.called(photo.modelData); color: root.d.ink; font { pixelSize: photo.big ? 21 : 17; bold: true; underline: over.containsMouse } }
                         Mono { id: many; t: root.t; anchors { right: parent.right; rightMargin: 18 } y: photo.tall + (photo.big ? 31 : 23); text: photo.modelData.windows.length ? photo.modelData.windows.length + (photo.modelData.windows.length === 1 ? " window" : photo.big ? " windows" : "") : "empty"; color: "#5c594f"; font.pixelSize: 15 }
                         Tape { visible: !photo.here; anchors.horizontalCenter: parent.horizontalCenter; y: -15; width: photo.big ? 120 : 84; height: 28; rotation: photo.index % 2 ? 4 : -3; color: [root.d.pink, root.d.blue][photo.index % 2] }
                         Pill { visible: photo.here; anchors.horizontalCenter: parent.horizontalCenter; y: -19; t: root.t; c: root.d; size: 15; on: true; tone: root.d.pink; text: photo.big ? "you are here" : "here" }

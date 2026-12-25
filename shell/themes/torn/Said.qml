@@ -5,12 +5,14 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 
-// What the last command did: "do not disturb: on", above the middle of the bar for two seconds. The mouse goes through it.
+// What the last command did: "do not disturb: on", in the lower right corner for two seconds. The mouse goes through it.
 PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real side: 24 * (screen?.height ?? 1440) / 1440
+    readonly property real edge: side + (Busy.on ? 0 : 56 * Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000))     // above the bar
+    readonly property real unit: (screen?.height ?? 1440) / 1440 * (Busy.on ? 0.7 : 1)
     readonly property var word: Command.word
 
     onWordChanged: {
@@ -23,8 +25,8 @@ PanelWindow {
     visible: stay.running
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    anchors.bottom: true
-    margins.bottom: 80 * unit
+    anchors { bottom: true; right: true }
+    margins { bottom: edge; right: side }
     implicitWidth: (plate.width + 10) * unit
     implicitHeight: 90 * unit
     WlrLayershell.layer: WlrLayer.Overlay

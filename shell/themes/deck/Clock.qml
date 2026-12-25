@@ -15,14 +15,14 @@ Item {
         id: hours
         k: root.k
         x: -7; y: -28
-        text: Qt.formatTime(clock.date, "hh:mm")
+        text: Settings.time(clock.date).split(" ")[0]
         font { pixelSize: 132; bold: true; letterSpacing: -2.64 }
     }
     Mono {
         id: seconds
         k: root.k
         anchors { left: hours.right; baseline: hours.baseline }
-        text: Qt.formatTime(clock.date, ":ss")
+        text: (Qt.formatTime(clock.date, ":ss") + " " + Settings.half(clock.date)).trim()
         color: root.k.c.muted
         font { pixelSize: 44; bold: true }
     }

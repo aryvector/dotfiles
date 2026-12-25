@@ -26,8 +26,8 @@ Item {
         Rectangle {
             anchors.fill: parent
             antialiasing: true
-            color: root.on ? root.t.dark.acc : root.t.dark.bg
-            border { width: root.width * 0.04; color: root.t.dark.fg }
+            color: root.on ? root.t.now.acc : root.t.now.bg
+            border { width: root.width * 0.04; color: root.t.now.fg }
         }
         Slant {
             lean: -0.15
@@ -44,7 +44,7 @@ Item {
                 t: root.t
                 anchors.centerIn: parent
                 text: root.app.name[0]
-                color: root.on ? root.t.dark.bg : root.t.dark.fg
+                color: root.on ? root.t.now.black : root.t.now.fg
                 font.pixelSize: parent.height
             }
         }

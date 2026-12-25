@@ -82,7 +82,7 @@ Item {
             color: Switch.note ? "#c6ff00" : "#8a8a8a"
             text: Switch.note || (Switch.level === "mix" ? Switch.borrowed : root.hangs ? root.t.hangs ?? "" : "")
         }
-        Mono { id: time; anchors { right: parent.right; rightMargin: 60; verticalCenter: parent.verticalCenter } text: Qt.formatTime(clock.date, "hh:mm"); color: "#e8e6df"; font { pixelSize: 22; bold: true } }
+        Mono { id: time; anchors { right: parent.right; rightMargin: 60; verticalCenter: parent.verticalCenter } text: Settings.time(clock.date); color: "#e8e6df"; font { pixelSize: 22; bold: true } }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -180,7 +180,7 @@ Item {
                     readonly property int minutes: Math.max(0, Math.floor((clock.date - Switch.since) / 60000))
                     y: 116; width: 290
                     lineHeightMode: Text.FixedHeight; lineHeight: 24
-                    text: `${Switch.number(root.now)} ${root.now.name} has been on\nsince ${Qt.formatTime(Switch.since, "hh:mm")}, ${minutes < 60 ? "" : Math.floor(minutes / 60) + " h "}${minutes % 60} min`
+                    text: `${Switch.number(root.now)} ${root.now.name} has been on\nsince ${Settings.time(Switch.since)}, ${minutes < 60 ? "" : Math.floor(minutes / 60) + " h "}${minutes % 60} min`
                 }
             }
             Item {

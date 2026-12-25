@@ -16,7 +16,7 @@ Singleton {
     function install() {
         at = 0;
         Busy.sheet = "";
-        Quickshell.execDetached(["kitty", "--title", "update", "sh", "-c", "sudo pacman -Syu; printf '\\nenter closes this '; read -r _"]);
+        Quickshell.execDetached([Settings.terminal, "-e", "sh", "-c", "sudo pacman -Syu; printf '\\nenter closes this '; read -r _"]);
     }
 
     Process {

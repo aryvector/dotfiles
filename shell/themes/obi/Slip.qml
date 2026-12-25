@@ -4,7 +4,8 @@ import qs.core
 import qs.services
 
 // A notification: a paper slip between the pages, in the opposite colour of the page. A click does what it offers, or
-// else opens a long one; to the right is away. A critical one has a chartreuse stub.
+// else opens a long one, and the slip stays in the list; the x or a pull to the right is away. A critical one has a
+// chartreuse stub.
 Item {
     id: root
     required property var t
@@ -38,8 +39,8 @@ Item {
             onClicked: event => {
                 if (swiped) return;
                 if (event.button === Qt.RightButton) return root.note.drop();
-                if (root.note.answers) return root.note.run("default");
-                if (root.longer) root.open = !root.open; else root.note.drop();
+                if (root.note.answers) return root.note.click();
+                if (!root.note.answers && root.longer) root.open = !root.open; else root.note.click();
             }
 
             Seal {
@@ -48,9 +49,23 @@ Item {
                 t: root.t
                 ink: root.c.onSlip
                 ground: root.c.slip
-                app: { const found = Apps.known.find(k => k[0].test(root.note.app)); return { emblem: found?.[1] ?? "", name: root.note.app } }
+                app: root.note.who
+                visible: !picture.visible
             }
-            Mono { t: root.t; x: 102; y: 22; width: 300; height: 22; text: "// " + root.note.app.toLowerCase(); color: root.c.onSlip; font { pixelSize: 16; letterSpacing: 1.3 } }
+            // What was sent along, with the seal of the program on its corner.
+            Image {
+                id: picture
+                visible: status === Image.Ready
+                x: 28; y: 24
+                width: 60; height: 60
+                source: root.note.picture
+                sourceSize.width: 120
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                Rectangle { x: 38; y: 38; width: 30; height: 30; color: root.c.slip; Seal { anchors { fill: parent; margins: 2 } t: root.t; ink: root.c.onSlip; ground: root.c.slip; app: root.note.who } }
+            }
+            Mono { t: root.t; x: 102; y: 22; width: head.x - x - 12; height: 22; text: "// " + root.note.app.toLowerCase(); color: root.c.onSlip; font { pixelSize: 16; letterSpacing: 1.3 } }
             Column {
                 id: words
                 x: 102; y: 48
@@ -105,10 +120,11 @@ Item {
             }
         }
         Row {
-            anchors { right: parent.right; rightMargin: 28; top: parent.top; topMargin: 22 }
+            id: head
+            anchors { right: parent.right; rightMargin: 62; top: parent.top; topMargin: 22 }
             spacing: 16
             Repeater {
-                model: [root.longer ? root.open ? "less" : "more" : "", Qt.formatTime(root.note.at, "hh:mm"), "×"]
+                model: [root.longer ? root.open ? "less" : "more" : "", root.note.when]
                 Mono {
                     id: button
                     required property string modelData
@@ -122,12 +138,20 @@ Item {
                     MouseArea {
                         id: over
                         anchors { fill: parent; margins: -7 }
-                        enabled: button.index !== 1
+                        enabled: button.index === 0
                         hoverEnabled: true
-                        onClicked: if (button.index === 2) root.note.drop(); else root.open = !root.open
+                        onClicked: root.open = !root.open
                     }
                 }
             }
+        }
+        Rectangle {
+            anchors { right: parent.right; rightMargin: 10 }
+            y: 12
+            width: 42; height: 42
+            color: away.containsMouse ? root.c.onSlip : "transparent"
+            Picto { anchors.centerIn: parent; path: "M4 4l14 14M18 4l-14 14"; color: away.containsMouse ? root.c.slip : root.c.onSlip }
+            MouseArea { id: away; anchors.fill: parent; hoverEnabled: true; onClicked: root.note.drop() }
         }
         NumberAnimation { id: back; target: card; property: "x"; to: 0; duration: 120; easing.type: Easing.OutQuad }
     }

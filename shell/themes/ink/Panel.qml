@@ -66,7 +66,8 @@ PanelWindow {
         width: parent?.width ?? 0
         height: 30
         Dim { text: "// " + head.text }
-        Dim { anchors.right: parent.right; width: Math.min(implicitWidth, 230); text: head.note }
+        property alias room: note.anchors.rightMargin      // for what stands at the right of it
+        Dim { id: note; anchors.right: parent.right; width: Math.min(implicitWidth, 230 - anchors.rightMargin); text: head.note }
     }
     // A name with the list of the others behind it.
     component Opens: Item {
@@ -143,12 +144,13 @@ PanelWindow {
                 }
                 // What the last press did.
                 M { anchors.right: parent.right; y: 62; width: Math.min(implicitWidth, 250); text: Switches.said; font { pixelSize: 14; bold: true } }
-                M { y: 93; text: Qt.formatTime(clock.date, "hh:mm"); font { pixelSize: 42; bold: true; letterSpacing: -1 } }
+                M { y: 93; text: Settings.time(clock.date); font { pixelSize: 42; bold: true; letterSpacing: -1 } }
+                Btn { k: root.k; anchors.right: parent.right; y: 104; text: "settings"; onClicked: Settings.show() }
                 Dim {
-                    readonly property var sun: { const at = Weather.now?.daily; return !at ? "" : clock.date < new Date(at.sunrise[0]) ? " · sun up " + at.sunrise[0].slice(11, 16) : clock.date < new Date(at.sunset[0]) ? " · sun down " + at.sunset[0].slice(11, 16) : at.sunrise[1] ? " · sun up " + at.sunrise[1].slice(11, 16) : "" }
+                    readonly property var sun: { const at = Weather.now?.daily; return !at ? "" : clock.date < new Date(at.sunrise[0]) ? " · sun up " + Settings.time(new Date(at.sunrise[0])) : clock.date < new Date(at.sunset[0]) ? " · sun down " + Settings.time(new Date(at.sunset[0])) : at.sunrise[1] ? " · sun up " + Settings.time(new Date(at.sunrise[1])) : "" }
                     y: 152
                     width: parent.width
-                    text: clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM").toLowerCase() + (Weather.now ? ` · ${Weather.name(Weather.now.current.weather_code)} ${Math.round(Weather.now.current.temperature_2m)}°` : "") + sun
+                    text: Settings.date(clock.date, "ddd d MMM").toLowerCase() + (Weather.now ? ` · ${Weather.name(Weather.now.current.weather_code)} ${Math.round(Weather.now.current.temperature_2m)}°` : "") + sun
                     fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12
                     font.pixelSize: 16
                 }
@@ -182,6 +184,25 @@ PanelWindow {
                             }
                         }
                         Level { visible: Switches.tools.includes("ddcutil"); k: root.k; label: "light"; value: Brightness.value; note: Brightness.note; onMoved: v => Brightness.put(v) }
+                    }
+                    Column {
+                        visible: !!Media.player
+                        width: parent.width
+                        Head { text: "song"; note: Media.artist.toLowerCase() }
+                        Item {
+                            width: parent.width; height: 26
+                            M { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, parent.width - does.width - 12); text: Media.title.toLowerCase(); opacity: Media.playing ? 1 : 0.5 }
+                            Row {
+                                id: does
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                spacing: 16
+                                Repeater {
+                                    model: [Media.playing ? "pause" : "play", Media.canNext ? "next" : ""]
+                                    Dim { id: does1; required property string modelData; visible: modelData; text: modelData; color: root.c.fg; font { bold: true; underline: press.containsMouse }
+                                        MouseArea { id: press; anchors { fill: parent; margins: -8 } hoverEnabled: true; onClicked: if (does1.modelData === "next") Media.next(); else Media.toggle() } }
+                                }
+                            }
+                        }
                     }
                     Column {
                         width: parent.width
@@ -238,25 +259,26 @@ PanelWindow {
                     }
                     Column {
                         width: parent.width
-                        Head { text: month.turn ? month.name : month.name.split(" ")[0]; note: month.plan || "week " + month.week }
+                        Head { text: month.turn ? month.name : month.name.split(" ")[0]; note: month.plan || "week " + month.week; room: 60
+                            Turn { k: root.k; month: month; anchors.right: parent.right; y: -5 } }
                         Month { id: month; k: root.k; x: -6; width: parent.width + 12; high: 32; brief: true }
                         Item {
                             visible: !!Todo.next
                             width: parent.width; height: 32
-                            M { anchors.verticalCenter: parent.verticalCenter; width: parent.width - soon.width - 12; text: Todo.next ? Todo.next.what + (Todo.next.time ? " at " + Todo.next.time : "") : ""; font.pixelSize: 14 }
-                            Wait { id: soon; k: root.k; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Todo.next ? Words.until(Todo.next, clock.date) : "" }
+                            M { anchors.verticalCenter: parent.verticalCenter; width: parent.width - soon.width - 12; text: Todo.next ? Todo.next.what + (Todo.next.time ? " at " + Settings.time(Todo.next.when) : "") : ""; font.pixelSize: 14 }
+                            Wait { id: soon; k: root.k; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Todo.next ? Words.until(Todo.next, clock.date, Settings) : "" }
                         }
                     }
                     Column {
                         width: parent.width
-                        Head { text: "focus"; note: Pomodoro.today ? Pomodoro.today + " today" : "" }
+                        Head { text: Pomodoro.name; note: Pomodoro.today ? Pomodoro.today + " today" : "" }
                         Item {
                             width: parent.width; height: 34
                             Brush { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: Pomodoro.time; font.pixelSize: 31 }
                             Row {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                 Dim { text: (Pomodoro.running ? "running" : Pomodoro.resting ? "a break" : Pomodoro.left < Pomodoro.work ? "it waits" : "not running") + ` · ${root.guest ? "click" : "space"} ${Pomodoro.running ? "stops it" : "starts"}`; font.underline: go.containsMouse; MouseArea { id: go; anchors { fill: parent; margins: -8 } hoverEnabled: true; onClicked: Pomodoro.toggle() } }
-                                Dim { visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; leftPadding: 14; text: root.guest ? "again" : "r again"; font.underline: anew.containsMouse; MouseArea { id: anew; anchors.fill: parent; hoverEnabled: true; onClicked: Pomodoro.reset() } }
+                                Dim { visible: Pomodoro.begun; leftPadding: 14; text: root.guest ? "again" : "r again"; font.underline: anew.containsMouse; MouseArea { id: anew; anchors.fill: parent; hoverEnabled: true; onClicked: Pomodoro.reset() } }
                             }
                         }
                     }
@@ -278,10 +300,10 @@ PanelWindow {
                     Head { text: "power"; note: "asks first" }
                     Row {
                         topPadding: 2
-                        spacing: 8
+                        spacing: 7
                         Repeater {
-                            model: [["lock", ""], ["sleep", "suspend"], ["restart", "reboot"], ["off", "poweroff"]]
-                            Btn { required property var modelData; k: root.k; width: 89; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
+                            model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
+                            Btn { id: act; required property var modelData; k: root.k; width: implicitWidth - 16; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
                         }
                     }
                 }
@@ -365,7 +387,8 @@ PanelWindow {
                 vpn: ["Vpn off?", "Your real address becomes visible at once.", "turn it off"],
                 suspend: ["Sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "sleep"],
                 reboot: ["Restart?", "What is not saved is lost, downloads stop.", "restart"],
-                poweroff: ["Power off?", "What is not saved is lost, downloads stop.", "power off"]
+                logout: ["Log out?", "Every program closes. What is not saved is lost.", "log out"],
+                poweroff: ["Shut down?", "What is not saved is lost, downloads stop.", "shut down"]
             })[Switches.ask] ?? ["", "", ""]
             visible: Switches.ask
             x: frame.x - width + 40; y: 760

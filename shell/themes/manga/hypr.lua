@@ -30,6 +30,7 @@ if hl.plugin and hl.plugin.hyprbars then
     bar_text_align = "left", bar_padding = 14, bar_part_of_window = true, bar_precedence_over_border = true,
   } } })
   dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return name .. (title ~= "" and " · " .. title or "") .. " · floating" end)
+  hl.plugin.hyprbars.add_button({ bg_color = "rgb(0e0e0e)", fg_color = "rgb(c6ff00)", size = 24, icon = "×", action = "hyprctl -q dispatch 'hl.dsp.window.close()'" })
 end
 
 -- Hyprland does not say when a window changes its size, so look after everything that can do it, and tell the shell only

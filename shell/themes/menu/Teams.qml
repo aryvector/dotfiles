@@ -6,8 +6,7 @@ import qs.services
 Item {
     id: root
     required property var t
-    required property var g
-    readonly property var c: t.dark
+    readonly property var c: t.now
     readonly property var teams: Windows.teams.slice(0, 9)
     readonly property int columns: teams.length > 4 ? 3 : 2
     readonly property real wide: (width - 36 * (columns - 1)) / columns
@@ -61,26 +60,26 @@ Item {
                                 width: Math.min(parent.width, name.implicitWidth + 24); height: 32
                                 antialiasing: true
                                 color: near.containsMouse ? root.c.acc : root.c.fg
-                                Display { id: name; t: root.t; x: 12; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, win.width - 24); elide: Text.ElideRight; text: win.app.name; color: root.c.bg; font.pixelSize: 22 }
+                                Display { id: name; t: root.t; x: 12; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, win.width - 24); elide: Text.ElideRight; text: win.app.name; color: near.containsMouse ? root.c.black : root.c.bg; font.pixelSize: 22 }
                             }
-                            MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: { Busy.sheet = ""; Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${win.modelData.address}" })`) } }
+                            MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: { Busy.sheet = ""; Windows.go(win.modelData) } }
                         }
                     }
                 }
-                Rectangle { y: 66; width: parent.width; height: team.tall; antialiasing: true; color: "transparent"; border { width: team.here ? 8 : 4; color: team.here || over.containsMouse ? root.c.acc : root.g.fg } }
+                Rectangle { y: 66; width: parent.width; height: team.tall; antialiasing: true; color: "transparent"; border { width: team.here ? 8 : 4; color: team.here || over.containsMouse ? root.c.acc : root.c.fg } }
                 Rectangle {
                     width: label.width + 40; height: 66
                     antialiasing: true
-                    color: team.here || over.containsMouse ? root.c.acc : root.g.fg
+                    color: team.here || over.containsMouse ? root.c.acc : root.c.fg
                     Row {
                         id: label
                         x: 20; y: 10
                         spacing: 14
-                        Display { t: root.t; text: team.modelData.mark; color: team.here || over.containsMouse ? root.c.bg : root.g.bg; font.pixelSize: 48 }
-                        Display { visible: team.modelData.name !== team.modelData.mark; t: root.t; y: 12; text: team.modelData.name; color: team.here || over.containsMouse ? root.c.bg : root.g.bg; font.pixelSize: 34 }
+                        Display { t: root.t; text: team.modelData.mark; color: team.here || over.containsMouse ? root.c.black : root.c.bg; font.pixelSize: 48 }
+                        Display { visible: team.modelData.name !== team.modelData.mark; t: root.t; y: 12; text: team.modelData.name; color: team.here || over.containsMouse ? root.c.black : root.c.bg; font.pixelSize: 34 }
                     }
                 }
-                Mono { t: root.t; up: true; anchors { right: parent.right; rightMargin: 4 } y: 34; text: team.modelData.windows.length ? team.modelData.windows.length + " open" + (team.secret ? ` · ${team.secret} private` : "") : "empty"; color: root.g.muted }
+                Mono { t: root.t; up: true; anchors { right: parent.right; rightMargin: 4 } y: 34; text: team.modelData.windows.length ? team.modelData.windows.length + " open" + (team.secret ? ` · ${team.secret} private` : "") : "empty"; color: root.c.muted }
             }
         }
     }

@@ -9,7 +9,9 @@ case "${0##*/} $1 $2" in
 "checkupdates --nocolor ") printf '%s\n' "linux-cachyos 6.1-1 -> 6.2-1" "mesa 1-1 -> 2-1" "hyprland 1-1 -> 2-1" "kitty 1-1 -> 1-2" ;;
 "curl -q -fsS")
   # Three versions of one song: only the second is as long as the one that stand-in.py plays.
-  case "$*" in *lrclib*) exec cat "${0%/bin/*}/words" ;; esac
+  case "$*" in *lrclib*) exec cat "${0%/bin/*}/words" ;;
+  *name=nowhere*) echo '{}'; exit ;; *name=offline*) exit 6 ;;
+  *geocoding*) echo '{"results":[{"name":"London","admin1":"England","country":"United Kingdom","latitude":51.5085,"longitude":-0.1257},{"name":"London","admin1":"Ontario","country":"Canada","latitude":42.9834,"longitude":-81.233}]}'; exit ;; esac
   one=$(date +%F) two=$(date -d tomorrow +%F) three=$(date -d '2 days' +%F) hours= warm= sky=
   for day in $one $two; do for h in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23; do
     hours="$hours,\"${day}T$h:00\"" warm="$warm,$((${h#0} % 5 - 1)).4" sky="$sky,$((${h#0} % 4))"

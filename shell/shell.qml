@@ -8,6 +8,7 @@ import qs.services
 import qs.switchers
 
 ShellRoot {
+    id: root
     settings.watchFiles: false
 
     // For every theme. Text names the family; the loaders only have to exist.
@@ -22,6 +23,8 @@ ShellRoot {
     // bin/aryshell told them of a theme before it was there. Later than Choice, which writes the old one back first.
     Connections { target: Themes; function onFailed() { follow() } }
 
+    readonly property var services: ({ Notifs, Todo, Clipboard, Pomodoro, Media, Sounds })
+    readonly property var lists: ({ Notifs: Notifs.all, Todo: Todo.all, Clipboard: Clipboard.items })
     IpcHandler {
         target: "shell"
         function ready(): bool { return !Themes.lost }
@@ -31,7 +34,21 @@ ShellRoot {
         // For tools/check-extras.py, not on a real desktop.
         function extras(): string {
             if (Quickshell.env("ARYSHELL_BENCH") !== "1") return "";
-            return JSON.stringify({ film: [Film.on, Film.time], words: [Lyrics.before, Lyrics.line, Lyrics.next], net: [Net.kind, Net.online, Net.bows], shown: Notifs.shown.map(note => note.title), kept: Notifs.all.length });
+            return JSON.stringify({ film: [Film.on, Film.time], words: [Lyrics.before, Lyrics.line, Lyrics.next], net: [Net.kind, Net.online, Net.bows], shown: Notifs.shown.map(note => note.title), kept: Notifs.all.length,
+                now: Notifs.now.map(note => note.title), focus: [Pomodoro.name, Pomodoro.time, Pomodoro.running], battery: [Battery.here, Battery.level, Battery.words], song: [Media.title, Media.playing, Media.here], volume: [Audio.shows, Audio.volume, Audio.muted] });
+        }
+        // The same way: `entries` reads a list of a service, `ask` calls a function of it with the words between "|". "#2" is the
+        // entry number 2 of what a theme would draw.
+        function entries(service: string): string {
+            if (Quickshell.env("ARYSHELL_BENCH") !== "1") return "";
+            return JSON.stringify(service === "groups" ? Notifs.groups.map(g => [g.first, g.day, g.app, g.notes.map(note => note.title)])
+                : service === "Notifs" ? Notifs.all.map(({ title, app, who, picture, when, read, critical, answers, actions }) => ({ title, app, who, picture, when, read, critical, answers, actions, chosen: Notifs.chosen?.title === title }))
+                : root.lists[service].map(({ what, day, time, when, done, text, picture, pinned }) => ({ what, day, time, when, done, text, picture, pinned })));
+        }
+        function ask(service: string, name: string, words: string): string {
+            if (Quickshell.env("ARYSHELL_BENCH") !== "1") return "";
+            const said = words.split("|").filter(word => word).map(word => /^#\d+$/.test(word) ? root.lists[service][word.slice(1)] : /^-?\d+$/.test(word) ? Number(word) : word);
+            return JSON.stringify(name === "click" || name === "drop" ? said[0][name]() : root.services[service][name](...said)) ?? "";
         }
         // Numbers only: what a notification says is nobody else's business.
         function notices(): string {
@@ -69,6 +86,9 @@ ShellRoot {
             Part { name: "Launcher" }
             Part { name: "Said" }
             Change {}
+            LazyLoader { active: Settings.open; source: "switchers/SettingsWindow.qml" }
+            // They tell something by themselves, also when no theme asks them.
+            QtObject { readonly property var awake: [Todo, Battery, Sounds, Clipboard] }
         }
     }
     Variants {
@@ -77,7 +97,7 @@ ShellRoot {
         PanelWindow {
             id: top
             required property var modelData
-            readonly property real unit: modelData.height / 1440
+            readonly property real unit: Math.min(modelData.height / 1440, modelData.width / 2000)     // a screen that stands upright is narrow
             readonly property var shape: Object.assign({ edge: "top", size: 56 }, Themes.of(bar.theme || "menu").bar)
             screen: modelData
             anchors { left: shape.edge !== "right"; right: shape.edge !== "left"; top: shape.edge !== "bottom"; bottom: shape.edge !== "top" }
@@ -90,6 +110,18 @@ ShellRoot {
             Item {
                 width: top.width / top.unit; height: top.height / top.unit
                 scale: top.unit; transformOrigin: Item.TopLeft
+                // The wheel anywhere on the bar goes through the workspaces of this screen; a sound sign keeps it for itself.
+                MouseArea {
+                    property int turned: 0      // a touchpad sends many small steps
+                    anchors.fill: parent
+                    acceptedButtons: Qt.NoButton
+                    onWheel: event => {
+                        turned += event.angleDelta.y;
+                        if (Math.abs(turned) < 120) return;
+                        Hyprland.dispatch(`hl.dsp.focus({ workspace = "${turned < 0 ? "m+1" : "m-1"}" })`);
+                        turned = 0;
+                    }
+                }
                 Part { id: bar; anchors.fill: parent; name: "Bar"; props: ({ bar: top }); hold: true }
             }
             Part { name: "Sheets"; props: ({ bar: top }) }

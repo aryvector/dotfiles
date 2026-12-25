@@ -16,7 +16,7 @@ PanelWindow {
     // The parts read their colours from `dark`: once for the tape and once for the wound.
     readonly property var tape: Object.assign({}, t, { dark: Object.assign({}, c, { fg: c.onTape, muted: c.grey, card: c.tape, cast: 0 }) })
     readonly property var wound: Object.assign({}, t, { dark: Object.assign({}, c, { fg: c.ink, muted: c.dim, card: c.void, cast: light ? 0 : 3, plate: c.ink, onPlate: light ? "#ffffff" : c.void, hot: light ? c.hot : "#000000" }) })
-    readonly property real unit: screen.height / 1440
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 1300)
     readonly property real wide: screen.width / unit
     property string drawer: ""           // Networks, Devices, Outputs or Pending
     property real drawerY: 0
@@ -33,7 +33,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.bottom: 62 * unit
+    margins.bottom: bar.exclusiveZone
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"
@@ -63,7 +63,7 @@ PanelWindow {
     Item {
         id: page
         width: root.wide
-        height: 1378
+        height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
@@ -92,11 +92,12 @@ PanelWindow {
                 MouseArea { anchors.fill: parent }    // a click beside a button is not a click elsewhere
                 Burnt { id: name; x: 72; y: 8; height: 60; text: "config"; font.pixelSize: 48 }
                 Burnt { anchors { left: name.right; leftMargin: 18 } y: 8; height: 60; text: "設定"; font.pixelSize: 32 }
+                Key { id: settings; t: root.t; ink: root.c.ink; back: root.c.void; button: true; x: 690 - width; y: 20; height: 36; text: "settings"; onClicked: { root.leave(); Settings.show() } }
                 // what the last press did
                 Item {
                     visible: !!Switches.said
-                    x: 690 - width; y: 18
-                    width: Math.min(330, told.implicitWidth + 28); height: 40
+                    x: settings.x - 16 - width; y: 18
+                    width: Math.min(270, told.implicitWidth + 28); height: 40
                     Rectangle { x: 5; y: 5; width: parent.width; height: parent.height; color: root.light ? root.c.hot : "#000000" }
                     Rectangle { anchors.fill: parent; color: root.c.ink }
                     Dot { id: told; t: root.t; x: 14; width: parent.width - 28; height: parent.height; text: Switches.said; color: root.light ? "#ffffff" : root.c.void }
@@ -115,6 +116,19 @@ PanelWindow {
                         Fader { visible: Brightness.here; t: root.wound; x: 80; width: parent.width - x - 90; anchors.verticalCenter: parent.verticalCenter; value: Brightness.value; onMoved: v => Brightness.put(v) }
                         Burnt { visible: !Brightness.here; x: 80; text: Brightness.note }
                         Burnt { visible: Brightness.here; anchors.right: parent.right; text: Math.round(100 * Brightness.value) + "%" }
+                    }
+                    // what plays
+                    Item {
+                        visible: Media.here
+                        width: parent.width; height: 44
+                        Burnt { width: parent.width - turns.width - 16; text: (Media.playing ? "▸ " : "▯ ") + Media.title + (Media.artist ? " · " + Media.artist : ""); color: Media.playing ? root.c.ink : root.c.dim }
+                        Row {
+                            id: turns
+                            anchors.right: parent.right
+                            spacing: 10
+                            Key { t: root.t; ink: root.c.ink; back: root.c.void; button: true; size: 22; y: 4; text: Media.playing ? "pause" : "play"; onClicked: Media.toggle() }
+                            Key { visible: Media.canNext; t: root.t; ink: root.c.ink; back: root.c.void; button: true; size: 22; y: 4; text: "next"; onClicked: Media.next() }
+                        }
                     }
                     // The programs that play, three at a time. The size is set once: a short sound must not move the switches under the pointer.
                     ListView {
@@ -194,7 +208,7 @@ PanelWindow {
             // ---- focus, updates, power
             Band {
                 slid: 10
-                height: Math.max(310, 1378 - y)
+                height: Math.max(310, page.height - y)
                 MouseArea { anchors.fill: parent }
                 Column {
                     x: 72
@@ -207,9 +221,9 @@ PanelWindow {
                             x: 240; y: 0
                             spacing: 12
                             Cap { on: Pomodoro.running; text: Pomodoro.running ? "space · pause" : "space · start"; onClicked: Pomodoro.toggle() }
-                            Cap { visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; text: "r · from the start"; onClicked: Pomodoro.reset() }
+                            Cap { visible: Pomodoro.begun; text: "r · start over"; onClicked: Pomodoro.reset() }
                         }
-                        Dot { t: root.t; x: 240; y: 36; height: 32; font.pixelSize: 22; color: root.c.grey; text: Pomodoro.resting ? "a break of 5 min" : "then a 5 min break" }
+                        Dot { t: root.t; x: 240; y: 36; height: 32; font.pixelSize: 22; color: root.c.grey; text: Pomodoro.about }
                     }
                     Heading { visible: Updates.here; t: root.tape; text: "updates"; note: Updates.busy ? "looking…" : Updates.state === "failed" ? "could not look" : Updates.list.length ? Updates.list.length + " waiting" : Updates.state ? "all up to date" : ""; opens: Updates.list.length > 0; onClicked: root.more("Pending", this) }
                     Item {
@@ -227,8 +241,8 @@ PanelWindow {
                     Row {
                         spacing: -2
                         Repeater {
-                            model: [["lock", ""], ["suspend", "suspend"], ["reboot", "reboot"], ["power off", "poweroff"]]
-                            Cap { required property var modelData; width: 156; height: 40; size: 24; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
+                            model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
+                            Cap { required property var modelData; width: 125.2; height: 40; size: 22; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
                         }
                     }
                 }
@@ -238,8 +252,8 @@ PanelWindow {
         // what is behind a line
         Item {
             visible: root.drawer
-            x: root.wide - 720 - width - 14
-            y: Math.max(16, Math.min(1362 - height, root.drawerY - 16))
+            x: Math.max(8, root.wide - 720 - width - 14)
+            y: Math.max(16, Math.min(page.height - 16 - height, root.drawerY - 16))
             width: 540
             height: inside.height + 86
             Rectangle { x: 13; y: 13; width: parent.width - 13; height: parent.height - 13; color: root.light ? root.c.hot : "#000000" }
@@ -256,6 +270,6 @@ PanelWindow {
         }
 
         MouseArea { visible: !!Switches.ask; anchors.fill: parent; onClicked: Switches.answer(false) }
-        Ask { t: Object.assign({}, root.t, { dark: root.c }); y: 500; width: root.wide - 720 }
+        Ask { t: Object.assign({}, root.t, { dark: root.c }); y: 500; width: root.wide > 1600 ? root.wide - 720 : root.wide }
     }
 }

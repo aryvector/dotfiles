@@ -16,6 +16,7 @@
     "bg": "#f6f4ee", "card": "#fffdf8", "fg": "#1a1a1a", "muted": "#6b6b6b", "line": "#d6d2c6", "ghost": "#e9e6db",
     "accText": "#5a7300", "print": "#fffdf8", "spot": "#c6ff00", "rest": "#8a877e"
   },
+  "settings": { "head": "tab", "line": 4, "on": ["acc", "#0e0e0e"], "size": 40, "names": "display", "nameSize": 20 },
   "fonts": {
     "mono": "JetBrains Mono", "display": "Dela Gothic One", "serif": "Gelasio",
     "files": ["fonts/DelaGothicOne-Regular.ttf", "fonts/Gelasio.ttf"]

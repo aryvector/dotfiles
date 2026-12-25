@@ -19,7 +19,15 @@ Singleton {
         motion: "full",        // or "less", "none"
         face: "follow",        // of the theme switcher
         rotate: false,         // another wallpaper every half hour
-        saved: []              // mixes under a name: { name, of (the theme), and what else it keeps }
+        work: 25,              // minutes of the focus timer
+        rest: 5,
+        sounds: false,         // a notification, the end of a timer, the volume: services/Sounds.qml
+        saved: [],             // mixes under a name: { name, of (the theme), and what else it keeps }
+        // From here on for services/Settings.qml.
+        hours: "24",           // or "12"
+        week: "monday",        // its first day, or "sunday"
+        dates: "day",          // 25 dec, or "month": dec 25
+        terminal: ""           // the command of one, "" for $TERMINAL or kitty
     } }
 
     function parse(text) {
@@ -33,6 +41,10 @@ Singleton {
         }
         return all;
     }
+    // The login screen cannot read a home: it gets two words. The link is there after install.sh --login only.
+    readonly property string shown: data.theme + " " + data.look
+    onShownChanged: Quickshell.execDetached(["sh", "-c", '[ ! -e "$1" ] || printf "%s\\n" "$2" >"$1"', "sh", file.path.replace("state.json", "login"), shown])
+
     function set(change) {
         data = Object.assign({}, data, change);
         file.setText(JSON.stringify(data, null, 2) + "\n");

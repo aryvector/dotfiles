@@ -1,15 +1,17 @@
 import QtQuick
 import qs.services
 
-// One notification as a speech balloon. A click does what it offers, or else opens a long one; to the right is away.
+// One notification as a speech balloon, the program beside what it says. A click opens it and it stays in the list, a long
+// one unfolds first; the x, a right click or a push to the right takes it out.
 Item {
     id: root
     required property var s
     required property var note
-    property bool dated: false       // in the list: with the time it came
+    property bool dated: false       // in the list, under the name of its program: only the time it came
     property bool open: false
-    property bool tail: false        // the newest one points at the bell
+    property real tail: 0            // the newest one points at the bell: how far that is from the right edge
     readonly property bool longer: open || body.truncated || title.truncated
+    readonly property bool chosen: Notifs.chosen === note
 
     height: card.height + (tail ? 44 : 14)
 
@@ -25,66 +27,84 @@ Item {
         onClicked: event => {
             if (swiped) return;
             if (event.button === Qt.RightButton) return root.note.drop();
-            if (root.note.answers) return root.note.run("default");
-            if (root.longer) root.open = !root.open; else root.note.drop();
+            if (!root.note.answers && root.longer) return root.open = !root.open;
+            root.note.click();
         }
     }
     Item {
         id: card
         y: root.tail ? 38 : 7
         width: root.width
-        height: Math.max(root.open ? 0 : 128, words.height + (root.open ? 56 : 44))
+        height: Math.max(root.open ? 0 : 128, words.height + (root.open ? 56 : 40))
 
         Balloon {
             anchors { fill: parent; margins: 6 }
             s: root.s
-            round: root.open || words.height > 130 ? 6 : 3.4
-            tip: root.tail ? Qt.point(width - 167, -34) : null
+            fill: root.chosen ? root.s.ghost : root.s.bg
+            ink: root.chosen ? root.s.accText : root.s.fg
+            round: root.open || words.height > 130 ? 7 : 4.4
+            tip: root.tail ? Qt.point(width - root.tail, -29) : null
         }
         Rectangle {
             visible: root.note.critical
-            anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter }
-            width: 10; height: parent.height * 0.42
-            color: root.s.black
+            anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter }
+            width: 9; height: parent.height * 0.46
+            color: root.s.accText
         }
         Area { anchors.fill: parent }
+        // Who speaks, or the picture that came with it and the program at its corner.
+        Item {
+            x: 36
+            anchors.verticalCenter: parent.verticalCenter
+            width: 72; height: 72
+            Rectangle {
+                visible: image.status === Image.Ready
+                anchors.fill: parent
+                color: root.s.card
+                border { width: 3; color: root.s.fg }
+                Image { id: image; anchors { fill: parent; margins: 3 } source: root.note.picture; sourceSize: Qt.size(216, 216); fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
+            }
+            Sticker {
+                readonly property bool small: image.status === Image.Ready
+                x: small ? 46 : 8; y: x
+                width: small ? 34 : 56; height: width
+                s: root.s
+                app: root.note.who
+            }
+        }
         Column {
             id: words
-            x: 52
+            x: 126
             anchors.verticalCenter: parent.verticalCenter
-            width: card.width - 104
+            width: card.width - x - 40
             spacing: 2
             Item {
-                width: parent.width; height: 22
+                width: parent.width; height: 30
                 Mono {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(implicitWidth, parent.width - 190)
+                    height: 30
+                    width: parent.width - buttons.width - 10
+                    verticalAlignment: Text.AlignVCenter
                     s: root.s
-                    color: root.s.black
-                    font { pixelSize: 15; bold: true; letterSpacing: 0.9 }
-                    text: "// " + root.note.app.toLowerCase() + (root.note.critical ? " · urgent" : "") + (root.dated ? " · " + Qt.formatTime(root.note.at, "hh:mm") : "")
+                    color: root.s.muted
+                    font { pixelSize: 16; bold: true }
+                    text: (root.dated ? "" : "// " + root.note.app.toLowerCase() + " · ") + (root.note.critical ? "urgent · " : "") + (root.dated ? Settings.time(root.note.at) : root.note.when)
                 }
                 Row {
-                    anchors { right: parent.right; rightMargin: root.open ? 0 : 14 }
-                    spacing: 14
+                    id: buttons
+                    anchors.right: parent.right
+                    spacing: 8
                     Repeater {
                         model: [root.longer ? root.open ? "less" : "more" : "", "×"]
-                        Mono {
-                            id: button
+                        Key {
                             required property string modelData
                             visible: modelData
                             s: root.s
-                            color: over.containsMouse ? root.s.black : "#55534e"
-                            font { pixelSize: modelData === "×" ? 20 : 15; bold: true; underline: over.containsMouse }
-                            height: 22
-                            verticalAlignment: Text.AlignVCenter
+                            width: modelData === "×" ? 30 : implicitWidth; height: 30
+                            size: modelData === "×" ? 28 : 13
+                            border.width: 2
+                            button: true
                             text: modelData
-                            MouseArea {
-                                id: over
-                                anchors { fill: parent; margins: -7 }
-                                hoverEnabled: true
-                                onClicked: if (button.modelData === "×") root.note.drop(); else root.open = !root.open
-                            }
+                            onClicked: if (modelData === "×") root.note.drop(); else root.open = !root.open
                         }
                     }
                 }
@@ -92,9 +112,7 @@ Item {
             Serif {
                 id: title
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
                 s: root.s
-                color: root.s.black
                 font.pixelSize: 26
                 maximumLineCount: root.open ? 8 : 1
                 wrapMode: root.open ? Text.Wrap : Text.NoWrap
@@ -112,9 +130,8 @@ Item {
                     id: body
                     width: parent.width
                     height: root.note.body ? implicitHeight : 0
-                    horizontalAlignment: root.open ? Text.AlignLeft : Text.AlignHCenter
                     s: root.s
-                    color: "#3a3936"
+                    color: root.s.muted
                     font.pixelSize: 20
                     elide: root.open ? Text.ElideNone : Text.ElideRight
                     maximumLineCount: root.open ? 1000 : 2
@@ -124,15 +141,15 @@ Item {
             }
             Row {
                 visible: root.note.actions.length > 0
-                anchors.horizontalCenter: parent.horizontalCenter
-                topPadding: 6
+                topPadding: 8
                 spacing: 10
                 Repeater {
                     model: root.note.actions
                     Key {
                         required property var modelData
+                        required property int index
                         s: root.s
-                        ink: root.s.black
+                        on: index === 0
                         text: modelData.text
                         button: true
                         onClicked: root.note.run(modelData.id)

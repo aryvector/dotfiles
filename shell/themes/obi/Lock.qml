@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
 import "Words.js" as Words
+import "../../services/when.js" as When
 
 // Draws the lock screen; ../../lock.qml takes the keys. The title page of the book: a double rule, the picture as a
 // plate, and the band with the line for the password. Everything in 1/1440 of the screen height.
@@ -17,6 +18,7 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property color ink: t.dark.onObi
@@ -45,17 +47,19 @@ Item {
             color: root.c.fg
             font.pixelSize: 22
         }
-        Mono { t: root.t; x: 356 + 13.2 * Math.max(0, root.user.length - 3); y: 148; text: "locked"; color: root.c.muted; font.pixelSize: 22 }
+        Mono { t: root.t; x: 356 + 13.2 * Math.max(0, root.user.length - 3); y: 148; text: root.login ? "log in" : "locked"; color: root.c.muted; font.pixelSize: 22 }
         Serif {
             t: root.t; x: 174; y: 250
             elide: Text.ElideNone
             renderTypeQuality: Text.VeryHighRenderTypeQuality
-            text: Qt.formatTime(clock.date, "hh:mm")
+            text: When.hour(clock.date, root.t.twelve) + ":" + Qt.formatTime(clock.date, "mm")
             color: root.c.fg
             font { pixelSize: 400; letterSpacing: -10 }
+            id: numerals
             transformOrigin: Item.TopLeft
-            scale: Math.min(1, 960 / implicitWidth)
+            scale: Math.min(1, (root.t.twelve ? 840 : 960) / implicitWidth)
         }
+        Serif { t: root.t; x: 190 + numerals.width * numerals.scale; y: 340; text: When.half(clock.date, root.t.twelve); color: root.c.fg; font { pixelSize: 84; italic: true } }
         Tate { x: 1350; y: 145; text: Words.day(clock.date); color: root.c.fg }
         Tate { x: 1258; y: 149; size: 34; gap: 0.3; weight: Font.Normal; text: Words.weekday(clock.date); color: root.c.muted }
 
@@ -93,12 +97,12 @@ Item {
             Mono {
                 t: root.t; x: 190; y: 158
                 readonly property int minutes: Math.max(0, Math.round((clock.date - root.since) / 60000))
-                text: "locked at " + Qt.formatTime(root.since, "hh:mm") + (minutes > 119 ? ` · ${Math.floor(minutes / 60)} h ago` : minutes > 0 ? ` · ${minutes} min ago` : "")
+                text: root.login ? "" : "locked at " + When.time(root.since, root.t.twelve) + (minutes > 119 ? ` · ${Math.floor(minutes / 60)} h ago` : minutes > 0 ? ` · ${minutes} min ago` : "")
                 color: root.ink
                 font { pixelSize: 17; letterSpacing: 0.7 }
             }
 
-            Mono { t: root.t; x: 750; y: 42; text: "// type to open"; color: root.ink; font { pixelSize: 16; letterSpacing: 1.3 } }
+            Mono { t: root.t; x: 750; y: 42; text: root.login ? "// type to log in" : "// type to open"; color: root.ink; font { pixelSize: 16; letterSpacing: 1.3 } }
             Row {
                 x: 750; y: 82
                 height: 72
@@ -113,7 +117,7 @@ Item {
             Rectangle { x: 750; y: 156; width: 760; height: 2; color: root.ink }
             Serif {
                 t: root.t; x: 750; y: 174; height: 34; width: 760
-                text: root.message ? root.message.slice(0, 1).toUpperCase() + root.message.slice(1) + "." : "Enter opens. Nothing is shown while you type."
+                text: root.message ? root.message.slice(0, 1).toUpperCase() + root.message.slice(1) + "." : (root.login ? "Enter logs in" : "Enter opens") + ". Nothing is shown while you type."
                 color: root.ink
                 font { pixelSize: 22; italic: true; bold: !!root.message }
             }
@@ -126,21 +130,23 @@ Item {
                 Side { text: root.caps ? "caps lock is on" : "caps lock off"; font.bold: root.caps }
                 Side { visible: root.notices > 0; text: root.notices === 1 ? "1 slip waiting" : root.notices + " slips waiting" }
                 Side { visible: !!root.player?.trackTitle; text: (root.player?.isPlaying ? "♪ " : "paused · ") + (root.player?.trackTitle ?? "").replace(/\s+/g, " ").toLowerCase() }
+                Side { visible: !!root.player?.trackTitle; text: "F4 " + (root.player?.isPlaying ? "pause" : "play") + ", F5 next" }
             }
         }
 
         Mono {
             t: root.t; x: 190; y: page.height - 120
-            text: clock.date.toLocaleDateString(Qt.locale("en_US"), "dddd d MMMM yyyy").toLowerCase() + " · week " + Words.week(clock.date)
+            text: When.date(clock.date, "dddd d MMMM yyyy", root.t.monthFirst).toLowerCase() + " · week " + Words.week(clock.date)
             color: root.c.muted
             font { pixelSize: 16; letterSpacing: 0.6 }
         }
         Row {
+            visible: !root.login
             anchors { right: parent.right; rightMargin: 190 }
             y: page.height - 128
             spacing: 26
             Repeater {
-                model: [["f1", "suspend", "suspend"], ["f2", "reboot", "reboot"], ["f3", "power off", "poweroff"]]
+                model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "shut down", "poweroff"]]
                 Key {
                     required property var modelData
                     readonly property bool asks: root.power === modelData[2]

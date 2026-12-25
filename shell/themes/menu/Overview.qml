@@ -7,8 +7,7 @@ import qs.services
 Item {
     id: root
     required property var t
-    required property var g
-    readonly property var c: t.dark
+    readonly property var c: t.now
     readonly property real half: Math.round(width * 0.4)
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -19,10 +18,10 @@ Item {
     }
 
     // date
-    Display { id: day; t: root.t; x: 6; y: 6; text: Qt.locale("en").toString(clock.date, "ddd d MMM"); color: root.g.fg; font.pixelSize: 190 }
-    Text { x: 10; y: 226; text: ["日", "月", "火", "水", "木", "金", "土"][clock.date.getDay()] + "曜日"; color: root.g.fg; font { family: "Noto Sans CJK JP"; weight: Font.Black; pixelSize: 40 } }
-    Mono { t: root.t; up: true; x: 150; y: 242; width: 640; elide: Text.ElideRight; font.pixelSize: 18; color: root.g.fg
-        text: Todo.next ? "next: " + Qt.locale("en").toString(Todo.next.when, "ddd").toLowerCase() + " " + (Todo.next.time ? Todo.next.time + " " : "") + Todo.next.what : "nothing planned" }
+    Display { id: day; t: root.t; x: 6; y: 6; text: Settings.date(clock.date, "ddd d MMM"); color: root.c.fg; font.pixelSize: 190 }
+    Text { x: 10; y: 226; text: ["日", "月", "火", "水", "木", "金", "土"][clock.date.getDay()] + "曜日"; color: root.c.fg; font { family: "Noto Sans CJK JP"; weight: Font.Black; pixelSize: 40 } }
+    Mono { t: root.t; up: true; x: 150; y: 242; width: 640; elide: Text.ElideRight; font.pixelSize: 18; color: root.c.fg
+        text: Todo.next ? "next: " + Settings.date(Todo.next.when, "ddd d MMM").toLowerCase() + " " + (Todo.next.time ? Settings.time(Todo.next.when) + " " : "") + Todo.next.what : "nothing planned" }
 
     // weather
     Card {
@@ -30,12 +29,14 @@ Item {
         readonly property var now: Weather.now?.current ?? null
         t: root.t
         on: !!now
+        z: 1            // the towns lie over what is below
         x: parent.width - width; width: 470; height: 300
         text: "weather"
         Display { visible: sky.now; t: root.t; x: 28; y: 58; text: sky.now ? Math.round(sky.now.temperature_2m) + "°" : ""; color: sky.ink; font.pixelSize: 170 }
         Mono { visible: sky.now; t: root.t; up: true; x: 32; y: 244; text: sky.now ? Weather.text.replace(/^\S+ /, "") : ""; width: 420; elide: Text.ElideRight; color: sky.ink; font.bold: true }
         Display { visible: !sky.now; t: root.t; x: 28; y: 92; text: Weather.place ? "asking" : "no town"; color: root.c.fg; font.pixelSize: 92 }
-        Mono { visible: !sky.now; t: root.t; up: true; x: 32; y: 210; text: Weather.place ? "no answer from open-meteo yet" : "aryshell weather <town>\nshows it here"; color: root.c.muted; font.pixelSize: 16 }
+        Mono { visible: !sky.now; t: root.t; up: true; x: 32; y: 210; text: Weather.place ? "no answer from open-meteo yet" : ""; color: root.c.muted; font.pixelSize: 16 }
+        Slant { visible: !Weather.place; lean: -0.2126; x: 32; y: 206; width: 380; height: town.height; Town { id: town; width: parent.width; t: root.t; size: 18 } }
     }
 
     // month

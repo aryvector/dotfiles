@@ -1,12 +1,14 @@
 import QtQuick
 import qs.services
 
-// One notification. A click does what it offers, or else opens a long one; to the right is away.
+// One notification: who it is from, when it came and what it says. A click does what it offers, or else opens a long one; the x
+// and a pull to the right are away.
 Item {
     id: root
     required property var k
     required property var note
-    property bool dated: false       // in the list: with the time it came
+    property bool dated: false       // in the list, not over the windows
+    property bool chosen: false      // by the keyboard
     property bool open: false
     readonly property var c: k.c
     readonly property bool longer: open || body.truncated || title.truncated
@@ -18,9 +20,9 @@ Item {
     Rectangle {
         id: card
         width: 520
-        height: text.y + text.height + (acts.visible ? 46 : 0) + 16
-        color: root.c.bg
-        border { width: 1; color: root.note.critical ? root.c.warn : root.dated ? root.c.line : root.c.edge }
+        height: Math.max(text.y + text.height, picture.visible ? picture.y + picture.height : 0) + (acts.visible ? 46 : 0) + 16
+        color: root.chosen ? root.c.lit : root.c.bg
+        border { width: 1; color: root.note.critical ? root.c.warn : root.chosen ? root.c.acc : root.dated ? root.c.line : root.c.edge }
         Rectangle { width: 4; height: parent.height; color: root.ink }
 
         MouseArea {
@@ -35,28 +37,44 @@ Item {
             onClicked: event => {
                 if (swiped) return;
                 if (event.button === Qt.RightButton) return root.note.drop();
-                if (root.note.answers) return root.note.run("default");
-                if (root.longer) root.open = !root.open; else root.note.drop();
+                if (root.note.answers) return root.note.click();
+                if (!root.note.answers && root.longer) root.open = !root.open; else root.note.click();
             }
 
+            Row {
+                x: 20; y: 8
+                height: 28
+                spacing: 10
+                Emblem { k: root.k; app: root.note.who; width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter }
+                Jp { k: root.k; visible: root.note.critical; text: "警告"; color: root.c.warn; anchors.verticalCenter: parent.verticalCenter }
+                Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: root.note.app.toLowerCase(); color: root.c.muted; font.pixelSize: 14; width: Math.min(implicitWidth, buttons.x - x - 40) }
+            }
+            Image {
+                id: picture
+                visible: status === Image.Ready
+                anchors { right: parent.right; rightMargin: 18 }
+                y: 44
+                width: 72; height: 72
+                source: root.note.picture
+                sourceSize: Qt.size(144, 144)
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                Rectangle { anchors.fill: parent; color: "transparent"; border { width: 1; color: root.c.edge } }
+            }
             Column {
                 id: text
-                x: 22; y: 12
-                width: card.width - x - 20
-                spacing: 5
-                Row {
-                    spacing: 10
-                    Jp { k: root.k; visible: root.note.critical; text: "警告"; color: root.c.warn; anchors.verticalCenter: parent.verticalCenter }
-                    Mono {
-                        id: title
-                        k: root.k
-                        width: Math.min(implicitWidth, buttons.x - 34 - x)
-                        text: root.note.title
-                        color: root.note.critical ? root.c.warn : root.c.fg
-                        maximumLineCount: root.open ? 6 : 1
-                        wrapMode: root.open ? Text.Wrap : Text.NoWrap
-                        font.bold: true
-                    }
+                x: 22; y: 42
+                width: card.width - x - (picture.visible ? 108 : 20)
+                spacing: 3
+                Mono {
+                    id: title
+                    k: root.k
+                    width: parent.width
+                    text: root.note.title
+                    color: root.note.critical ? root.c.warn : root.c.fg
+                    maximumLineCount: root.open ? 6 : 1
+                    wrapMode: root.open ? Text.Wrap : Text.NoWrap
+                    font { bold: true; pixelSize: 16 }
                 }
                 Flickable {
                     width: parent.width
@@ -68,7 +86,7 @@ Item {
                     boundsBehavior: Flickable.StopAtBounds
                     Text {
                         id: body
-                        width: parent.width - (root.single ? one.width + 16 : 0)
+                        width: parent.width
                         text: root.note.body
                         textFormat: Text.PlainText
                         color: root.c.fg
@@ -82,19 +100,9 @@ Item {
             }
         }
 
-        Btn {
-            id: one
-            visible: root.single
-            anchors { right: parent.right; rightMargin: 18; top: parent.top; topMargin: 42 }
-            k: root.k
-            warn: root.note.critical
-            on: true
-            text: root.note.actions[0]?.text.toLowerCase() ?? ""
-            onClicked: root.note.run(root.note.actions[0].id)
-        }
         Row {
             id: acts
-            visible: root.note.actions.length > 1
+            visible: root.note.actions.length > 0
             anchors { left: parent.left; leftMargin: 22; bottom: parent.bottom; bottomMargin: 16 }
             spacing: 10
             Repeater {
@@ -113,30 +121,28 @@ Item {
 
         Row {
             id: buttons
-            anchors { right: parent.right; rightMargin: 22 }
-            y: 12
+            anchors { right: parent.right; rightMargin: 8 }
+            y: 8
+            height: 28
             spacing: 14
-            Mono { k: root.k; text: root.note.app.toLowerCase() + (root.dated ? " · " + Qt.formatTime(root.note.at, "hh:mm") : ""); color: root.c.muted; font.pixelSize: 14; width: Math.min(implicitWidth, 220) }
-            Repeater {
-                model: [root.longer ? root.open ? "less" : "more" : "", "×"]
-                Mono {
-                    id: button
-                    required property string modelData
-                    k: root.k
-                    visible: modelData
-                    text: modelData
-                    color: over.containsMouse ? root.c.accText : root.c.fg
-                    font.pixelSize: 14
-                    MouseArea {
-                        id: over
-                        anchors { fill: parent; margins: -7 }
-                        hoverEnabled: true
-                        onClicked: if (button.modelData === "×") root.note.drop(); else root.open = !root.open
-                    }
-                }
+            Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: root.note.when; color: root.c.muted; font.pixelSize: 14 }
+            Mono {
+                k: root.k
+                visible: root.longer
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.open ? "less" : "more"
+                color: more.containsMouse ? root.c.accText : root.c.fg
+                font.pixelSize: 14
+                MouseArea { id: more; anchors { fill: parent; margins: -7 } hoverEnabled: true; onClicked: root.open = !root.open }
+            }
+            Rectangle {
+                width: 32; height: 28
+                color: away.containsMouse ? root.ink : "transparent"
+                border { width: 1; color: away.containsMouse ? root.ink : root.c.line }
+                Mono { k: root.k; anchors.centerIn: parent; text: "×"; font { pixelSize: 20; bold: true } color: !away.containsMouse ? root.c.fg : root.note.critical ? root.c.onWarn : root.c.onAcc }
+                MouseArea { id: away; anchors { fill: parent; margins: -4 } hoverEnabled: true; onClicked: root.note.drop() }
             }
         }
         NumberAnimation { id: back; target: card; property: "x"; to: 0; duration: 120; easing.type: Easing.OutQuad }
     }
-    readonly property bool single: note.actions.length === 1
 }

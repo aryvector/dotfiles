@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
-// A month, from Monday to Sunday: what is over is dim, today is a plate of light. The wheel turns the pages. Days with
+// A month, a week in a row: what is over is dim, today is a plate of light. The wheel turns the pages. Days with
 // something in the to-do file have a line under them.
 Column {
     id: root
@@ -13,20 +13,20 @@ Column {
     property int hovered: -1
     readonly property var c: t.dark
     readonly property var first: new Date(clock.date.getFullYear(), clock.date.getMonth() + turn, 1)
-    readonly property string name: Qt.locale("en").toString(first, "MMMM yyyy").toLowerCase()
+    readonly property string name: Settings.date(first, "MMMM yyyy").toLowerCase()
     readonly property string plan: {     // of the day under the mouse
         if (hovered < 0) return "";
         const day = date(hovered), due = tasks(day);
-        return Qt.locale("en").toString(day, "ddd d").toLowerCase() + ": " + (due.length ? due.map(task => (task.time ? task.time + " " : "") + task.what).join(", ") : "nothing planned");
+        return Settings.date(day, "ddd d").toLowerCase() + ": " + (due.length ? due.map(task => (task.time ? Settings.time(task.when) + " " : "") + task.what).join(", ") : "nothing planned");
     }
-    function date(i) { return new Date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() + 6) % 7 + i) }
+    function date(i) { return new Date(first.getFullYear(), first.getMonth(), 1 - Settings.column(first) + i) }
     function tasks(day) { return Todo.tasks.filter(task => task.when && task.when.toDateString() === day.toDateString()) }
 
     SystemClock { id: clock; precision: SystemClock.Hours }
 
     Row {
         Repeater {
-            model: ["mo", "tu", "we", "th", "fr", "sa", "su"]
+            model: Settings.weekdays
             Dot { required property string modelData; t: root.t; width: root.width / 7; height: root.row; horizontalAlignment: Text.AlignHCenter; text: modelData; color: root.c.muted; cast: root.c.cast; font.pixelSize: root.size }
         }
     }
@@ -46,11 +46,11 @@ Column {
                 Rectangle { visible: cell.today; x: 5; y: 4; width: parent.width - 4; height: parent.height - 2; color: root.c.hot }
                 Rectangle { visible: cell.today; width: parent.width - 4; height: parent.height - 2; color: root.c.plate }
                 Rectangle { visible: root.hovered === cell.index && !cell.today; width: parent.width - 4; height: parent.height - 2; color: "transparent"; border { width: 2; color: root.c.fg } }
-                Dot { t: root.t; width: parent.width - 4; height: parent.height - 2; horizontalAlignment: Text.AlignHCenter; text: cell.day.getDate() + (cell.inside ? "" : "·"); color: cell.ink; cast: cell.today ? 0 : root.c.cast; font.pixelSize: root.size }
+                Dot { t: root.t; width: parent.width - 4; height: parent.height - 2; horizontalAlignment: Text.AlignHCenter; text: cell.day.getDate(); opacity: cell.inside || cell.today ? 1 : 0.65; color: cell.ink; cast: cell.today ? 0 : root.c.cast; font.pixelSize: root.size }
                 Rectangle { visible: root.tasks(cell.day).length > 0; x: 0.25 * parent.width - 2; y: parent.height - 6; width: 0.5 * parent.width; height: 3; color: cell.ink }
                 HoverHandler { onHoveredChanged: if (hovered) root.hovered = cell.index; else if (root.hovered === cell.index) root.hovered = -1 }
             }
         }
-        WheelHandler { onWheel: event => root.turn += event.angleDelta.y > 0 ? -1 : 1 }
+        WheelHandler { acceptedDevices: PointerDevice.AllDevices; onWheel: event => root.turn += event.angleDelta.y > 0 ? -1 : 1 }
     }
 }

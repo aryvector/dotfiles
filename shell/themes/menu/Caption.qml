@@ -10,7 +10,7 @@ Column {
     property real room              // the height it may take
     property real entry: 1          // 0 to 1 while the screen comes in: the name slides up along its slant
 
-    readonly property var c: t.dark
+    readonly property var c: t.now
     readonly property string app: Apps.of(w).name
     readonly property var size: w?.lastIpcObject.size
 
@@ -28,7 +28,7 @@ Column {
             Slant {
                 lean: -parent.lean
                 anchors.fill: parent
-                Display { id: key; t: root.t; anchors.centerIn: parent; text: "JKLMUIOP"[root.index]; color: root.c.bg; font.pixelSize: 60 }
+                Display { id: key; t: root.t; anchors.centerIn: parent; text: "JKLMUIOP"[root.index]; color: root.c.black; font.pixelSize: 60 }
             }
         }
     }
@@ -49,7 +49,7 @@ Column {
                 font.pixelSize: height
                 renderType: Text.CurveRendering   // the usual way rounds the corners of letters this large
                 text: root.app
-                color: root.c.acc
+                color: root.c.accText
             }
         }
     }

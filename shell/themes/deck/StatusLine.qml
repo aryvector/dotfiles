@@ -14,10 +14,10 @@ PanelWindow {
     required property var team
     property bool shown: true
     readonly property var c: k.c
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
 
     property bool targeting: false
-    readonly property var alarm: Busy.on ? null : Notifs.all.find(note => note.critical && !note.read) ?? null
+    readonly property var alarm: Busy.on || Notifs.seen ? null : Notifs.all.find(note => note.critical && !note.read) ?? null
     readonly property string where: {
         const o = front?.lastIpcObject;
         return o?.size ? ` · ${o.fullscreen ? "fullscreen" : o.floating ? "floating" : "tiled"} ${o.size[0]} × ${o.size[1]}` : "";
@@ -25,7 +25,7 @@ PanelWindow {
     readonly property var state: targeting ? ["照準", "targeting", "super held · release to go to the lock"]
         : alarm ? ["警告", "attention", `${alarm.app.toLowerCase()} · ${alarm.title}`]
         : Command.open ? ["待機", "standby", Busy.beside ? "launcher and control panel open · esc closes both" : "launcher open · esc closes it"]
-        : front ? ["稼働", "working", Apps.of(front).name.toLowerCase() + where + (team ? ` · ${team.windows.length} on ${team.name}` : "")]
+        : front ? ["稼働", "working", Apps.of(front).name.toLowerCase() + where + (team ? ` · ${team.windows.length} on ${Windows.called(team)}` : "")]
         : ["待機", "standby", Media.playing ? "playing " + Media.title.toLowerCase() : Todo.next ? "next: " + Todo.next.what : "nothing needs you"]
 
     visible: shown
@@ -57,7 +57,7 @@ PanelWindow {
         property bool strong: true
         property bool hot: false
         signal clicked(var event)
-        signal wheel(int by)
+        signal wheel(var event)
         width: words.width
         height: 43
         Row {
@@ -74,7 +74,7 @@ PanelWindow {
             anchors { fill: parent; leftMargin: -9; rightMargin: -9 }
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: event => meter.clicked(event)
-            onWheel: event => meter.wheel(event.angleDelta.y > 0 ? 1 : -1)
+            onWheel: event => { event.accepted = false; meter.wheel(event) }
         }
     }
 
@@ -128,10 +128,12 @@ PanelWindow {
                 number: (Audio.muted ? "off" : String(Audio.volume)).padStart(3)
                 strong: !Audio.muted
                 onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Audio.mute()
-                onWheel: by => Audio.step(2 * by)
+                onWheel: event => Audio.wheel(event)
             }
             Meter { visible: Updates.list.length > 0; label: "updates"; number: Updates.list.length; onClicked: Busy.toggle("config") }
-            Meter { visible: Pomodoro.running; label: Pomodoro.resting ? "break" : "focus"; number: Pomodoro.time; onClicked: Busy.toggle("config") }
+            // A click pauses it, a right click opens the rest.
+            Meter { visible: Pomodoro.begun; label: Pomodoro.running ? Pomodoro.name : "paused"; number: Pomodoro.time; strong: Pomodoro.running; onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Pomodoro.toggle() }
+            Meter { visible: Battery.here; label: Battery.charging ? "bat +" : "bat"; value: Battery.level / 100; number: Battery.level + "%"; hot: Battery.low; onClicked: Busy.toggle("config") }
         }
     }
 }

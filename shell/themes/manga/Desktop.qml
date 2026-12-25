@@ -106,7 +106,7 @@ PanelWindow {
             s: root.s
             color: root.s.muted
             font { pixelSize: 16; letterSpacing: 0.96 }
-            text: `${Quickshell.env("USER")}/index_ · issue ${Qt.formatDate(clock.date, "MM/dd")} · ${system.name} · ` + (Windows.teams.length === 1 ? "1 page" : `${Windows.teams.length} pages`)
+            text: `${Quickshell.env("USER")}/index_ · issue ${Settings.date(clock.date, "d MMM").toLowerCase()} · ${system.name} · ` + (Windows.teams.length === 1 ? "1 page" : `${Windows.teams.length} pages`)
                 + (Updates.list.length ? ` · ${Updates.list.length} ${Updates.list.length === 1 ? "update" : "updates"} waiting` : "")
                 + (root.panels ? ` · ${root.panels} ${root.panels === 1 ? "panel" : "panels"} on this one` : "")
         }
@@ -139,7 +139,7 @@ PanelWindow {
             }
             Poly { fill: root.s.bg; points: [[1700, 84], [1778, 84], [1778, 88], [1724, 400], [1700, 404]] }
             Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 1800; y: 146; width: 664; height: 210 }
-            Tag { x: 1784; y: 88; s: root.s; text: clock.date.toLocaleDateString(root.english, "ddd d MMM").toLowerCase() + " · week " + root.week }
+            Tag { x: 1784; y: 88; s: root.s; text: Settings.date(clock.date, "ddd d MMM").toLowerCase() + " · week " + root.week }
 
             // ---- the picture
             Poly { fill: root.s.print; points: [[40, 88], [1760, 88], [1600, 1010], [40, 1010]] }
@@ -201,7 +201,7 @@ PanelWindow {
                 width: outside.implicitWidth + 54; height: 102
                 color: root.s.black
                 border { width: 3; color: root.s.white }
-                Mono { x: 27; y: 17; s: root.s; color: "#a9a79f"; font { pixelSize: 16; letterSpacing: 0.96 } text: !Weather.now ? "// today" : "// outside" + (Weather.now.current.time ? ", " + Weather.now.current.time.slice(11) : "") }
+                Mono { x: 27; y: 17; s: root.s; color: "#a9a79f"; font { pixelSize: 16; letterSpacing: 0.96 } text: !Weather.now ? "// today" : "// outside" + (Weather.now.current.time ? ", " + Settings.time(new Date(Weather.now.current.time)) : "") }
                 Serif {
                     id: outside
                     x: 27; y: 44
@@ -213,8 +213,8 @@ PanelWindow {
                         const spot = text => `<font color="${root.s.acc}">${text}</font>`;
                         if (!now) return `${clock.date.toLocaleDateString(root.english, "dddd")}. ` + spot(left === 1 ? "The last day" : left + " days") + (left === 1 ? " of the year." : " left in the year.");
                         const said = `${Math.round(now.temperature_2m)}° and ${Weather.name(now.weather_code)}.`, wet = Weather.hours.find(hour => hour.code > 50);
-                        if (wet && now.weather_code < 51) return `${said} ${spot(wet.name[0].toUpperCase() + wet.name.slice(1))} by ${wet.at}:00.`;
-                        const sun = Weather.text.match(/(sunrise|sunset) (\S+)$/);
+                        if (wet && now.weather_code < 51) return `${said} ${spot(wet.name[0].toUpperCase() + wet.name.slice(1))} by ${wet.at}${/m$/.test(wet.at) ? "" : ":00"}.`;
+                        const sun = Weather.text.match(/(sunrise|sunset) (.+)$/);
                         return `${said} Wind ${Math.round(now.wind_speed_10m)} km/h` + (sun ? `, ${sun[1]} at ${spot(sun[2])}.` : ".");
                     }
                 }
@@ -271,7 +271,7 @@ PanelWindow {
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 8
-                        readonly property var due: Todo.next ? Pages.due(Todo.next, root.daysTo(Todo.next.when)) : ["", "The page is yours."]
+                        readonly property var due: Todo.next ? Pages.due(Todo.next, root.daysTo(Todo.next.when), Todo.next.time ? Settings.time(Todo.next.when) : "") : ["", "The page is yours."]
                         Rectangle {
                             visible: !!Todo.next
                             width: date.implicitWidth + 12; height: 37
@@ -398,7 +398,7 @@ PanelWindow {
                     Rectangle {
                         id: box
                         required property int index
-                        readonly property date when: { const d = new Date(root.today); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + index); return d }
+                        readonly property date when: { const d = new Date(root.today); d.setDate(d.getDate() - Settings.column(d) + index); return d }
                         readonly property int off: root.daysTo(when)
                         readonly property color ink: off === 0 ? root.s.black : off < 0 ? root.s.muted : root.s.fg
                         readonly property var jobs: Todo.tasks.filter(task => task.when && root.day(task.when).getTime() === when.getTime())
@@ -415,12 +415,13 @@ PanelWindow {
                             font.pixelSize: 16
                             wrapMode: Text.Wrap
                             maximumLineCount: 6
-                            text: box.jobs.map(task => (task.time ? task.time + " " : "") + task.what).join("\n")
+                            text: box.jobs.map(task => (task.time ? Settings.time(task.when) + " " : "") + task.what).join("\n")
                         }
                     }
                 }
             }
             Tag { visible: Look.shows("week"); x: 40; y: 1026; s: root.s; text: "this week" }
+            MouseArea { visible: Look.shows("todo"); x: 960; y: 1056; width: 570; height: 330; onClicked: Busy.toggle("dashboard") }
             Column {
                 id: jobs
                 readonly property var done: Todo.done.slice(0, Math.max(0, Math.min(2, 4 - Todo.rest.length)))
@@ -445,7 +446,7 @@ PanelWindow {
                     s: root.s
                     color: root.s.muted
                     font.pixelSize: 17
-                    text: Todo.rest.length > 4 ? `and ${Todo.rest.length - 4} more in todo.txt` : "one line in todo.txt is one task"
+                    text: Todo.rest.length > 4 ? `and ${Todo.rest.length - 4} more, click for all of them` : "click to add, tick or change"
                 }
             }
             Tag { visible: Look.shows("todo"); x: 970; y: 1026; s: root.s; text: "to do" + (Todo.done.length ? ` · ${Todo.done.length} of ${Todo.done.length + Todo.tasks.length}` : Todo.rest.length ? " · " + Todo.rest.length : "") }

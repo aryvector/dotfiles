@@ -11,7 +11,7 @@ Slant {
     property Item member: null
     property real entry: 1          // 0 to 1 while the screen comes in: it opens from left to right
 
-    readonly property var c: t.dark
+    readonly property var c: t.now
     readonly property bool pictured: member?.view.hasContent ?? false
     readonly property real wide: box.w - lean * box.h
     readonly property real shape: member?.cell.pw ? member.cell.pw / member.cell.ph : 1

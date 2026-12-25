@@ -47,7 +47,7 @@ Item {
         anchors { fill: parent; leftMargin: -11; rightMargin: -11; topMargin: -9; bottomMargin: -25 }
         color: Qt.alpha(root.s.acc, 0.12)
         border { width: 2; color: root.s.acc }
-        Mono { x: 11; anchors { bottom: parent.bottom; bottomMargin: 3 } s: root.s; color: root.s.accText; font { pixelSize: 15; bold: true } text: "let go: move here" }
+        Mono { x: 11; anchors { bottom: parent.bottom; bottomMargin: 3 } s: root.s; color: root.s.accText; font { pixelSize: 16; bold: true } text: "let go: move here" }
     }
     component Edges: Item {
         Dash { width: parent.width; ink: root.s.muted }
@@ -73,8 +73,8 @@ Item {
                 height: 33 + root.tall
                 z: list.includes(root.dragged) ? 1 : 0
                 Lit { visible: root.aim === group.index }
-                Mono { id: name; width: parent.width - 60; s: root.s; color: group.here || over.containsMouse ? root.s.accText : group.list.length ? root.s.fg : root.s.muted; text: Words.space(group.modelData) }
-                Mono { anchors.right: parent.right; s: root.s; color: root.s.muted; font.pixelSize: 15; text: group.index === Windows.current ? "here" : group.list.length ? String(group.list.length) : "empty" }
+                Mono { id: name; width: parent.width - 60; s: root.s; color: group.here || over.containsMouse ? root.s.accText : group.list.length ? root.s.fg : root.s.muted; text: Windows.called(group.modelData) }
+                Mono { anchors.right: parent.right; s: root.s; color: root.s.muted; font.pixelSize: 16; text: group.index === Windows.current ? "here" : group.list.length ? String(group.list.length) : "empty" }
                 MouseArea { id: over; width: parent.width; height: 30; hoverEnabled: true; onClicked: root.entered(group.index) }
                 Edges {
                     visible: group.here || !group.list.length

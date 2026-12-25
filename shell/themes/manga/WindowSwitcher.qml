@@ -13,8 +13,9 @@ PanelWindow {
     id: root
     required property var t
     readonly property var s: Skin.of(t, Look.light)
-    readonly property real unit: (screen?.height ?? 1440) / 1440   // the window has no size until it is shown
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2200)   // the window has no size until it is shown
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real rise: ((screen?.height ?? 1440) / unit - 1440) / 2      // the room above and below on a screen that stands upright
 
     property int page: 0            // index in Windows.teams of the chosen page
     property int space: 0           // its workspace: the index moves when another workspace comes or goes
@@ -84,7 +85,7 @@ PanelWindow {
     }
     function go() {
         const w = slots[sel], space = Windows.teams[page];
-        if (w) Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+        if (w) Windows.go(w);
         else if (space && page !== Windows.current) Windows.enter(space);
         leave();
     }
@@ -155,18 +156,19 @@ PanelWindow {
             // The panels on the chosen page: address, place and size, and the size of the picture in them.
             state: JSON.stringify(root.slots.map(w => root.cells.find(c => c.w === w)).filter(c => c?.page === root.page).map(c => {
                 const wide = Math.min(c.wide - 6, (c.tall - 46) * c.shape);
-                return [c.w.address, ...[c.x, c.y, c.wide, c.tall, wide, wide / c.shape].map(v => Math.round(v * root.unit))];
+                return [c.w.address, ...[c.x, root.rise + c.y, c.wide, c.tall, wide, wide / c.shape].map(v => Math.round(v * root.unit))];
             }))
         }
     }
 
     Item {
+        y: root.rise * root.unit
         width: root.wide
         height: 1440
         scale: root.unit
         transformOrigin: Item.TopLeft
 
-        Rectangle { anchors.fill: parent; color: root.s.bg }
+        Rectangle { y: -root.rise; width: parent.width; height: 1440 + 2 * root.rise; color: root.s.bg }
 
         Row {
             x: 80; y: 96
@@ -336,6 +338,7 @@ PanelWindow {
 
         Bar {
             t: root.t
+            y: -root.rise
             width: root.wide
             height: 72
             shown: root.page

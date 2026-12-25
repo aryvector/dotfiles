@@ -1,0 +1,25 @@
+#!/bin/sh
+# Takes the login screen of aryshell away and brings back the one from before. Needs nothing but this file, also from a text
+# console:  sudo /usr/share/aryshell-login/off
+set -eu
+[ "$(id -u)" = 0 ] || { echo "This needs root:  sudo $0" >&2; exit 1; }
+main() {
+  data=/var/lib/aryshell-login config=/etc/greetd/config.toml
+  if grep -qs /usr/share/aryshell-login/start "$config"; then
+    [ -d "$data/before" ] || { echo "$data/before is not there, so nothing was changed. Write $config by hand." >&2; exit 1; }
+    rm "$config"
+    cp -a "$data/before/." /etc/greetd/
+  fi
+  rm -f /etc/systemd/system/greetd.service.d/aryshell.conf
+  rmdir /etc/systemd/system/greetd.service.d 2>/dev/null || true
+  systemctl daemon-reload
+  now=$(sed -n '/^\[default_session\]/,/^\[/s/^command *= *//p' "$config" 2>/dev/null | head -1)
+  if [ -e "$data/enabled" ]; then
+    systemctl disable greetd
+    now="the login of the text console, as before"
+  fi
+  rm -rf "$data" /usr/share/aryshell-login
+  echo "The login screen of aryshell is gone. From the next restart on it is:  ${now:-nothing, look at $config}"
+  exit
+}
+main

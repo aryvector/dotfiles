@@ -28,13 +28,13 @@ Row {
                     id: number
                     t: root.t
                     text: block.modelData.text
-                    color: block.modelData.now ? root.filled > 0.62 ? "#111111" : root.c.onHour : block.modelData.mark ? root.c.fg : block.modelData.past ? root.c.onPast : root.c.muted
+                    color: block.modelData.now ? root.filled > 0.62 ? "#111111" : root.c.onHour : block.modelData.past ? root.c.onPast : block.modelData.mark ? root.c.fg : root.c.muted
                     // Half on the light, half off it: the digits keep a dark edge.
                     style: block.modelData.now && root.filled < 1 && root.filled <= 0.62 ? Text.Outline : Text.Normal
                     styleColor: "#000000"
                     font { pixelSize: 20; bold: true }
                 }
-                Mono { t: root.t; visible: text; anchors.baseline: number.baseline; text: block.modelData.mark ?? ""; color: root.c.fg; font { pixelSize: 16; letterSpacing: -0.4 } }
+                Mono { t: root.t; visible: text && block.width > 90; anchors.baseline: number.baseline; text: block.modelData.mark ?? ""; color: block.modelData.past ? root.c.onPast : root.c.fg; font { pixelSize: 16; letterSpacing: -0.4 } }
             }
         }
     }

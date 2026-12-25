@@ -9,6 +9,7 @@ import qs.services
 // The tape. On an empty screen the bands of the picture lie apart, and where one was the desktop says what it knows. With
 // windows there is only the flat wound behind them, and this window lays a plate above every tiled one: it is under every
 // window, so a plate only shows in the gap that Hyprland leaves for it, and takes no click. hypr.lua says where they are.
+// An upright screen has the same bands one under the other, and one of her eyes.
 PanelWindow {
     id: root
     required property var t
@@ -17,13 +18,17 @@ PanelWindow {
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property bool shown: Windows.bare.includes(modelData?.name)
     readonly property bool ready: wall.there
-    readonly property real unit: height > 0 ? Math.min(width / 2560, height / 1440) : 1
+    readonly property bool upright: width < 1.2 * height
+    readonly property real unit: height <= 0 ? 1 : upright ? width / 1080 : Math.min(width / 2560, height / 1440)
+    readonly property real high: upright ? height / unit : 1440
+    readonly property bool awake: Switches.here.some(s => s.name === "awake" && s.on)
 
     property var frames: ({})               // address: { x, y, w, h }
     readonly property bool tiled: Object.keys(frames).length > 0
 
     readonly property var spaces: Array.from({ length: 9 }, (_, i) => Windows.teams.find(s => s.id === i + 1) ?? { id: i + 1, windows: [] })
     readonly property int here: Windows.idOf(Hyprland.monitors.values.find(m => m.name === modelData?.name)?.activeWorkspace)
+    readonly property int lying: Windows.teams.find(s => s.id === here)?.windows.length ?? 0      // floating windows leave the desktop as it is
     readonly property int opened: Windows.teams.reduce((n, s) => n + s.windows.length, 0)
 
     screen: modelData
@@ -76,12 +81,13 @@ PanelWindow {
         id: page
         visible: root.shown || !root.tiled
         x: Math.round((root.width - width * root.unit) / 2); y: Math.round((root.height - height * root.unit) / 2)
-        width: 2560; height: 1440
+        width: root.upright ? 1080 : 2560; height: root.high
         scale: root.unit
         transformOrigin: Item.TopLeft
 
         Picture {
             id: wall
+            visible: !root.upright
             anchors.fill: parent
             sourceSize: Qt.size(2560, 1440)
             retainWhileLoading: true
@@ -95,17 +101,46 @@ PanelWindow {
             }
         }
 
+        // One of her eyes, where the upright bands leave room.
+        Item {
+            visible: root.upright
+            y: 544
+            width: 1080; height: root.high - 1000
+            clip: true
+            Picture { sourceSize: Qt.size(2560, 1440); height: Math.max(parent.height * 1440 / 514, 1440); width: height * 2560 / 1440; x: 540 - 0.262 * width; y: parent.height / 2 - 0.5 * height; from: root.upright ? wall.from : [] }
+            Rectangle { width: parent.width; height: 12; color: root.light ? root.c.rim : "#010101" }
+            Rip { t: root.t; dark: root.light; y: 2; width: parent.width; height: 12; row: 2 }
+            Rectangle { y: parent.height - 12; width: parent.width; height: 12; color: root.light ? root.c.rim : "#010101" }
+            Rip { t: root.t; dark: root.light; y: parent.height - 12; width: parent.width; height: 12; row: 5; from: 900 }
+        }
+        // The wound under the words. The pictures of the theme have it there already, any other one has not.
+        component Wound: Rectangle { color: root.c.void }
+        Wound { visible: Look.shows("clock") || Look.shows("weather"); y: root.upright ? 144 : 130; width: 1012; height: root.upright ? 388 : 360 }
+        Wound { visible: root.shown; x: root.upright ? 0 : 1468; width: page.width - x; height: 130 }
+        Wound { visible: root.shown && (Look.shows("music") || Look.shows("system")); x: root.upright ? 308 : 1788; y: root.upright ? root.high - 446 : 1004; width: page.width - x; height: 306 }
+        Wound { visible: root.shown && Look.shows("todo"); y: root.high - 130; width: 972; height: 130 }
+
         // ---- the counter, and the day under it
-        Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 72; y: 131; width: 868; height: 284 }
+        Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 72; id: time; y: root.upright ? 150 : 131; width: 868; height: 284; MouseArea { anchors.fill: parent; z: 9; onClicked: Busy.toggle("dashboard") } }
+        // The way to config, before the time as in the bar, which is not there on an empty screen.
+        Emblem {
+            visible: root.shown
+            x: Math.max(12, time.x + (time.object?.start ?? 0) * (time.object?.scale ?? 1) - 72); y: time.y + time.height / 2 - 24
+            width: 48; height: 48
+            t: root.t; on: root.light
+            app: ({ emblem: "settings", name: "config" })
+            Rectangle { visible: over.containsMouse; y: 54; width: 48; height: 4; color: root.c.ink }
+            MouseArea { id: over; anchors { fill: parent; margins: -10 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Busy.toggle("config") }
+        }
         Row {
             readonly property var now: Weather.now
             readonly property var sun: now ? [["sun", now.daily.sunrise[0]], ["dusk", now.daily.sunset[0]], ["sun", now.daily.sunrise[1]]].find(s => new Date(s[1]) > clock.date) : null
-            x: (1012 - width) / 2; y: Look.shows("clock") ? 432 : 290
-            Burnt { text: clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM") + " " + "日月火水木金土"[clock.date.getDay()] + "曜日" }
+            x: (1012 - width) / 2; y: (root.upright ? 20 : 0) + (Look.shows("clock") ? 432 : 290)
+            Burnt { text: Settings.date(clock.date, "ddd d MMM").toLowerCase() + " " + "日月火水木金土"[clock.date.getDay()] + "曜日" }
             Dim { visible: outside.visible; text: " · " }
-            Burnt { id: outside; visible: Look.shows("weather"); text: parent.now ? Weather.name(parent.now.current.weather_code) + " " + Math.round(parent.now.current.temperature_2m) + "°" : Weather.place ? "no weather yet" : "no town set" }
+            Burnt { id: outside; visible: Look.shows("weather"); text: parent.now ? Weather.name(parent.now.current.weather_code) + " " + Math.round(parent.now.current.temperature_2m) + "°" : Weather.place ? "no weather yet" : "set a town"; TapHandler { onTapped: if (Weather.place) Busy.toggle("dashboard"); else Settings.show("weather") } }
             Dim { visible: outside.visible && !!parent.sun; text: parent.sun ? " · " + parent.sun[0] + " " : "" }
-            Burnt { visible: outside.visible && !!parent.sun; text: parent.sun?.[1].slice(11) ?? "" }
+            Burnt { visible: outside.visible && !!parent.sun; text: parent.sun ? Settings.time(new Date(parent.sun[1])) : "" }
         }
 
         Item {
@@ -114,7 +149,7 @@ PanelWindow {
 
             // ---- the workspaces: a tick for every window, and yours turned over
             Row {
-                x: 1516; y: 4
+                x: root.upright ? 49 : 1516; y: 4
                 Row {
                     Burnt { height: 64; font.pixelSize: 48; text: Quickshell.env("USER") + "/index"; width: Math.min(implicitWidth, 380) }
                     Burnt { height: 64; font.pixelSize: 48; text: "_"; color: root.c.acid }
@@ -142,27 +177,33 @@ PanelWindow {
                 }
             }
             Row {
-                x: 1516; y: 80
-                Dim { text: `${Windows.label(root.here)} is empty · ` }
+                x: root.upright ? 49 : 1516; y: 80
+                Dim { text: `${Windows.called(root.here)} ${root.lying ? "· " + root.lying + (root.lying === 1 ? " window" : " windows") : "is empty"} · ` }
                 Burnt {
                     text: Notifs.quiet ? "quiet" : Notifs.unread ? Notifs.unread + " waiting" : "nothing new"
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Hyprland.dispatch('hl.dsp.event("aryshell notices")') }
                 }
                 Dim { visible: Updates.list.length > 0; text: " · " }
                 Burnt { visible: Updates.list.length > 0; text: `${Updates.list.length} update${Updates.list.length > 1 ? "s" : ""}` }
+                // What the bar would say: there is none on an empty screen.
+                Dim { visible: Pomodoro.begun; text: " · " + Pomodoro.name + " " }
+                Burnt { visible: Pomodoro.begun; text: Pomodoro.time; TapHandler { onTapped: Pomodoro.toggle() } }
+                Dim { visible: root.awake; text: " · stays awake" }
+                Dim { visible: Battery.here; text: " · bat " }
+                Burnt { visible: Battery.here; text: Battery.level + "%" + (Battery.charging ? " +" : "") }
             }
 
             // ---- what plays
             Item {
                 visible: Look.shows("music")
-                x: 1836; y: 1020
+                x: root.upright ? 356 : 1836; y: root.upright ? root.high - 430 : 1020
                 width: 680; height: 138
                 Burnt { visible: !!Media.player; height: 56; x: Media.playing ? 4 : 0; font.pixelSize: Media.playing ? 28 : 48; text: Media.playing ? "▸" : "▯" }
                 Burnt { id: song; x: Media.player ? 48 : 0; height: 56; width: 680 - x; font.pixelSize: 48; text: Media.player ? Media.title : "silence" }
                 Row {
                     y: 56
                     readonly property var time: Media.time.replace(/\b0(\d:)/g, "$1").split(" / ")
-                    Burnt { width: Math.min(implicitWidth, Media.player ? 260 : 600); text: Media.player ? Media.player.trackArtist || "unknown artist" : "nothing is playing" }
+                    Burnt { width: Math.min(implicitWidth, Media.player ? 260 : 600); text: Media.player ? Media.artist || "unknown artist" : "nothing is playing" }
                     Dim { visible: !!Media.time; text: " · " }
                     Burnt { text: parent.time[0] }
                     Dim { visible: parent.time.length > 1; text: " / " + (parent.time[1] ?? "") }
@@ -170,13 +211,13 @@ PanelWindow {
                 // Beside the title, or one row lower beside a long one.
                 Vu { readonly property bool long: song.x + song.implicitWidth > 456; x: long ? 520 : 470; y: long ? 58 : 8; height: 40; visible: Media.playing; c: root.c; count: long ? 13 : 16; ink: root.c.ink; cast: true; shade: root.c.cast; wide: 8; spacing: 4 }
                 Cells { y: 110; c: root.c; shade: root.c.cast; count: 28; wide: 20; tall: 16; spacing: 4; value: Media.player?.lengthSupported && Media.player.length > 0 ? Math.min(1, Media.player.position / Media.player.length) : 0 }
-                MouseArea { anchors.fill: parent; enabled: !!Media.player; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: Media.player.togglePlaying() }
+                MouseArea { anchors.fill: parent; enabled: !!Media.player; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: Media.toggle() }
             }
 
             // ---- the machine
             Grid {
                 visible: Look.shows("system")
-                x: 1836; y: 1162
+                x: root.upright ? 356 : 1836; y: root.upright ? root.high - 288 : 1162
                 columns: 2
                 Repeater {
                     id: machine
@@ -201,7 +242,7 @@ PanelWindow {
 
             // ---- the words of the song, on a strip of tape torn off below her
             Loader {
-                active: root.shown && Look.shows("music") && Lyrics.here
+                active: root.shown && Look.shows("music") && Lyrics.here && !root.upright
                 x: 1050; y: 1316
                 sourceComponent: Item {
                     id: strip
@@ -233,24 +274,24 @@ PanelWindow {
             // ---- to do, and what comes next
             Item {
                 visible: Look.shows("todo")
-                x: 56; y: 1328
+                x: 56; y: root.high - 112
                 Column {
                     Burnt { visible: !Todo.rest.length; text: Todo.next ? "nothing else to do" : "nothing to do" }
                     // The one done last, where there is room under the open ones.
                     Repeater {
                         model: Todo.rest.length < 2 ? Todo.done.slice(0, 1) : []
-                        Dim { required property var modelData; width: 480; text: "■ " + modelData.what; font.strikeout: true }
+                        Dim { required property string modelData; width: 430; text: "■ " + modelData; font.strikeout: true }
                     }
                     Repeater {
                         model: Todo.rest.slice(0, 2)
-                        Burnt { required property var modelData; width: 480; text: "□ " + modelData.what }
+                        Burnt { id: open; required property var modelData; width: 430; text: "□ " + modelData.what; MouseArea { width: 40; height: parent.height; cursorShape: Qt.PointingHandCursor; onClicked: Todo.tick(open.modelData) } }
                     }
                 }
                 Column {
                     x: 500
                     visible: !!Todo.next
-                    Row { Dim { text: "next " } Burnt { width: Math.min(implicitWidth, 370); text: Todo.next ? (Todo.next.time + " " + Todo.next.what).trim() : "" } }
-                    Row { Dim { text: "in " } Burnt { text: Todo.next ? root.until(Todo.next.when) : "" } }
+                    Burnt { width: 400; text: "□ " + (Todo.next?.what ?? ""); MouseArea { width: 40; height: parent.height; cursorShape: Qt.PointingHandCursor; onClicked: if (Todo.next) Todo.tick(Todo.next) } }
+                    Row { Dim { text: "next, in " } Burnt { text: Todo.next ? root.until(Todo.next.when) : "" } Dim { visible: !!Todo.next?.time; text: Todo.next ? ", " + Settings.time(Todo.next.when) : "" } }
                 }
             }
         }

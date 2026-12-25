@@ -130,12 +130,12 @@ PanelWindow {
                         node: modelData
                         label: Notifs.clean(modelData.properties["application.name"] || Audio.name(modelData), 30).toLowerCase()
                     }
-                    Mono { visible: !parent.count; anchors.verticalCenter: parent.verticalCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: "no app is playing" }
+                    Mono { visible: !parent.count; anchors.verticalCenter: parent.verticalCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: "no app is playing" }
                 }
                 Item {
                     visible: Switches.profiles.length > 0 && !root.guest
                     width: parent.width; height: 40
-                    Mono { anchors.verticalCenter: parent.verticalCenter; s: root.s; font.pixelSize: 15; text: "power profile" }
+                    Mono { anchors.verticalCenter: parent.verticalCenter; s: root.s; font.pixelSize: 16; text: "power profile" }
                     Row {
                         x: 150
                         anchors.verticalCenter: parent.verticalCenter
@@ -144,33 +144,36 @@ PanelWindow {
                     }
                 }
 
-                Head { title: month.name; lit: month.soon > 0 || month.plan; count: month.plan || (month.turn ? "back to today" : month.soon ? month.soon + " in the next 7 days" : "nothing planned"); link: month.turn !== 0 && !month.plan; onOpened: month.turn = 0 }
+                Head { title: month.name; lit: month.soon > 0 || month.plan; count: month.plan || (month.turn ? "back to today" : month.soon ? month.soon + " in the next 7 days" : "nothing planned"); link: month.turn !== 0 && !month.plan; pages: true; onOpened: month.turn = 0; onTurned: by => month.turn += by }
                 Gap {}
                 Month { id: month; s: root.s; width: parent.width; row: root.guest ? 33 : 31 }
 
-                Head { title: "weather"; lit: false; count: Weather.now ? "asked at " + Qt.formatTime(new Date(Weather.at), "HH:mm") : "" }
+                Head { title: "weather"; lit: false; count: Weather.now ? "asked at " + Settings.time(new Date(Weather.at)) : "" }
                 Item {
                     width: parent.width; height: 56
                     readonly property var says: Weather.text.split(" · ")
-                    Serif { id: sky; anchors { bottom: parent.bottom; bottomMargin: 2 } s: root.s; font { pixelSize: Weather.now ? 40 : 32; features: { "lnum": 1 } } text: Weather.now ? parent.says[0].replace(" ", " and ") : Weather.place ? "asking…" : "no town yet" }
-                    Mono { anchors { right: parent.right; baseline: sky.baseline } width: Math.min(implicitWidth, parent.width - sky.width - 14); s: root.s; color: root.s.muted; font.pixelSize: 15; text: Weather.now ? [Weather.feels && "feels " + Weather.feels, ...parent.says.slice(1, Weather.feels ? 2 : 9)].filter(part => part).join(" · ") : Weather.place ? "" : "aryshell weather <town>" }
+                    Serif { id: sky; anchors { bottom: parent.bottom; bottomMargin: 2 } s: root.s; font { pixelSize: Weather.now ? 40 : 32; features: { "lnum": 1 } } text: Weather.now ? parent.says[0].replace(" ", " and ") : Weather.place ? "no answer yet" : "no town yet" }
+                    Mono { anchors { right: parent.right; baseline: sky.baseline } width: Math.min(implicitWidth, parent.width - sky.width - 14); s: root.s; color: root.s.muted; font.pixelSize: 16; text: Weather.now ? [Weather.feels && "feels " + Weather.feels, ...parent.says.slice(1, Weather.feels ? 2 : 9)].filter(part => part).join(" · ") : "" }
+                    Town { visible: !Weather.now; anchors { right: parent.right; bottom: parent.bottom } width: 250; z: 2; up: true; t: root.t; size: 17 }
                 }
-                Mono { visible: Weather.days.length > 0; height: 28; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: Weather.days.map(day => day.at.slice(0, 2) + " " + day.warm + (day.code > 47 ? " " + day.name : "")).join(" · ") }
+                Mono { visible: Weather.days.length > 0; height: 28; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; text: Weather.days.slice(0, 3).map(day => day.at.slice(0, 2) + " " + day.warm + (day.code > 47 ? " " + day.name : "")).join(" · ") }
 
                 Head { title: "focus"; lit: Pomodoro.today > 0; count: Pomodoro.today + " today" }
                 Item {
                     width: parent.width; height: 58
                     Serif { id: left_; anchors { bottom: parent.bottom; bottomMargin: 2 } s: root.s; color: Pomodoro.running ? root.s.accText : root.s.fg; font { pixelSize: 40; features: { "lnum": 1 } } text: Pomodoro.time }
-                    Mono { anchors { left: left_.right; leftMargin: 18; baseline: left_.baseline } s: root.s; color: root.s.muted; font.pixelSize: 15; text: Pomodoro.resting ? "a break of 5 min" : "then 5 min off" }
+                    Mono { anchors { left: left_.right; leftMargin: 18; baseline: left_.baseline } s: root.s; color: root.s.muted; font.pixelSize: 16; text: Pomodoro.about }
                     Row {
                         anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 6 }
                         spacing: 8
-                        Pill { s: root.s; visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; text: "from the start"; onClicked: Pomodoro.reset() }
+                        Pill { s: root.s; visible: Pomodoro.begun; text: "from the start"; onClicked: Pomodoro.reset() }
                         Pill { s: root.s; on: true; text: Pomodoro.running ? "pause" : "→ start"; onClicked: Pomodoro.toggle() }
                     }
                 }
 
-                Head { visible: Updates.here; title: "updates"; lit: Updates.list.length > 0; count: Updates.busy ? "looking…" : Updates.state === "failed" ? "could not look" : Updates.list.length || (Updates.state ? "none" : ""); link: Updates.list.length > 0; onOpened: root.more("Pending", this) }
+                Head { id: news; visible: Updates.here; title: "updates"; lit: Updates.list.length > 0; count: Updates.busy ? "looking…" : Updates.state === "failed" ? "could not look" : Updates.list.length || (Updates.state ? "none" : ""); link: Updates.list.length > 0; onOpened: root.more("Pending", this)
+                    // From the bar and the dashboard: open at once at what was pressed.
+                    Component.onCompleted: if (!root.guest && Busy.part === "updates" && Updates.list.length) Qt.callLater(() => root.more("Pending", news)) }
                 Item {
                     visible: Updates.here
                     width: parent.width; height: 48
@@ -179,13 +182,27 @@ PanelWindow {
                     Pill { id: install; anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 4 } visible: Updates.list.length > 0; s: root.s; text: "in a terminal"; onClicked: { Updates.install(); if (root.guest) Command.done() } }
                 }
 
-                Head { title: "session"; lit: false; count: "asks first" }
+                Head { visible: Media.here; title: Media.playing ? "now playing" : "paused"; lit: Media.playing; count: Media.time }
+                Item {
+                    visible: Media.here
+                    width: parent.width; height: 48
+                    Serif { anchors { left: parent.left; right: keys.left; rightMargin: 14; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 } s: root.s; color: Media.playing ? root.s.fg : root.s.muted; text: [Media.title, Media.artist].filter(part => part).join(", ") }
+                    Row {
+                        id: keys
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 4 }
+                        spacing: 8
+                        Pill { s: root.s; on: true; text: Media.playing ? "pause" : "play"; onClicked: Media.toggle() }
+                        Pill { s: root.s; visible: Media.canNext; text: "next"; onClicked: Media.next() }
+                    }
+                }
+
+                Head { title: "session"; lit: false; count: "all settings"; link: true; onOpened: Settings.show() }
                 Gap {}
                 Row {
                     spacing: 8
                     Pill { s: root.s; text: "lock"; onClicked: { root.leave(); if (root.guest) Command.done(); Switches.lock() } }
                     Repeater {
-                        model: [["suspend", "suspend"], ["reboot", "reboot"], ["power off", "poweroff"]]
+                        model: [["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
                         Pill { required property var modelData; s: root.s; text: modelData[0]; onClicked: Switches.question(modelData[1]) }
                     }
                 }

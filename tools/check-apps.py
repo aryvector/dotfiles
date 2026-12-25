@@ -155,6 +155,10 @@ def files():
 def dolphin():
     """How it shows folders goes back too, whoever has touched it in between: its owner, or Dolphin when it closes."""
     rc = config / 'dolphinrc'
+    schemes = []      # an open Dolphin reads the file it began with again: one for both looks would mix them
+    for l in 'dark', 'light':
+        ary(l); name = re.search('^ColorScheme=(.*)', rc.read_text(), re.M)[1]; schemes.append((share / f'color-schemes/{name}.colors').read_text() if name.endswith('-' + l) else '')
+    check('Dolphin: each look has colours of its own', all(schemes) and schemes[0] != schemes[1], True)
     ary('apps', 'off'); before = everything()
     ary('theme', 'obi'); ary('apps', 'on')
     check('Dolphin shows a list where the design has one', ('ViewMode=1\n' in view(), 'SortRole=size\n' in view(), 'ViewFont=Gelasio' in rc.read_text(), 'MenuBar=Disabled' in rc.read_text()), (True,) * 4)

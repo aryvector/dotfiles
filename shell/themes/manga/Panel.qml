@@ -121,6 +121,18 @@ PanelWindow {
                 note: Audio.name(Audio.speaker) || "no output"
                 link: Audio.speakers.length + Audio.microphones.length > 0
                 onOpened: root.more("Outputs", this)
+                Item {
+                    visible: Media.here
+                    width: parent.width; height: 48
+                    Serif { anchors { left: parent.left; right: keys.left; rightMargin: 14; verticalCenter: parent.verticalCenter } s: root.s; color: Media.playing ? root.s.fg : root.s.muted; font.pixelSize: 21; text: [Media.title, Media.artist].filter(part => part).join(", ") }
+                    Row {
+                        id: keys
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: 8
+                        Key { s: root.s; button: true; on: Media.playing; text: Media.playing ? "pause" : "play"; onClicked: Media.toggle() }
+                        Key { s: root.s; button: true; visible: Media.canNext; text: "next"; onClicked: Media.next() }
+                    }
+                }
                 Level { s: root.s; visible: !!node; node: Audio.speaker; label: "vol" }
                 Level { s: root.s; visible: !!node; node: Audio.microphone; label: "mic" }
                 Level { s: root.s; visible: Switches.tools.includes("ddcutil"); label: "light"; value: Brightness.value; note: Brightness.note; onMoved: v => Brightness.put(v) }
@@ -200,7 +212,7 @@ PanelWindow {
                             y: 10 + 27 * index
                             width: parent.width
                             Mono { width: parent.width - on.width - 20; s: root.s; color: modelData.when ? root.s.fg : root.s.muted; font.pixelSize: 16; text: modelData.what }
-                            Mono { id: on; anchors.right: parent.right; s: root.s; color: root.s.muted; font.pixelSize: 16; text: modelData.when ? Qt.locale("en").toString(modelData.when, "ddd d").toLowerCase() + (modelData.time ? " " + modelData.time : "") : "" }
+                            Mono { id: on; anchors.right: parent.right; s: root.s; color: root.s.muted; font.pixelSize: 16; text: modelData.when ? Settings.date(modelData.when, "ddd d").toLowerCase() + (modelData.time ? " " + Settings.time(modelData.when) : "") : "" }
                         }
                     }
                 }
@@ -212,22 +224,24 @@ PanelWindow {
                 Level { s: root.s; fixed: true; visible: !isNaN(Stats.gpu); label: "gpu"; value: Stats.gpu / 100; unit: isNaN(Stats.gpuHeat) ? "" : Math.round(Stats.gpuHeat) + "°" }
                 Item {
                     width: parent.width; height: 58
-                    Dela { id: left_; visible: !root.guest || Pomodoro.running || Pomodoro.resting; y: 14; s: root.s; color: Pomodoro.running ? root.s.accText : root.s.fg; font.pixelSize: 34; text: Pomodoro.time }
+                    Dela { id: left_; visible: !root.guest || Pomodoro.begun; y: 14; s: root.s; color: Pomodoro.running ? root.s.accText : root.s.fg; font.pixelSize: 34; text: Pomodoro.time }
                     Column {
                         x: left_.visible ? left_.width + 16 : 0; y: 8
-                        Serif { s: root.s; font.pixelSize: 19; text: Pomodoro.resting ? "a break" : "focus timer" }
-                        Mono { s: root.s; color: root.s.muted; font.pixelSize: 15; text: !left_.visible ? "25 min, then 5 off" : (Pomodoro.resting ? "5 min" : "then 5 off") + (root.guest ? "" : " · " + Pomodoro.today + " today") }
+                        Serif { s: root.s; font.pixelSize: 19; text: Pomodoro.resting ? "a break" : Pomodoro.plain ? "timer" : "focus timer" }
+                        Mono { s: root.s; color: root.s.muted; font.pixelSize: 15; text: (!left_.visible ? Pomodoro.work / 60 + " min, " : "") + Pomodoro.about + (root.guest ? "" : " · " + Pomodoro.today + " today") }
                     }
                     Row {
                         anchors.right: parent.right; y: 12
                         spacing: 8
-                        Key { s: root.s; button: true; visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; text: "again"; onClicked: Pomodoro.reset() }
+                        Key { s: root.s; button: true; visible: Pomodoro.begun; text: "again"; onClicked: Pomodoro.reset() }
                         Key { s: root.s; button: true; on: Pomodoro.running; text: Pomodoro.running ? "pause" : "start"; onClicked: Pomodoro.toggle() }
                     }
                 }
                 Item {
                     id: updates
                     visible: Updates.here
+                    // The bar and the page ask for the list itself.
+                    Component.onCompleted: if (!root.guest && Busy.part === "updates" && Updates.list.length) Qt.callLater(() => root.more("Pending", updates))
                     width: parent.width; height: 56
                     Poly { points: [[0, 1], [parent.width, 1]]; stroke: root.s.muted; thick: 2; dashed: true }
                     Column {
@@ -246,12 +260,15 @@ PanelWindow {
                 }
             }
             Box {
-                from: 22
+                title: "session"
+                note: "all settings"
+                link: true
+                onOpened: Settings.show()
                 Row {
-                    spacing: 10
+                    spacing: 8
                     Repeater {
-                        model: [["lock", ""], ["sleep", "suspend"], ["restart", "reboot"], ["off", "poweroff"]]
-                        Key { required property var modelData; s: root.s; button: true; width: (root.broad - 48 - 30) / 4; height: 50; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
+                        model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
+                        Key { required property var modelData; s: root.s; button: true; size: root.guest ? 12 : 14; width: (root.broad - 48 - 32) / 5; height: 50; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
                     }
                 }
             }

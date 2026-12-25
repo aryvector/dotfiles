@@ -13,7 +13,7 @@ PanelWindow {
     id: root
     required property var t
     readonly property var s: Skin.of(t, Look.light)
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: (screen?.height ?? 1440) / 1440 * (Busy.on ? 0.7 : 1)       // small over a film
     property bool microphone: false
     readonly property bool off: microphone ? Audio.deaf : Audio.muted
     property int before: Audio.volume
@@ -24,22 +24,22 @@ PanelWindow {
         function onChanged(ofMicrophone) {
             root.word = (ofMicrophone ? Audio.deaf : Audio.muted) ? "シーン" : !ofMicrophone && Audio.volume < root.before ? "スッ" : "ズンッ";
             root.before = Audio.volume;
-            if (Busy.on) return;
+            if (!Audio.shows) return;
             root.microphone = ofMicrophone;
             if (!root.visible) root.screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
             stay.restart();
         }
     }
-    Timer { id: stay; interval: 1000 }
+    Timer { id: stay; interval: Audio.stay }
 
-    visible: stay.running && !Busy.on
+    visible: stay.running && Audio.shows
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: 44 * unit; right: 44 * unit }
+    margins { bottom: 24 * unit; right: 24 * unit }
     implicitWidth: 448 * unit
     implicitHeight: 240 * unit
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-osd"
     mask: Region {}
 
@@ -49,40 +49,37 @@ PanelWindow {
         scale: root.unit * 0.8
         transformOrigin: Item.TopLeft
 
-        Lines { anchors.fill: parent; path: Gfx.shout; box: Qt.size(600, 300); ink: root.s.black }
-        Lines { anchors { fill: parent; leftMargin: 14; rightMargin: 14; topMargin: 10; bottomMargin: 10 } path: Gfx.shout; box: Qt.size(600, 300); ink: root.s.paper }
+        Lines { anchors.fill: parent; path: Gfx.shout; box: Qt.size(600, 300); ink: root.s.fg }
+        Lines { anchors { fill: parent; leftMargin: 14; rightMargin: 14; topMargin: 10; bottomMargin: 10 } path: Gfx.shout; box: Qt.size(600, 300); ink: root.s.bg }
         Inked {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 58
-            rotation: -7
+            x: 92
+            y: 70
+            rotation: -12
             s: root.s
-            size: root.word === "シーン" ? 104 : 124
-            edge: 9
+            size: 62
+            edge: 7
             ink: root.s.black
             fill: root.off ? root.s.paper : root.s.acc
             text: root.word
         }
+        Dela {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset: 34
+            y: 84
+            s: root.s
+            color: root.off ? root.s.muted : root.s.fg
+            font.pixelSize: root.off || root.microphone ? 84 : 112
+            text: root.off ? "off" : root.microphone ? "on" : Audio.volume
+        }
+        Mono { visible: root.microphone; anchors.horizontalCenter: parent.horizontalCenter; y: 218; s: root.s; font { pixelSize: 22; bold: true } text: "microphone" }
         Rectangle {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 44 }
-            width: line.width + 32
-            height: 42
-            color: root.s.black
-            Row {
-                id: line
-                x: 16
-                height: parent.height
-                spacing: 12
-                Mono { height: parent.height; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.white; font { pixelSize: 22; bold: true } text: root.microphone ? "マイク" : "音量" }
-                Rectangle {
-                    visible: !root.microphone
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 160; height: 14
-                    color: "transparent"
-                    border { width: 2; color: root.s.white }
-                    Rectangle { x: 2; y: 2; height: 10; width: 156 * Math.min(1, Audio.volume / 100); color: root.off ? root.s.muted : root.s.acc }
-                }
-                Mono { height: parent.height; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.white; font { pixelSize: 22; bold: true } text: root.off ? "off" : root.microphone ? "on" : Audio.volume + "%" }
-            }
+            visible: !root.microphone
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 212
+            width: 250; height: 20
+            color: root.s.bg
+            border { width: 3; color: root.s.fg }
+            Rectangle { x: 3; y: 3; height: 14; width: 244 * Math.min(1, Audio.volume / 100); color: root.off ? root.s.muted : root.s.acc }
         }
     }
 }

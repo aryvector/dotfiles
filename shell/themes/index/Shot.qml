@@ -64,7 +64,15 @@ Item {
             width: Math.min(name.implicitWidth + 22, root.over ? root.spot?.room ?? 0 : root.width - 2 * parent.x); height: 30
             color: root.s.tile
             border { width: 1; color: root.on ? root.s.lamp : "#8a8a8a" }
-            Mono { id: name; x: 11; width: parent.width - 22; height: parent.height; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.paper; font.pixelSize: 15; text: [Apps.of(root.w).name.toLowerCase(), Words.crumbs(Apps.of(root.w), root.w?.title).slice(1).pop()].filter(part => part).join(" · ") }
+            Mono { id: name; x: 11; width: parent.width - 22; height: parent.height; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.paper; font.pixelSize: 16; text: [Apps.of(root.w).name.toLowerCase(), Words.crumbs(Apps.of(root.w), root.w?.title).slice(1).pop()].filter(part => part).join(" · ") }
+        }
+        // On the shelf the name stands at the foot of the picture.
+        Rectangle {
+            visible: root.small && !root.carried
+            y: root.height - height + 1
+            width: root.width + 2; height: 26
+            color: root.s.tile
+            Mono { x: 8; width: parent.width - 16; height: 25; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.on ? root.s.lamp : root.s.paper; font.pixelSize: 15; text: name.text }
         }
         Loader { active: !!root.over; anchors { fill: parent; bottomMargin: -38 } sourceComponent: Grip {} }
     }

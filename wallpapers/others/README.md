@@ -40,6 +40,11 @@ Each `preview.jpg` is a screenshot of the theme with its picture in it. The them
 | koma | `mix/barrel.png` | unknown | redrawn as ink |
 | koma | `mix/draw.png` | unknown | redrawn as ink |
 | koma | `mix/gate.png` | unknown | redrawn as ink |
+| koma | `mix/light/barrel.png` | unknown | redrawn as ink on day paper |
+| koma | `mix/light/draw.png` | unknown | redrawn as ink on day paper |
+| koma | `mix/light/gate.png` | unknown | redrawn as ink on day paper |
+| koma | `mix/light/shore.png` | unknown | redrawn as ink on day paper |
+| koma | `mix/light/well.png` | [wallhaven 9d152k](https://wallhaven.cc/w/9d152k) | redrawn as ink on day paper |
 | koma | `mix/night/3.png` | unknown | redrawn as ink |
 | koma | `mix/night/4.png` | unknown | redrawn as ink |
 | koma | `mix/night/5.png` | unknown | redrawn as ink |

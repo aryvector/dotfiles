@@ -23,12 +23,12 @@ Rectangle {
             id: right
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             spacing: 16
-            Mono { s: root.s; color: root.s.accText; font.pixelSize: 15; text: root.note }
+            Mono { s: root.s; color: root.s.accText; font.pixelSize: 16; text: root.note }
             Mono {
                 visible: root.closes
                 s: root.s
                 color: over.containsMouse ? root.s.accText : root.s.muted
-                font.pixelSize: 15
+                font.pixelSize: 16
                 text: "×"
                 MouseArea { id: over; anchors { fill: parent; margins: -9 } hoverEnabled: true; onClicked: root.closed() }
             }

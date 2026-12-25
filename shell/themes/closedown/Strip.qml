@@ -35,6 +35,7 @@ Item {
             Anton { id: number; t: root.t; anchors.centerIn: parent; text: root.mark; color: root.markInk; font.pixelSize: 0.7 * root.height }
         }
         Rectangle {
+            visible: root.name
             width: app.width + 26; height: parent.height
             color: root.ground
             Anton {

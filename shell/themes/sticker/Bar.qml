@@ -15,7 +15,7 @@ Item {
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property bool bare: !!bar && Windows.bare.includes(bar.screen?.name)
     // Hyprland still names the last window after a switch to an empty workspace.
-    readonly property var front: Windows.front
+    readonly property var front: Windows.frontOn(bar?.screen?.name)
     // The machine is only measured while the desktop is empty or the panel is open.
     readonly property bool measured: Windows.bare.length > 0 || Busy.looking
     property bool picking: false          // the stickers fan out
@@ -33,15 +33,17 @@ Item {
             else if (event.data.startsWith("aryshell stickers ") && !Busy.on) root.picking = root.byMouse = true;
             else if (["aryshell go", "aryshell leave"].includes(event.data)) { held.stop(); root.picking = false }
             else if (event.data === "aryshell notices" && !Busy.on && root.bar?.screen.name === Hyprland.focusedMonitor?.name) list.toggle(bell);
+            else if (event.data === "aryshell dock" && root.bar?.screen.name === Hyprland.focusedMonitor?.name)
+                Choice.set({ hidden: Look.shows("dock") ? [...Choice.data.hidden, "dock"] : Choice.data.hidden.filter(w => w !== "dock") });
         }
     }
     Timer { id: held; interval: 100; onTriggered: root.picking = true }
 
+    // The gap between the islands belongs to the bar too: the wheel goes through the workspaces there.
     Region {
         id: islands
         readonly property real unit: root.bar?.unit ?? 1
-        x: Math.floor(west.x * unit); y: Math.floor(16 * unit); width: Math.ceil(west.width * unit); height: Math.ceil(64 * unit)
-        Region { x: Math.floor(east.x * islands.unit); y: Math.floor(16 * islands.unit); width: Math.ceil(east.width * islands.unit); height: Math.ceil(64 * islands.unit) }
+        width: root.bar?.width ?? 0; height: Math.ceil(80 * unit)
     }
     onVisibleChanged: if (visible && bar) bar.mask = islands
     Component.onCompleted: if (visible && bar) bar.mask = islands
@@ -55,6 +57,15 @@ Item {
         Rectangle { visible: Look.light; x: 4; y: 4; width: parent.width; height: 60; radius: 20; color: root.c.ink }
         Rectangle { anchors.fill: parent; radius: 20; color: root.c.card; border { width: 3; color: root.c.edge } }
         Row { id: inside; x: 16; height: 60; spacing: island.gap }
+    }
+    // What can be done with a window: a right click on its sticker, here or in the dock.
+    function offer(w, item, dock) {
+        const same = offers.visible && offers.w === w;
+        offers.visible = false;
+        if (same || !w) return;
+        offers.w = w;
+        offers.over = dock ?? null;
+        offers.toggle(item);
     }
     component Word: Mono { t: root.t; anchors.verticalCenter: parent?.verticalCenter; color: root.c.fg }
     // A word that can be pressed, a little larger than it looks.
@@ -70,6 +81,7 @@ Item {
         spacing: 14
         Island {
             id: teams
+            readonly property bool named: root.width > 2400 && Windows.teams.length < 6
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: mark.implicitWidth + 24; height: 36
@@ -85,7 +97,7 @@ Item {
                     id: team
                     required property var modelData
                     required property int index
-                    readonly property bool on: index === Windows.current
+                    readonly property bool on: index === Windows.currentOn(root.bar?.screen?.name)
                     readonly property bool full: modelData.windows.length > 0
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.max(34, label.implicitWidth + (on ? 28 : 16)); height: 34
@@ -96,13 +108,12 @@ Item {
                         color: team.on ? root.t.dark.acc : over.containsMouse ? root.c.raised : root.c.card
                         border { width: 3; color: team.on ? root.c.ink : team.full ? root.c.edge : root.t.dark.faint }
                     }
-                    Mono { id: label; t: root.t; anchors.centerIn: parent; text: team.modelData.mark + (team.on && team.modelData.name !== team.modelData.mark ? " " + team.modelData.name : ""); color: team.on ? root.c.ink : team.full ? root.c.fg : root.c.muted; font { pixelSize: 15; bold: true } }
+                    Mono { id: label; t: root.t; anchors.centerIn: parent; text: Windows.called(team.modelData, !team.on && !teams.named); color: team.on ? root.c.ink : team.full ? root.c.fg : root.c.muted; font { pixelSize: 15; bold: true } }
                     MouseArea {
                         id: over
                         anchors { fill: parent; topMargin: -13; bottomMargin: -13; leftMargin: -5; rightMargin: -5 }
                         hoverEnabled: true
                         onClicked: root.enter(team.modelData)
-                        onWheel: event => root.enter(Windows.teams[Windows.current + (event.angleDelta.y < 0 ? 1 : -1)])
                     }
                 }
             }
@@ -122,6 +133,30 @@ Item {
             }
         }
     }
+    MouseArea {
+        enabled: !!root.front && !root.picking && !Command.open
+        x: west.x + what.x; y: west.y - 12
+        width: what.width; height: 80
+        acceptedButtons: Qt.RightButton | Qt.MiddleButton
+        onClicked: event => event.button === Qt.MiddleButton ? Windows.close(root.front) : root.offer(root.front, this)
+    }
+
+    // The song takes what the title of the window leaves, never the other way round. A click pauses.
+    Island {
+        id: song
+        readonly property real room: Math.min(340, east.x - west.x - west.width - 28)
+        visible: Media.here && room > 160 && !(root.bare && Look.shows("music") && Themes.sourceOf("Desktop", Themes.now) === "sticker")
+        x: east.x - 14 - width; y: 16
+        gap: 11
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 28; height: 28; radius: 14
+            color: root.c.ink
+            border { width: 2; color: root.c.edge }
+            Rectangle { anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: Media.playing ? root.t.dark.pink : root.t.dark.muted; border { width: 2; color: root.c.ink } }
+        }
+        Word { width: Math.min(implicitWidth, song.room - 32 - 39); text: Media.title.toLowerCase(); color: Media.playing ? root.c.fg : root.c.muted; font.bold: true; Press { anchors.leftMargin: -55; anchors.rightMargin: -16; onClicked: event => event.button === Qt.RightButton ? Busy.toggle("dashboard") : Media.toggle() } }
+    }
 
     Row {
         id: east
@@ -134,13 +169,20 @@ Item {
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; color: "#ff3b30"; border { width: 2; color: root.c.ink } }
             Word { text: Film.time; font { pixelSize: 18; bold: true } Press { anchors.leftMargin: -44; anchors.rightMargin: -16; onClicked: Film.toggle() } }
         }
+        // The timer, while it runs or rests. A click pauses it.
+        Island {
+            visible: Pomodoro.begun
+            gap: 10
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; radius: 10; color: !Pomodoro.running ? root.c.line : Pomodoro.resting ? root.t.dark.blue : root.t.dark.acc; border { width: 3; color: root.c.edge } }
+            Word { width: Math.max(54, implicitWidth); text: Pomodoro.time; color: Pomodoro.running ? root.c.fg : root.c.muted; font { pixelSize: 18; bold: true } Press { anchors.leftMargin: -46; anchors.rightMargin: -16; onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Pomodoro.toggle() } }
+        }
         Island {
             Blink {
                 id: blink
                 t: root.t; light: Look.light
                 anchors.verticalCenter: parent.verticalCenter
                 width: 46
-                mood: root.picking || Command.open ? "look" : Notifs.shown.length ? "alert" : root.measured && Stats.cpu > 60 ? "busy" : Media.playing ? "music" : "idle"
+                mood: root.picking || Command.open ? "look" : Notifs.now.length ? "alert" : root.measured && Stats.cpu > 60 ? "busy" : Media.playing ? "music" : "idle"
                 Press { onClicked: event => Busy.toggle(event.button === Qt.RightButton ? "dashboard" : "config") }
             }
             Word {
@@ -155,7 +197,7 @@ Item {
         }
         Island {
             id: lines
-            visible: Net.cards.length > 0 || Vpn.state !== "" || !!Audio.speaker
+            visible: Net.cards.length > 0 || Vpn.state !== "" || !!Audio.speaker || Battery.here
             Row {
                 visible: Net.cards.length > 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -191,8 +233,15 @@ Item {
                     text: Audio.muted ? "off" : Audio.volume + "%"
                     color: Audio.muted ? root.c.muted : root.c.fg
                     font.bold: true
-                    Press { anchors.leftMargin: -42; onClicked: event => event.button === Qt.RightButton ? outputs.toggle(loud) : Audio.mute(); onWheel: event => Audio.step(event.angleDelta.y > 0 ? 2 : -2) }
+                    Press { anchors.leftMargin: -42; onClicked: event => event.button === Qt.RightButton ? outputs.toggle(loud) : Audio.mute(); onWheel: event => Audio.wheel(event) }
                 }
+            }
+            Row {
+                visible: Battery.here
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 9
+                Word { text: Battery.charging ? "bat +" : "bat"; color: root.c.muted }
+                Word { width: Math.max(39, implicitWidth); text: Battery.level + "%"; color: Battery.low ? root.c.pinkText : root.c.fg; font.bold: true; Press { anchors.leftMargin: -60; onClicked: Busy.toggle("config") } }
             }
             Word { visible: Idle.awake; text: "awake"; color: root.c.accText; font.bold: true; Press { onClicked: Idle.setAwake(false) } }
         }
@@ -223,7 +272,6 @@ Item {
                             trayMenu.item = item;
                             trayMenu.toggle(icon);
                         }
-                        onWheel: event => icon.modelData.scroll(event.angleDelta.y, false)
                     }
                 }
             }
@@ -245,13 +293,33 @@ Item {
             }
         }
         Island {
-            Word { text: Words.name(clock.date, "ddd d MMM"); color: root.c.muted }
-            Word { text: Qt.formatTime(clock.date, "hh:mm"); font { pixelSize: 24; bold: true } Press { anchors.leftMargin: -120; anchors.rightMargin: -14; onClicked: event => Busy.toggle(event.button === Qt.RightButton ? "config" : "dashboard") } }
+            Word { text: Settings.date(clock.date, "ddd d MMM").toLowerCase(); color: root.c.muted; Press { anchors.leftMargin: -16; anchors.rightMargin: -6; onClicked: event => Busy.toggle(event.button === Qt.RightButton ? "config" : "dashboard") } }
+            // The sign for config, at the time: nothing that comes or goes moves it.
+            Picto { anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26; color: root.c.fg; path: "M3 7h7M16 7h3M3 15h3M12 15h7M10 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM6 15a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"; Press { anchors.leftMargin: -6; anchors.rightMargin: -6; onClicked: Busy.toggle("config") } }
+            Word { text: Settings.time(clock.date); font { pixelSize: 24; bold: true } Press { anchors.leftMargin: -6; anchors.rightMargin: -16; onClicked: event => Busy.toggle(event.button === Qt.RightButton ? "config" : "dashboard") } }
         }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    Dock { t: root.t; c: root.c; screen: root.bar?.screen ?? null; visible: root.visible && !!root.bar; hidden: root.picking }
+    Dock { t: root.t; c: root.c; screen: root.bar?.screen ?? null; visible: root.visible && !!root.bar && Look.shows("dock"); hidden: root.picking; onOffer: (w, item) => root.offer(w, item, this) }
+
+    Popout {
+        id: offers
+        property var w: null
+        t: root.t
+        bar: root.bar
+        wide: 340
+        onVisibleChanged: if (!visible) w = null
+        Column {
+            x: 21; topPadding: 16; bottomPadding: 14
+            width: 292
+            Mono { t: root.t; width: parent.width; height: 34; text: offers.w ? Apps.title(offers.w) || Apps.of(offers.w).name.toLowerCase() : ""; color: offers.c.muted; font.pixelSize: 14 }
+            Repeater {
+                model: Windows.choices(offers.w)
+                Entry { required property var modelData; t: root.t; c: offers.c; mark: false; text: modelData.name; onClicked: { const run = modelData.run; offers.visible = false; run() } }
+            }
+        }
+    }
 
     Popout {
         id: trayMenu
@@ -291,6 +359,7 @@ Item {
         bar: root.bar
         wide: 580
         onVisibleChanged: { Notifs.shown = Notifs.shown.filter(note => note.critical); Notifs.readAll() }
+        keys: event => Notifs.key(event)
         Column {
             width: parent.width
             Item {
@@ -318,14 +387,25 @@ Item {
                 height: visible ? Math.min(contentHeight, 1040) + 12 : 0
                 bottomMargin: 12
                 clip: true
-                spacing: 18
                 boundsBehavior: Flickable.StopAtBounds
-                model: ScriptModel { values: list.visible ? Notifs.all : [] }
-                delegate: Note {
+                readonly property var all: list.visible ? [].concat(...Notifs.groups.map(group => group.notes)) : []
+                model: ScriptModel { values: notes.all }
+                Connections { target: Notifs; function onChosenChanged() { if (Notifs.chosen) notes.positionViewAtIndex(notes.all.indexOf(Notifs.chosen), ListView.Contain) } }
+                // The first of a program and a day has a heading, the others lie close under it.
+                delegate: Column {
+                    id: kept
                     required property var modelData
-                    t: root.t
-                    note: modelData
-                    plain: true
+                    required property int index
+                    readonly property var group: Notifs.groups.find(group => group.notes[0] === modelData) ?? null
+                    width: notes.width
+                    bottomPadding: 10
+                    Item {
+                        visible: !!kept.group && (kept.group.first || kept.group.notes.length > 1)
+                        width: 532; height: 38
+                        Pill { visible: kept.group?.first ?? false; y: 1; height: 30; t: root.t; c: list.c; on: true; text: (kept.group?.day ?? "").toLowerCase() }
+                        Mono { t: root.t; visible: (kept.group?.notes.length ?? 0) > 1; anchors.right: parent.right; y: 8; text: (kept.group?.app ?? "").toLowerCase() + " · " + (kept.group?.notes.length ?? 0) + " notes"; color: list.c.muted; font.pixelSize: 14 }
+                    }
+                    Note { t: root.t; note: kept.modelData; plain: true; chosen: Notifs.chosen === kept.modelData }
                 }
             }
         }

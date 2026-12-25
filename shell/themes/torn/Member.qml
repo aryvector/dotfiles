@@ -30,7 +30,7 @@ Item {
         width: root.cell.cell; height: 48
         Rip { t: root.t; x: -40; y: -3; width: parent.width + 60; from: root.seed; row: root.seed % 7 }
         Emblem { id: sign; t: root.t; app: root.app; x: 6; y: 8; on: root.on }
-        Dot { id: name; t: root.t; x: 44; height: 48; width: Math.max(0, Math.min(implicitWidth, parent.width - 86)); text: root.app.name; color: root.ink; font.pixelSize: 32 }
+        Dot { id: name; t: root.t; x: 44; height: 48; width: Math.max(0, Math.min(implicitWidth, parent.width - 86)); text: root.app.name; color: root.ink; font.pixelSize: 16 * text.length > parent.width - 86 ? 22 : 32 }
         Dot { t: root.t; visible: root.on && name.width + 60 < parent.width - 44; anchors.left: name.right; height: 48; text: "_"; color: root.c.onPlateAcid; font.pixelSize: 32 }
         Rectangle {
             visible: root.letter
@@ -39,7 +39,7 @@ Item {
             width: 32; height: 32
             color: root.on ? root.c.onPlate : root.c.tape
             border { width: 2; color: root.ink }
-            Dot { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; height: 30; text: root.letter; color: root.on ? root.c.plate : root.ink }
+            Dot { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; height: 30; text: root.letter.toLowerCase(); color: root.on ? root.c.plate : root.ink }
         }
     }
     Slab {

@@ -21,7 +21,7 @@ Item {
     Behavior on open { enabled: root.bare && root.visible && Look.motion === "full"; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
     // Hyprland still names the last window after a switch to an empty workspace.
-    readonly property var front: Windows.front
+    readonly property var front: Windows.frontOn(bar?.screen?.name)
     property bool turning: false          // the contents are open
 
     function enter(team) {
@@ -76,6 +76,8 @@ Item {
                     MouseArea { anchors { fill: parent; margins: -14 } onClicked: Hyprland.dispatch('hl.dsp.event("aryshell command")') }
                 }
                 Row {
+                    id: pages
+                    readonly property bool named: root.width > 2100 && Windows.teams.length < 6      // room for the names too
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
                     Repeater {
@@ -84,28 +86,38 @@ Item {
                             id: page
                             required property var modelData
                             required property int index
-                            readonly property bool on: index === Windows.current
-                            width: Math.max(36, mark.implicitWidth + 16); height: 36
+                            readonly property bool on: index === Windows.currentOn(root.bar?.screen?.name)
+                            width: Math.max(36, mark.implicitWidth + 16 + (word.visible ? word.implicitWidth + 7 : 0)); height: 36
                             color: on ? root.ink : "transparent"
                             Serif {
                                 id: mark
                                 t: root.t
-                                anchors.centerIn: parent
+                                anchors { left: parent.left; leftMargin: word.visible ? 8 : (parent.width - width) / 2; verticalCenter: parent.verticalCenter }
                                 text: page.modelData.mark
                                 color: page.on ? root.t.dark.obi : root.ink
                                 opacity: page.on || page.modelData.windows.length ? 1 : 0.64
                                 font.pixelSize: 24
                             }
+                            Serif {
+                                id: word
+                                t: root.t
+                                visible: pages.named && text
+                                anchors { left: mark.right; leftMargin: 7; baseline: mark.baseline }
+                                text: Windows.called(page.modelData).replace(/^\S+ ?/, "")
+                                color: mark.color
+                                opacity: mark.opacity
+                                font { pixelSize: 20; italic: true }
+                            }
                             MouseArea {
                                 anchors { fill: parent; topMargin: -8; bottomMargin: -8 }
                                 onClicked: root.enter(page.modelData)
-                                onWheel: event => root.enter(Windows.teams[Windows.current + (event.angleDelta.y < 0 ? 1 : -1)])
                             }
                         }
                     }
                 }
                 Row {
                     id: heading
+                    readonly property real end: (song.visible ? song.x : right.x) - 28
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 14
                     Mono {
@@ -113,19 +125,43 @@ Item {
                         t: root.t
                         visible: text
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, Math.max(0, right.x - 28 - heading.x))
+                        width: Math.min(implicitWidth, Math.max(0, heading.end - heading.x))
                         text: root.turning ? "contents" : Command.open ? "index" : root.front ? Apps.of(root.front).name : ""
                         color: root.ink
                     }
                     Serif {
                         t: root.t
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, Math.max(0, right.x - 28 - heading.x - x))
+                        width: Math.min(implicitWidth, Math.max(0, heading.end - heading.x - x))
                         text: root.turning ? "choosing a chapter" : Command.open ? Command.query || "looking something up" : root.front ? Apps.title(root.front) : "nothing open on this page"
                         color: root.ink
                         font { pixelSize: 22; italic: true }
                     }
                 }
+            }
+            // The window in front, as its icon in a dock: a middle click closes it, a right click asks.
+            MouseArea {
+                enabled: !!root.front && !root.turning && !Command.open
+                x: heading.x; width: heading.width; height: parent.height
+                acceptedButtons: Qt.MiddleButton | Qt.RightButton
+                onClicked: event => {
+                    if (event.button === Qt.MiddleButton) return Windows.close(root.front);
+                    offers.w = root.front;
+                    offers.toggle(heading);
+                }
+            }
+
+            // The song takes what the title of the window leaves, never the other way round.
+            Fact {
+                id: song
+                readonly property real room: Math.min(320, right.x - 28 - heading.x - 28 - 380)
+                visible: Media.here && room > 120 && !(root.bare && Look.shows("music"))
+                x: right.x - 28 - width
+                picture: Media.playing ? "M8 17.5V4.500l10-2v13M8 17.5a2.500 2 0 1 1-5 0a2.500 2 0 1 1 5 0zM18 15.500a2.500 2 0 1 1-5 0a2.500 2 0 1 1 5 0z" : "M7 4v14M15 4v14"
+                text: Media.title
+                most: room - 30
+                opacity: Media.playing ? 1 : 0.6
+                onClicked: Media.toggle()
             }
 
             Row {
@@ -136,11 +172,12 @@ Item {
 
                 component Fact: Row {
                     id: status
+                    property real most: 1000
                     property string picture       // none: NetMark
                     property string text
                     property real room: 0         // a fixed width, so the band does not twitch with every digit
                     signal clicked(var event)
-                    signal wheel(int by)
+                    signal wheel(var event)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     Picto { visible: status.picture; path: status.picture; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
@@ -148,14 +185,14 @@ Item {
                     Mono {
                         t: root.t
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.max(status.room, implicitWidth)
+                        width: Math.min(status.most, Math.max(status.room, implicitWidth))
                         text: status.text
                         color: root.ink
                         MouseArea {
                             anchors { fill: parent; topMargin: -14; bottomMargin: -14; leftMargin: -40; rightMargin: -12 }
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: event => status.clicked(event)
-                            onWheel: event => status.wheel(event.angleDelta.y > 0 ? 1 : -1)
+                            onWheel: event => { event.accepted = false; status.wheel(event) }
                         }
                     }
                 }
@@ -201,7 +238,6 @@ Item {
                                     trayMenu.item = item;
                                     trayMenu.toggle(icon);
                                 }
-                                onWheel: event => icon.modelData.scroll(event.angleDelta.y, false)
                             }
                         }
                     }
@@ -211,6 +247,15 @@ Item {
                     picture: "M2 11c5-7 13-7 18 0c-5 7-13 7-18 0zM8 11a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"
                     text: "awake"
                     onClicked: Idle.setAwake(false)
+                }
+                // The timer, dimmed while it stands. A click stops it or lets it go on.
+                Fact {
+                    visible: Pomodoro.begun
+                    picture: "M11 6.500a7 7 0 1 0 0.010 0zM11 10v3.500l2.500 1.500M8.500 3h5"
+                    room: 55
+                    text: Pomodoro.time
+                    opacity: Pomodoro.running ? 1 : 0.6
+                    onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Pomodoro.toggle()
                 }
                 Fact {
                     visible: Net.cards.length > 0
@@ -231,7 +276,14 @@ Item {
                     room: 33
                     text: Audio.muted ? "off" : String(Audio.volume)
                     onClicked: event => event.button === Qt.RightButton ? outputs.toggle(this) : Audio.mute()
-                    onWheel: by => Audio.step(2 * by)
+                    onWheel: event => Audio.wheel(event)
+                }
+                Fact {
+                    visible: Battery.here
+                    picture: "M2 7h15v9H2zM19.500 10v3" + (Battery.charging ? "M10.500 8.500l-3 3.500h4l-3 3" : `M4.500 11.500h${(10 * Battery.level / 100).toFixed(1)}`)
+                    room: 44
+                    text: Battery.level + "%"
+                    onClicked: Busy.toggle("config")
                 }
                 // With something new in it, the bell is a block of ink. Crossed out while it is told to be quiet.
                 Rectangle {
@@ -253,13 +305,27 @@ Item {
                         onClicked: event => event.button === Qt.RightButton ? Notifs.toggleQuiet() : list.toggle(bell)
                     }
                 }
-                Mono {
-                    t: root.t
+                // The sign for config stands at the time, so nothing that comes or goes in this row moves it.
+                Row {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM").toLowerCase() + " · " + Qt.formatTime(clock.date, "hh:mm")
-                    color: root.ink
-                    font.bold: true
-                    MouseArea { anchors { fill: parent; margins: -14; rightMargin: -20 } acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: event => Busy.toggle(event.button === Qt.RightButton ? "dashboard" : "config") }
+                    spacing: 14
+                    component Moment: Mono {
+                        id: moment
+                        property real outer: 7
+                        t: root.t
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: root.ink
+                        font.bold: true
+                        MouseArea { anchors { fill: parent; topMargin: -14; bottomMargin: -14; leftMargin: -7; rightMargin: -moment.outer } acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: event => Busy.toggle(event.button === Qt.RightButton ? "config" : "dashboard") }
+                    }
+                    Moment { text: Settings.date(clock.date, "ddd d MMM").toLowerCase() }
+                    Picto {
+                        anchors.verticalCenter: parent.verticalCenter
+                        path: "M3 7h7M16 7h3M3 15h3M12 15h7M10 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM6 15a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"
+                        color: root.ink
+                        MouseArea { anchors { fill: parent; topMargin: -14; bottomMargin: -14; leftMargin: -7; rightMargin: -7 } onClicked: Busy.toggle("config") }
+                    }
+                    Moment { outer: 20; text: Settings.time(clock.date) }
                 }
             }
         }
@@ -304,6 +370,29 @@ Item {
     Leaf { id: networks; what: "Networks" }
     Leaf { id: outputs; what: "Outputs" }
 
+    // What can be done with a window.
+    Popout {
+        id: offers
+        property var w: null
+        t: root.t
+        bar: root.bar
+        wide: 420
+        lift: root.bare ? 364 : 52
+        onVisibleChanged: if (!visible) w = null
+        Item {
+            width: parent.width; height: things.height + 56
+            Column {
+                id: things
+                x: 40; y: 28
+                width: 336
+                Repeater {
+                    model: Windows.choices(offers.w)
+                    Entry { required property var modelData; t: root.t; c: offers.c; text: modelData.name; onClicked: { const run = modelData.run; offers.visible = false; run() } }
+                }
+            }
+        }
+    }
+
     Popout {
         id: list
         t: root.t
@@ -311,6 +400,7 @@ Item {
         wide: 680
         lift: root.bare ? 364 : 52
         onVisibleChanged: { Notifs.shown = Notifs.shown.filter(note => note.critical); Notifs.readAll() }
+        keys: event => Notifs.key(event)
         Column {
             width: parent.width
             Item {
@@ -336,17 +426,29 @@ Item {
                 height: notes.height + 48
                 ListView {
                     id: notes
-                    x: 40; y: 24
-                    width: 600
+                    y: 24
+                    width: parent.width
                     height: Math.min(contentHeight, 900)
                     clip: true
-                    spacing: 12
                     boundsBehavior: Flickable.StopAtBounds
-                    model: ScriptModel { values: list.visible ? Notifs.all : [] }
-                    delegate: Slip {
+                    readonly property var all: list.visible ? [].concat(...Notifs.groups.map(group => group.notes)) : []
+                    model: ScriptModel { values: notes.all }
+                    Connections { target: Notifs; function onChosenChanged() { if (Notifs.chosen) notes.positionViewAtIndex(notes.all.indexOf(Notifs.chosen), ListView.Contain) } }
+                    // The first of a program and a day has a heading, the others lie close under it.
+                    delegate: Column {
+                        id: kept
                         required property var modelData
-                        t: root.t
-                        note: modelData
+                        required property int index
+                        readonly property var group: Notifs.groups.find(group => group.notes[0] === modelData) ?? null
+                        width: notes.width
+                        topPadding: !index ? 0 : group ? 14 : 4
+                        Serif { t: root.t; visible: kept.group?.first ?? false; x: 40; height: 40; text: Words.title(kept.group?.day ?? ""); color: list.c.fg; font { pixelSize: 26; italic: true } }
+                        Mono { t: root.t; visible: (kept.group?.notes.length ?? 0) > 1; x: 40; height: 30; text: "// " + (kept.group?.app ?? "").toLowerCase() + " · " + (kept.group?.notes.length ?? 0) + " slips"; color: list.c.muted; font { pixelSize: 16; letterSpacing: 1.3 } }
+                        Item {
+                            width: 640; height: slip.height
+                            Ribbon { visible: Notifs.chosen === kept.modelData; y: 24; width: 34; height: 28; color: list.c.obi }
+                            Slip { id: slip; x: 40; t: root.t; note: kept.modelData }
+                        }
                     }
                 }
             }

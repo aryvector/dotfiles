@@ -2,7 +2,8 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.services
 
-// One window in the switcher: whole and upright, in the strip it wears on the desktop at its true size.
+// One window in the switcher: whole and upright, in the strip it wears on the desktop at its true size. Its title has a line
+// of its own under it, as wide as the place it has, so it can be read however small the picture is.
 Item {
     id: root
     property var t
@@ -25,26 +26,33 @@ Item {
     width: cell.w; height: cell.h
 
     // Round the choice a chartreuse line, round where you were a double one.
-    Rectangle { visible: root.on; x: -12; y: -44; width: parent.width + 24; height: parent.height + 56; color: root.c.acc }
+    Rectangle { visible: root.on; x: -12; y: -72; width: parent.width + 24; height: parent.height + 84; color: root.c.acc }
     Repeater {
         model: root.from && !root.on ? [[14, root.c.fg], [11, root.c.bg], [9, root.c.fg]] : []
-        Rectangle { required property var modelData; x: -modelData[0]; y: -32 - modelData[0]; width: root.width + 2 * modelData[0]; height: root.height + 32 + 2 * modelData[0]; color: modelData[1] }
+        Rectangle { required property var modelData; x: -modelData[0]; y: -60 - modelData[0]; width: root.width + 2 * modelData[0]; height: root.height + 60 + 2 * modelData[0]; color: modelData[1] }
     }
-    Rectangle { visible: root.on || root.from; x: -6; y: -38; width: parent.width + 12; height: parent.height + 44; color: root.c.bg }
+    Rectangle { visible: root.on || root.from; x: -6; y: -66; width: parent.width + 12; height: parent.height + 72; color: root.c.bg }
     Rectangle { x: -3; y: -3; width: parent.width + 6; height: parent.height + 6; color: root.on ? root.c.slab : root.c.edge }
     Rectangle { anchors.fill: parent; color: root.c.card }
     Strip {
         t: root.t; c: root.c
-        x: -3; y: -35
-        width: parent.width + 6
+        x: -3; y: -63
+        width: Math.max(parent.width + 6, Math.min(root.cell.cell, 230))      // the name of a narrow window, too
         on: root.on
         floating: root.floating
         mark: root.number
         name: root.app.name
-        // First what must not be cut off.
-        title: { const own = Apps.title(root.w); return !root.from ? own : width < 420 ? "here" : "you were here" + (own ? " · " + own : "") }
+        title: root.from ? width < 420 ? "here" : "you were here" : ""
         key: root.letter
         seed: 211 * root.number
+    }
+    Rectangle {
+        readonly property string own: Apps.title(root.w) || root.app.name
+        x: -3; y: -31
+        z: 1
+        width: Math.max(parent.width + 6, Math.min(root.cell.cell, words.implicitWidth + 16)); height: 28
+        color: root.on ? root.c.slab : root.c.strip
+        Mono { id: words; t: root.t; x: 8; width: parent.width - 16; height: 28; text: parent.own; color: root.on ? root.c.onSlab : root.c.fg; font { pixelSize: 17; bold: true } }
     }
     // Room of the row that this window does not fill.
     Rectangle {

@@ -17,6 +17,7 @@ hl.bind("SUPER + code:49", hl.dsp.event("aryshell theme"), { description = "them
 hl.bind("SUPER + SHIFT + code:49", hl.dsp.event("aryshell theme next"), { description = "next theme" })
 hl.bind("SUPER + CTRL + code:49", hl.dsp.event("aryshell theme random"), { description = "any other theme" })
 
+local go = require("aryshell.go")
 local function focus(window)
   local still = hl.get_config("cursor.no_warps")
   hl.config({ cursor = { no_warps = true } })
@@ -25,10 +26,11 @@ local function focus(window)
 end
 
 -- When one of these screens goes, Hyprland gives the keys to the window under the pointer. They belong to the one that had them.
-local ours = { ["aryshell-switcher"] = true, ["aryshell-change"] = true, ["aryshell-desktop"] = true, ["aryshell-edge"] = true }
+local ours = { ["aryshell-switcher"] = true, ["aryshell-change"] = true, ["aryshell-desktop"] = true, ["aryshell-edge"] = true, ["aryshell-command"] = true }
 -- Several can go at once: then the first to go still knows which one that was.
 local had
 hl.on("layer.closed", function(layer)
+  if go.waits() then had = nil return end      -- the owner has just chosen a window: hypr/go.lua gives it the keys
   had = had or ours[layer.namespace] and hl.get_active_window()
   if not had then return end
   hl.timer(function()

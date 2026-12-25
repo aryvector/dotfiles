@@ -5,7 +5,7 @@
   "kanji": "コマ",
   "line": "a manga page on a paused tape",
   "say": "koma, one frame. A manga page was recorded on tape and is held on pause: two fields at once, the second one red.",
-  "changes": "the red line of the night, the counter clock, the page of windows, ink icons, the plate in the bar",
+  "changes": "the red line of the night, the counter clock, the page of windows, ink icons, a sound written over the volume, notifications as panels",
   "prints": "One face in ink and paper. The longer the night, the more the tape has taken of it.",
   "hangs": "over the whole screen, the red line goes through the eyes",
   "dark": {
@@ -16,8 +16,10 @@
     "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#66645e", "line": "#b9b6ad", "ghost": "#e6e3d9",
     "acc": "#b51220", "back": "#b5b1a7", "cursor": "#5a7300", "deep": "#b51220"
   },
+  "settings": { "head": "line", "mark": "acc", "cast": [14, 14, "back"], "on": ["fg", "bg"], "size": 50 },
   "fonts": { "mono": "JetBrains Mono", "serif": "Gelasio", "display": "Gelasio", "files": ["fonts/Gelasio.ttf", "fonts/Gelasio-Italic.ttf"] },
   "picture": "page.png",
+  "pictures": { "barrel.png": { "eye": 0.62 }, "draw.png": { "eye": 0.54 }, "gate.png": { "eye": 0.16 }, "shore.png": { "eye": 0.18 }, "well.png": { "eye": 0.48 } },
   "eye": 430, "cut": 170,
   "bar": { "edge": "bottom", "size": 64 },
   "hypr": true,

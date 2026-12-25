@@ -3,8 +3,8 @@
 const LETTERS = "JKLMUIOP";
 
 // When a thing is due, to stand in a balloon: ["the 31st", "Seven days."]
-function due(task, days) {
-    const n = task.when.getDate(), time = task.time ? " at " + task.time : "";
+function due(task, days, at) {
+    const n = task.when.getDate(), time = at ? " at " + at : "";
     if (days < 2) return [["today", "tomorrow"][days] + time, ""];
     const nth = n + (n > 10 && n < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
     return ["the " + nth + time, (["Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][days - 2] ?? days) + " days."];

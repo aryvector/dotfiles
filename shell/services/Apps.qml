@@ -6,7 +6,7 @@ import Quickshell
 Singleton {
     readonly property var known: [
         [/^brave/i, "brave", "brave"], [/^kitty$/, "kitty", "kitty"], [/^code|^vscod/i, "code", "code"],
-        [/dolphin$/i, "dolphin", "files"], [/TextEditor$|gedit|^notes$/i, "editor", "notes"], [/^steam$/i, "steam", "steam"],
+        [/dolphin$/i, "dolphin", "files"], [/TextEditor$|^gnome-text-editor$|gedit|^notes$/i, "editor", "notes"], [/^steam$/i, "steam", "steam"],
         [/heroic/i, "heroic", "heroic"], [/lutris/i, "lutris", "lutris"], [/blender/i, "blender", "blender"],
         [/^obs$|obsproject/i, "obs", "obs"], [/^mpv$/, "mpv", "mpv"], [/bitwarden/i, "bitwarden", "bitwarden"],
         [/mullvad/i, "mullvad", "mullvad"], [/qbittorrent/i, "qbittorrent", "torrents"], [/claude/i, "claude", "claude"]
@@ -19,6 +19,12 @@ Singleton {
         return { emblem: app?.[1] ?? "", name: item.tooltipTitle || item.title || item.id || "?", source: named ? Quickshell.iconPath(named[1], true) : item.icon };
     }
 
+    // A program that only gives a name, as with a notification. `id` is that of its .desktop file, if it says one.
+    function named(name, id, icon) {
+        const entry = id && DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id || name), app = known.find(k => k[0].test(id) || k[0].test(name));
+        return app ? { emblem: app[1], name: app[2] } : { emblem: "", name, icon: entry?.icon || icon };
+    }
+
     // An installed app, from its .desktop file.
     function ofEntry(entry) {
         const app = known.find(k => k[0].test(entry.id) || k[0].test(entry.startupClass));
@@ -26,7 +32,7 @@ Singleton {
     }
 
     function of(w) {
-        const id = w?.wayland?.appId || w?.lastIpcObject.class || "";
+        const id = w?.wayland?.appId || w?.lastIpcObject?.class || "";
         const app = known.find(k => k[0].test(id));
         if (app) return { emblem: app[1], name: app[2] };
         const entry = DesktopEntries.heuristicLookup(id);
@@ -36,6 +42,6 @@ Singleton {
     // The title of a window, or "" when it only repeats what the app is called.
     function title(w) {
         const title = w?.title ?? "", same = title.toLowerCase();
-        return [of(w).name, w?.wayland?.appId, w?.lastIpcObject.class].some(name => name?.toLowerCase() === same) ? "" : title;
+        return [of(w).name, w?.wayland?.appId, w?.lastIpcObject?.class].some(name => name?.toLowerCase() === same) ? "" : title;
     }
 }

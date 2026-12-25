@@ -12,18 +12,23 @@ function weekday(d) { return "日月火水木金土"[d.getDay()] + "曜日" }
 function sky(code) {
     return [[1, "晴れ"], [2, "薄曇"], [3, "曇り"], [48, "霧"], [57, "霧雨"], [67, "雨"], [77, "雪"], [82, "俄雨"], [86, "雪"], [99, "雷雨"]].find(row => code <= row[0])?.[1] ?? "";
 }
+// One short English word for the same codes, under a small number.
+function short(code) {
+    return [[1, "clear"], [3, "cloudy"], [48, "fog"], [57, "drizzle"], [67, "rain"], [77, "snow"], [82, "showers"], [86, "snow"], [99, "thunder"]].find(row => code <= row[0])?.[1] ?? "";
+}
+// What a result of the launcher is, by the beginning of its id.
+function kind(id) { return ({ app: "program", window: "window", do: "action", web: "web", game: "game", file: "file", project: "project", key: "shortcut", sum: "sum" })[id.split(":")[0]] ?? "" }
 // The ISO week: the one its Thursday is in.
 function week(d) {
     const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - (d.getDay() + 6) % 7);
     return 1 + Math.floor(Math.round((thursday - new Date(thursday.getFullYear(), 0, 1)) / 86400000) / 7);
 }
 function nth(n) { return n + (n > 10 && n < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th") }
-function part(n) { return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n) }
 
-// "thursday the 31st", "tomorrow at 10:00", "the 4th of march"
-function when(task, now) {
+// "thursday the 31st", "tomorrow at 10:00", "the 4th of march". `clock` is its time as the owner writes it.
+function when(task, now, clock) {
     const start = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const days = Math.round((start(task.when) - start(now)) / 86400000), time = task.time ? " at " + task.time : "";
+    const days = Math.round((start(task.when) - start(now)) / 86400000), time = task.time ? " at " + clock : "";
     const name = (d, format) => d.toLocaleDateString(Qt.locale("en_US"), format).toLowerCase();
     if (days < 2) return ["today", "tomorrow"][days] + time;
     if (days < 14) return name(task.when, "dddd") + " the " + nth(task.when.getDate()) + time;

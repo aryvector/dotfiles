@@ -1,0 +1,54 @@
+#!/bin/sh
+# The part of greeter/install.sh that needs root: root <folder with the files> <user> <session>
+# The old login screen is what greetd starts until the last step here, so when something fails before that, nothing is lost.
+set -eu
+umask 022
+from=$1 user=$2 session=$3
+here=/usr/share/aryshell-login data=/var/lib/aryshell-login config=/etc/greetd/config.toml
+
+# Copies, never links: nothing in there may lead into a home.
+rm -rf $here.new
+cp -rL "$from" $here.new
+chown -R root:root $here.new
+chmod -R u=rwX,go=rX $here.new
+chmod 755 $here.new/start $here.new/screen $here.new/sessions $here.new/off
+rm -rf $here
+mv $here.new $here
+
+mkdir -p $data/choice
+install -d -m 700 -o greeter -g greeter $data/greeter
+# The first login goes into the session that is in use now.
+if [ ! -e $data/greeter/last ]; then
+  echo "$user $session" >$data/last.new
+  chown greeter:greeter $data/last.new
+  mv $data/last.new $data/greeter/last
+fi
+# The user can write into this file, but not put another one or a link in its place.
+[ -e "$data/choice/$user" ] || install -m 644 -o "$user" /dev/null "$data/choice/$user"
+
+if ! grep -qs "$here/start" $config; then
+  mkdir -p /etc/greetd
+  rm -rf $data/before.new $data/before
+  cp -a /etc/greetd $data/before.new
+  mv $data/before.new $data/before
+fi
+
+# When even greeter/start fails five times in a row, the console asks for the password itself.
+mkdir -p /etc/systemd/system/greetd.service.d
+printf '[Unit]\nOnFailure=getty@tty1.service\n' >/etc/systemd/system/greetd.service.d/aryshell.conf
+systemctl daemon-reload
+
+# Only what is started before the login changes, and as whom. The rest of the file stays.
+[ -e $config ] || printf '[terminal]\nvt = 1\n' >$config
+awk -v ours="command = \"$here/start\"\nuser = \"greeter\"" '
+  /^[ \t]*\[/ { inside = /^[ \t]*\[default_session\]/; print; if (inside) { print ours; done = 1 }; next }
+  inside && /^[ \t]*(command|user)[ \t]*=/ { next }
+  { print }
+  END { if (!done) print "\n[default_session]\n" ours }' $config >$config.new
+chmod 644 $config.new
+mv $config.new $config
+
+if [ ! -e /etc/systemd/system/display-manager.service ]; then
+  touch $data/enabled
+  systemctl enable greetd
+fi

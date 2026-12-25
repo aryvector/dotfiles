@@ -8,13 +8,13 @@ Slant {
     required property var one
     property bool opens: false
     signal more
-    readonly property color ink: one.on ? t.dark.bg : t.dark.fg
+    readonly property color ink: one.on ? t.now.black : t.now.fg
     height: 58
     Rectangle {
         anchors.fill: parent
         antialiasing: true
-        color: root.one.on ? root.t.dark.acc : over.containsMouse ? root.t.dark.line : "transparent"
-        border { width: root.one.on && !over.containsMouse ? 0 : 2; color: root.one.on || over.containsMouse ? root.t.dark.fg : root.t.dark.muted }
+        color: root.one.on ? root.t.now.acc : over.containsMouse ? root.t.now.line : "transparent"
+        border { width: root.one.on && !over.containsMouse ? 0 : 2; color: root.one.on || over.containsMouse ? root.t.now.fg : root.t.now.muted }
     }
     Item {
         x: 18
@@ -31,7 +31,7 @@ Slant {
             width: parent.width
             elide: Text.ElideRight
             text: Switches.pressed === root.one ? "…" : root.one.detail
-            color: root.one.on ? "#2f3d00" : root.t.dark.muted
+            color: root.one.on ? "#2f3d00" : root.t.now.muted
         }
     }
     MouseArea {
@@ -45,8 +45,8 @@ Slant {
         visible: root.opens
         anchors.right: parent.right
         width: 48; height: parent.height
-        Rectangle { anchors.fill: parent; antialiasing: true; color: root.one.on ? root.t.dark.bg : root.t.dark.fg; visible: mark.containsMouse }
-        Display { t: root.t; anchors.centerIn: parent; text: "›"; font.pixelSize: 34; color: !mark.containsMouse ? root.ink : root.one.on ? root.t.dark.acc : root.t.dark.bg }
+        Rectangle { anchors.fill: parent; antialiasing: true; color: root.one.on ? root.t.now.black : root.t.now.fg; visible: mark.containsMouse }
+        Display { t: root.t; anchors.centerIn: parent; text: "›"; font.pixelSize: 34; color: !mark.containsMouse ? root.ink : root.one.on ? root.t.now.acc : root.t.now.bg }
         MouseArea { id: mark; anchors.fill: parent; hoverEnabled: true; onClicked: root.more() }
     }
 }

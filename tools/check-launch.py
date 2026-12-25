@@ -63,6 +63,9 @@ keys(*KEY); check('the key again closes it', state()['open'], False)
 opened(); keys('esc'); check('Esc closes it', state()['open'], False)
 check('the window has the focus back', active(), 'typing')
 opened(); keys('at:2300,1350', 'click'); check('a click beside it closes it', state()['open'], False); keys('at:1800,1300')
+note = inside('notify-send', '-p', '-u', 'critical', 'it stands'); time.sleep(.6)
+keys('at:1000,27'); opened(); keys('esc'); check('it has the keys with the pointer on the bar and a critical notification too', state()['open'], False); keys('at:1800,1300')
+inside('busctl', '--user', 'call', 'org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications', 'CloseNotification', 'u', note)
 opened(); keys('+super', 'a', '-super', 'wait:200'); check('Super+A opens the bell instead', (state()['open'], 'aryshell-popout' in layers()), (False, True)); keys('esc')
 s = opened('zz'); keys('esc'); check('it starts empty every time', (s['query'], opened()['query']), ('zz', '')); keys('esc')
 keys('+super', '+space', 'wait:30', '-space', '-super', *typed('texty'), 'wait:300'); s = state(); check('keys right after it are not lost', s['query'][-4:], 'exty'); keys('esc')
@@ -70,7 +73,20 @@ keys('+super', '+space', 'wait:30', '-space', '-super', *typed('texty'), 'wait:3
 # ---- apps and windows
 s = opened('bra'); check('bra: Brave is first', s['id'], 'app:brave-browser'); keys('enter'); wait(lambda: active() == 'brave-browser')
 check('Enter starts it, without %U, and it has the focus', (runs(), active()), (['brave'], 'brave-browser'))
-focus('typing'); s = opened('bra'); check('open: its window comes first', s['id'][:7], 'window:'); keys('enter'); check('Enter goes there', (active(), started.exists()), ('brave-browser', False))
+focus('typing'); s = opened('bra'); check('open: the program first, its window next', [i.split(':')[0] for i in s['listed'][:2]], ['app', 'window']); keys('down', 'enter')
+check('the second one goes there', (active(), started.exists()), ('brave-browser', False))
+# Two floating windows on one place, the pointer over them: what is chosen is on top and keeps the keys.
+def middle(): subprocess.run([tools / 'nest.sh', 'in', 'grim', '-g', '1270,690 20x20', '-t', 'ppm', nest / 'middle.ppm']); return (nest / 'middle.ppm').read_bytes()[-1200:]
+for cls, colour in ('under', '#ff0000'), ('over', '#0000ff'):
+    subprocess.Popen([tools / 'nest.sh', 'in', '/usr/bin/kitty', '--config', 'NONE', '-o', 'confirm_os_window_close=0', '-o', 'background=' + colour, '--class', cls, '--title', cls + 'neath', 'cat'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    wait(lambda: active() == cls); inside('hyprctl', 'dispatch', 'hl.dsp.window.float({ action = "enable" })'); inside('hyprctl', 'dispatch', 'hl.dsp.window.resize({ x = 1200, y = 800 })'); inside('hyprctl', 'dispatch', 'hl.dsp.window.center()')
+def red(): return middle()[:3] == b'\xff\x00\x00'
+keys('at:1280,700'); focus('over'); check('one covers the other', (active(), red()), ('over', False))
+opened('underneath', 'enter', 'at:1284,704', 'wait:300'); check('chosen in the launcher: in front, with the keys', (active(), red()), ('under', True))
+keys('+super', 'tab', 'wait:400', '-super', 'wait:600', 'at:1280,700', 'wait:300'); check('and in the window switcher', (active(), red()), ('over', False))
+opened('typing', 'enter', 'wait:300', 'by:3,3', 'wait:300'); check('a tiled one below them keeps the keys when the mouse moves', active(), 'typing')
+for cls in 'under', 'over': inside('hyprctl', 'dispatch', f'hl.dsp.window.close({{ window = "class:^({cls})$" }})')
+keys('at:1800,1300'); focus('typing')
 s = opened('eclair'); check('without the accent', s['id'], 'app:words'); keys('enter'); check('quoted words stay together', runs(), ['words two words'])
 s = opened('writer lett'); check('by what it is', s['id'], 'app:words'); keys('esc')
 opened('texty', 'enter'); check('a terminal app gets a terminal', runs(), ['kitty -e standin inside'])
@@ -97,7 +113,17 @@ check('a name full of shell signs is only a name', (runs(), (home / 'owned').exi
 s = opened('$(touch owned)', 'wait:800', 'enter'); time.sleep(.3); keys('esc'); check('and so is what is typed', (list(home.rglob('owned')), started.exists() and runs()), ([], [f'xdg-open {home}/Documents/{odd}']))
 s = opened('', *['tab'] * 6, 'wait:200'); check('projects, last changed first', [Path(i).name for i in s['listed']], ['site', 'engine']); keys('enter'); check('open in the editor', runs(), [f'code {home}/work/site'])
 
+# ---- slips, and what stands behind what
+for text, want in ('brvae', 'app:brave-browser'), ('ecliar', 'app:words'), ('shutdwon', 'do:shut down'): s = opened(text); check('a slip: ' + text, s['id'], want); keys('esc')
+app('lockable', 'Lockable', 'standin lockable'); time.sleep(1.5)
+s = opened('lock'); check('a program before a command that begins alike', s['listed'][:2], ['app:lockable', 'do:lock']); keys('esc'); (data / 'applications/lockable.desktop').unlink()
+s = opened('wifi', 'wait:800'); check('a switch', s['id'], 'do:wi-fi'); keys('esc')
+s = opened('window switcher', 'wait:800'); check('a shortcut, and the web at the end', (s['listed'][0], s['listed'][-1]), ('key:super + tab', 'web')); keys('esc')
+s = opened('nothing like it', 'wait:1000', 'enter'); check('the web alone: with the default browser', runs(), ['xdg-open https://duckduckgo.com/?q=nothing%20like%20it'])
+s = opened('ecl', '+alt', '1', '-alt'); check('Alt+1 takes the first', runs()[:1], ['words two words'])
+
 # ---- sums
+for text, want in ('2+2', 'sum'), ('15*80', 'sum'), ('2026-12-25', 'web'), ('7 zip', 'web'): s = opened(text, 'wait:900'); check('without "=": ' + text, s['listed'][0], want); keys('esc')
 for text, want in ('=2+2', '4'), ('= 2*(3+4)', '14'), ('=0.1+0.2', '0.3'): opened(text, 'enter', 'wait:300'); check(text, (clipboard(), state()['said']), (want, f'{want}: copied'))
 sums = {'2*(3+4)^2': '98', '-2^2': '-4', '2^-1': '0.5', '200+10%': '220', '15% * 80': '12', '200-50%': '100', 'sqrt(16)+pi*0': '4', '2pi': '6.28318530718', '1,5*2': '3', '1e3': '1000', '10/4/5': '0.5',
         'round(2.6)': '3', '100*50%+1': '51', '1/0': '', '2+': '', '(2': '', '2 2': '', '3!': '', 'constructor(1)': '', 'alert(1)': '', '(' * 5000: ''}
@@ -122,12 +148,13 @@ inside('qs', '-c', 'aryshell', 'ipc', 'call', 'clipboard', 'forget'); check('for
 
 # ---- keys
 s = opened('', '+ctrl', 'k', '-ctrl', 'wait:500'); binds = [b for b in hypr('binds') if not b['submap']]
-check('Ctrl+K: every key Hyprland has', (s['tab'], s['rows']), ('keys', len(binds)))
-check('with its name and what it does', 'super + space = command: apps, windows, files, games, sums, settings' in s['notes'], True)
-check('none without words', [n for n in s['notes'] if n.endswith('= ') or 'nil' in n], []); keys('esc')
+shown = sum(int(m[2]) - int(m[1]) + 1 if (m := re.search(r'(\d) to (\d) =', n)) else 1 for n in s['notes'])
+check('Ctrl+K: every key Hyprland has', (s['tab'], shown), ('keys', len([b for b in binds if b['description'] or not b['non_consuming']])))
+check('with its name and what it does', 'super + space = launcher: apps, windows, files, games, sums, settings' in s['notes'], True)
+check('none without words, none with raw ones', [n for n in s['notes'] if n.endswith('= ') or re.search(r'\bnil\b|hyprctl|noctalia|wpctl', n)], []); keys('esc')
 
 # ---- commands
-s = opened('>'); check('> lists the commands', s['listed'], ['do:' + c for c in ('lock', 'light', 'dark', 'stay awake', 'do not disturb', 'record', 'copy text', 'wallpaper', 'theme', 'suspend', 'log out', 'reboot', 'power off')]); keys('esc')
+s = opened('>'); check('> lists the commands', s['listed'], ['do:' + c for c in ('lock', 'light', 'dark', 'wi-fi', 'bluetooth', 'do not disturb', 'night light', 'stay awake', 'volume mute', 'brightness up', 'brightness down', 'timer', 'screenshot', 'record', 'copy text', 'wallpaper', 'theme', 'settings', 'sleep', 'log out', 'restart', 'shut down')]); keys('esc')
 quiet = lambda: json.loads(inside('qs', '-c', 'aryshell', 'ipc', 'call', 'shell', 'notices'))['quiet']
 opened('>dist', 'enter', 'wait:100'); check('do not disturb: on, and it says so', (quiet(), state()['said'], 'aryshell-said' in layers(), state()['open']), (True, 'do not disturb: on', True, False))
 opened('>dist', 'enter'); check('and off', (quiet(), state()['said']), (False, 'do not disturb: off')); time.sleep(2); check('the message leaves', 'aryshell-said' in layers(), False)
@@ -135,11 +162,11 @@ helps = subprocess.run(['sed', '-n', '/^case/,$p', tools / '../bin/aryshell'], c
 for name, part in ('light', '"light '), ('dark', '"dark '), ('stay awake', '"awake toggle'), ('lock', '"lock '), ('wallpaper', '"wallpaper '), ('theme', '"theme '):
     if part in helps: print('     not checked here, it is built:', name); continue
     opened('>' + name, 'enter', 'wait:300'); check(name + ', which is not there yet, says so', state()['said'], name + ': not in this version yet')
-for name in 'suspend', 'log out', 'reboot', 'power off':
+for name in 'sleep', 'log out', 'restart', 'shut down':
     s = opened('>' + name, 'enter'); check(name + ' asks', (s['armed'], s['open']), ('do:' + name, True))
     keys('esc'); check('  Esc says no', (state()['armed'], state()['open']), ('', True)); keys('esc')
 s = opened('>power', 'enter', 'down'); check('going on says no too', (s['armed'], s['rows']), ('', 4)); keys('esc')
-opened('>reboot'); keys('+enter', 'wait:1500', '-enter'); check('holding Enter down is one Enter', (state()['armed'], state()['open']), ('do:reboot', True)); keys('esc', 'esc')
+opened('>restart'); keys('+enter', 'wait:1500', '-enter'); check('holding Enter down is one Enter', (state()['armed'], state()['open']), ('do:restart', True)); keys('esc', 'esc')
 inside(tools / '../bin/aryshell', 'shell', 'on'); time.sleep(1); ask = lambda: inside('qs', '-c', 'aryshell', 'ipc', 'call', 'command', 'ask')
 said = [ask(), ask()]; time.sleep(.6); said.append(ask()); check('asked, a second Enter at once is not an answer, one after half a second is', said, ['test', 'test', 'test test'])
 check('nothing was switched off', (nest / 'power').read_text() if (nest / 'power').exists() else '', '')
@@ -164,7 +191,7 @@ inside('hyprctl', 'dispatch', 'hl.dsp.window.close({ window = "class:^(brave-bro
 logs = [log.read_text(errors='replace'), *(p.read_bytes().decode(errors='replace') for p in nest.glob('quickshell/**/*log*') if p.is_file()), *(p.read_text() for p in (nest / 'state/aryshell').iterdir() if p.is_file())]
 check('no copied text in a log or a file', any('TOPSECRET' in text or 'second' in text for text in logs), False)
 inside(tools / '../bin/aryshell', 'shell', 'beside'); time.sleep(.5); keys(*KEY); binds = [b['description'] for b in hypr('binds') if not b['submap']]
-check('beside another shell: no launcher and no key of ours for it', ('aryshell-command' in layers(), 'clipboard' in binds, any(b.startswith('command:') for b in binds)), (False, False, False))
-problems = [line for line in logs[0].splitlines() if ('WARN' in line or 'ERROR' in line) and 'Qt 6.1' not in line and 'hero.png' not in line and 'panel.png' not in line and not any(known in line for known in ('quickshell.network', 'qt.svg', 'polkit'))]
+check('beside another shell: no launcher and no key of ours for it', ('aryshell-command' in layers(), 'clipboard' in binds, any(b.startswith('launcher:') for b in binds)), (False, False, False))
+problems = [line for line in logs[0].splitlines() if ('WARN' in line or 'ERROR' in line) and 'Qt 6.1' not in line and 'hero.png' not in line and 'panel.png' not in line and not any(known in line for known in ('quickshell.network', 'UPower', 'qt.svg', 'polkit'))]
 check('no warning in the log', problems, [])
 sys.exit(nestlib.failed > 0)

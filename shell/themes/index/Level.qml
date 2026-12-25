@@ -26,11 +26,11 @@ Item {
         width: root.side - 14
         s: root.s
         color: mute.containsMouse ? root.s.accText : root.s.fg
-        font.pixelSize: 15
+        font.pixelSize: 16
         text: root.label
         MouseArea { id: mute; anchors { fill: parent; margins: -8 } enabled: !!root.node; hoverEnabled: enabled; onClicked: if (root.node.audio) root.node.audio.muted = !root.dim }
     }
-    Mono { visible: root.note; x: root.side; anchors.verticalCenter: parent.verticalCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: root.note }
+    Mono { visible: root.note; x: root.side; anchors.verticalCenter: parent.verticalCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: root.note }
     Rectangle {
         id: track
         visible: !root.note
@@ -47,5 +47,5 @@ Item {
             onWheel: event => root.put(Math.max(0, Math.min(Math.max(1, root.value), root.value + (event.angleDelta.y > 0 ? 0.05 : -0.05))))
         }
     }
-    Mono { visible: !root.note; anchors { right: parent.right; verticalCenter: parent.verticalCenter } s: root.s; color: root.dim ? root.s.muted : root.s.fg; font.pixelSize: 15; text: root.dim ? "off" : Math.round(100 * root.value) }
+    Mono { visible: !root.note; anchors { right: parent.right; verticalCenter: parent.verticalCenter } s: root.s; color: root.dim ? root.s.muted : root.s.fg; font.pixelSize: 16; text: root.dim ? "off" : Math.round(100 * root.value) }
 }

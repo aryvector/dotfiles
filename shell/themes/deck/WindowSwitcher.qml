@@ -16,8 +16,9 @@ PanelWindow {
     required property var t
     readonly property var k: Object.assign({}, t, { c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark })
     readonly property var c: k.c
-    readonly property real unit: (screen?.height ?? 1440) / 1440   // the window has no size until it is shown
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)   // the window has no size until it is shown
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real tall: (screen?.height ?? 1440) / unit
     readonly property bool home: Themes.now.theme === t.id         // the bars and the keys of this theme are there too
 
     property int team: 0            // index in Windows.teams: the sector with the keys
@@ -87,7 +88,7 @@ PanelWindow {
     function go() {
         const space = Windows.teams[team];
         if (lock) {
-            Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${lock.address}" })`);
+            Windows.go(lock);
         } else if (space && team !== Windows.current) {
             Windows.enter(space);
         }
@@ -155,16 +156,16 @@ PanelWindow {
     readonly property var plan: {
         const n = Math.max(1, Windows.teams.length), room = Map.room(Hyprland.focusedMonitor ?? { width: 2560, height: 1440, scale: 1, lastIpcObject: {} });
         const shape = room.w / room.h, cols = n < 7 ? 3 : n < 13 ? 4 : 5, rows = Math.ceil(n / cols);
-        const most = Qt.size(wide - 432, 1088), other = 82 + (rows > 1 ? 142 : 88), gap = rows === 2 ? 78 : 36;
+        const most = Qt.size(wide - 432, tall - 352), other = 82 + (rows > 1 ? 142 : 88), gap = rows === 2 ? 78 : 36;
         const w = Math.min(800, (most.width - 64 - 48 * (cols - 1)) / cols, ((most.height - other - gap * (rows - 1)) / rows - 32) * shape), h = w / shape;
         // Up to three sectors leave the second row to what the lock holds, large.
         const stage = rows > 1 ? 0 : most.height - other - h - 32;
         const width = Math.max(1700, cols * w + 48 * (cols - 1) + 64), height = other + stage + rows * (h + 32) + gap * (rows - 1);
         const inset = (width - cols * w - 48 * (cols - 1)) / 2;
-        return { w, h, stage, x: (wide - width) / 2, y: 54 + (1440 - 108 - height) / 2, width, height,
+        return { w, h, stage, x: (wide - width) / 2, y: 54 + (tall - 108 - height) / 2, width, height,
             at: i => Qt.point(inset + (i % cols) * (w + 48), 82 + Math.floor(i / cols) * (h + 32 + gap) + 32) };
     }
-    readonly property var places: Windows.teams.map(team => Map.arrange(team.windows))
+    readonly property var places: Windows.teams.map(team => Map.arrange(team.windows, [126 / plan.w, 62 / plan.h]))      // room for the drawing, a name and the key
     // The place of a window on the sheet of the map, null when it is not known.
     function spot(w) {
         const i = Windows.teams.findIndex(team => team.windows.includes(w)), at = places[i]?.find(one => one[0] === w)?.[1];
@@ -201,12 +202,12 @@ PanelWindow {
 
     Item {
         width: root.wide
-        height: 1440
+        height: root.tall
         scale: root.unit
         transformOrigin: Item.TopLeft
 
         // The bars stay in view: the small map and the status line belong to this one.
-        Rectangle { y: root.home ? 64 : 0; width: parent.width; height: root.home ? 1440 - 108 : 1440; color: Qt.alpha(root.c.bg, 0.86) }
+        Rectangle { y: root.home ? 64 : 0; width: parent.width; height: root.home ? parent.height - 108 : parent.height; color: Qt.alpha(root.c.bg, 0.86) }
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
@@ -343,11 +344,21 @@ PanelWindow {
                         color: win.on ? root.c.acc : root.c.card
                         Emblem { id: icon; k: root.k; w: win.w; x: 4; anchors.verticalCenter: parent.verticalCenter; width: win.strip - 8; height: width }
                         M {
+                            id: called
                             anchors { left: icon.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                            width: marks.x - x - 6
+                            width: Math.min(implicitWidth, marks.x - x - 6)
                             text: win.app.name.toLowerCase()
                             color: win.on ? root.c.onAcc : root.c.fg
                             font { bold: true; pixelSize: win.strip > 30 ? 16 : 14 }
+                        }
+                        M {
+                            id: said
+                            anchors { left: called.right; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            width: marks.x - x - 6
+                            visible: width > 50
+                            text: Apps.title(win.w)
+                            color: win.on ? root.c.onAcc : root.c.muted
+                            font.pixelSize: 14
                         }
                         Row {
                             id: marks
@@ -356,6 +367,15 @@ PanelWindow {
                             Tag { k: root.k; visible: win.w === root.from && win.width > 230; hollow: true; text: "from" }
                             Key { k: root.k; visible: win.slot >= 0 && win.slot < 8 && win.width > 90; text: "JKLMUIOP"[win.slot] ?? ""; implicitHeight: win.strip - 10; implicitWidth: 24 }
                         }
+                    }
+
+                    // A narrow one has its title at the foot.
+                    Rectangle {
+                        visible: !said.visible && foot.text && win.height > 74
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: win.border.width }
+                        height: 21
+                        color: win.on ? root.c.lit : root.c.card
+                        M { id: foot; x: 6; width: parent.width - 10; anchors.verticalCenter: parent.verticalCenter; text: Apps.title(win.w); color: win.on ? root.c.fg : root.c.muted; font.pixelSize: 13 }
                     }
 
                     MouseArea {

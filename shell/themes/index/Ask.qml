@@ -6,16 +6,17 @@ Frame {
     id: root
     readonly property var words: ({
         vpn: ["vpn off?", "Your real address becomes visible at once.", "yes, turn it off"],
-        suspend: ["suspend?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "yes, suspend"],
-        reboot: ["reboot?", "What is not saved is lost, downloads stop.", "yes, reboot"],
-        poweroff: ["power off?", "What is not saved is lost, downloads stop.", "yes, power off"]
+        suspend: ["sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "yes, sleep"],
+        logout: ["log out?", "Every program is closed. What is not saved is lost.", "yes, log out"],
+        reboot: ["restart?", "What is not saved is lost, downloads stop.", "yes, restart"],
+        poweroff: ["shut down?", "What is not saved is lost, downloads stop.", "yes, shut down"]
     })[Switches.ask] ?? ["", "", ""]
     visible: Switches.ask !== ""
     height: 232
     crumbs: ["control", "are you sure"]
     MouseArea { z: -1; anchors.fill: parent }
     Serif { x: 24; y: 18; s: root.s; font.pixelSize: 44; text: root.words[0] }
-    Mono { x: 24; y: 80; width: parent.width - 48; s: root.s; color: root.s.muted; font.pixelSize: 15; text: root.words[1] }
+    Mono { x: 24; y: 80; width: parent.width - 48; s: root.s; color: root.s.muted; font.pixelSize: 16; text: root.words[1] }
     Row {
         x: 24; y: 130
         spacing: 12

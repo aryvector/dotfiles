@@ -34,6 +34,8 @@ if bars then
     bar_text_font = "DotGothic16, JetBrains Mono, Noto Sans Mono", bar_text_size = 24, bar_text_align = "left",
     bar_padding = 14, bar_part_of_window = true, bar_precedence_over_border = true,
   } } })
+  -- A plate of light to press on, as every lit thing here.
+  bars.add_button({ bg_color = rgb(c.ink), fg_color = rgb(c.void), size = 28, icon = "✕", action = "hyprctl -q dispatch 'hl.dsp.window.close()'" })
   hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
 end
 

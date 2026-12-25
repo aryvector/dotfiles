@@ -1,7 +1,7 @@
 import QtQuick
 import qs.services
 
-// The second yes: for the VPN and for the power, in the lamp in the middle of the screen. It stands away from the place
+// The second yes: for the VPN, the way out and the power, in the lamp in the middle of the screen. It stands away from the place
 // that was clicked, so a double click does not answer. `small`: in a list above the bar.
 Rectangle {
     id: root
@@ -10,9 +10,10 @@ Rectangle {
     readonly property color ink: "#0a0a08"
     readonly property var words: ({
         vpn: ["vpn off?", "your real address becomes visible at once", "yes, turn it off"],
-        suspend: ["suspend?", Switches.here.some(s => s.name === "awake" && s.on) ? "stay awake is on: the computer will refuse" : "the screen locks first", "yes, suspend"],
-        reboot: ["reboot?", "what is not saved is lost, downloads stop", "yes, reboot"],
-        poweroff: ["power off?", "what is not saved is lost, downloads stop", "yes, power off"]
+        suspend: ["sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "stay awake is on: the computer will refuse" : "the screen locks first", "yes, sleep"],
+        logout: ["log out?", "every program closes, what is not saved is lost", "yes, log out"],
+        reboot: ["restart?", "what is not saved is lost, downloads stop", "yes, restart"],
+        poweroff: ["shut down?", "what is not saved is lost, downloads stop", "yes, shut down"]
     })[Switches.ask] ?? ["", "", ""]
     visible: Switches.ask !== ""
     width: 680

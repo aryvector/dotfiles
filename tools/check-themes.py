@@ -28,7 +28,8 @@ about['parts'].update(cursor=['borrowed', 'the one of manga page'], fetch=['borr
 (themes / 'test/theme.json').write_text(json.dumps(about))
 # Every call for the programs outside the shell is written down.
 apps = copy / 'tools/apps.py'
-apps.write_text(apps.read_text().replace('import fcntl', "import os, sys\nopen(os.environ['XDG_STATE_HOME'] + '/apps.log', 'a').write(' '.join(sys.argv[1:]) + '\\n')\nimport fcntl", 1))
+code = apps.read_text(); assert code.count('\nimport contextlib') == 1
+apps.write_text(code.replace('\nimport contextlib', "\nimport os, sys\nopen(os.environ['XDG_STATE_HOME'] + '/apps.log', 'a').write(' '.join(sys.argv[1:]) + '\\n')\nimport contextlib", 1))
 (themes / 'broken/theme.json').write_text(json.dumps({**about, 'id': 'broken', 'name': 'broken theme', 'order': 91}))
 (themes / 'broken/Bar.qml').write_text('import QtQuick\nItem { required property var t; oops }\n')
 
@@ -101,7 +102,7 @@ try:
     listed = inside(bin, 'theme', 'list').splitlines()
     check('the list: eleven themes and the two of this test, the one that is on has a star', (len(listed), listed[0]), (13, '* menu       main menu'))
     cost('idle, main menu')
-    check('a theme that is not built is refused', ('is not a theme that is built' in subprocess.run([tools / 'nest.sh', 'in', bin, 'theme', 'manga'], capture_output=True, text=True).stderr, saved()['theme']), (True, 'menu'))
+    check('a theme that is not built is refused', ('is not a theme' in subprocess.run([tools / 'nest.sh', 'in', bin, 'theme', 'manga'], capture_output=True, text=True).stderr, saved()['theme']), (True, 'menu'))
     state.write_text(json.dumps({**saved(), 'theme': 'manga'})); time.sleep(.5)
     check('also when the file says so', (on(), saved()['theme']), ('menu', 'menu'))
     took = to('test')

@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.core
 import qs.services
+import "Words.js" as Words
 
 // The switches: a column of cards at the right edge. Super+X or a click on blink in the bar; Esc or a click elsewhere
 // closes it. Beside the launcher it stands as a guest, see themes/README.md. What is behind a line opens as a card beside the column.
@@ -14,7 +15,7 @@ PanelWindow {
     required property var t
     required property var bar
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property real wide: (screen?.width ?? 2560) / unit
     readonly property bool guest: Busy.sheet !== "config"
     property string drawer: ""           // Networks, Devices, Outputs or Pending
@@ -58,7 +59,7 @@ PanelWindow {
     Item {
         id: sheet
         width: root.wide
-        height: 1360
+        height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
@@ -77,7 +78,7 @@ PanelWindow {
         Item {
             id: column
             x: root.wide - 700; y: 24
-            width: 636; height: 1190
+            width: 636; height: 1218
             NumberAnimation on x { running: Look.motion !== "none"; from: root.wide - 560; to: root.wide - 700; duration: 160; easing.type: Easing.OutBack }
 
             Sheet {
@@ -90,6 +91,13 @@ PanelWindow {
                 // What the last press did, or whose machine this is.
                 fact: Switches.said ? `<font color="${root.c.accText}"><b>${Switches.said.replace(/[&<]/g, "")}</b></font>`
                     : `<font color="${root.c.accText}"><b>${Quickshell.env("USER")}</b></font> · up ` + (minutes >= 1440 ? Math.floor(minutes / 1440) + " d " : "") + (minutes >= 60 ? Math.floor(minutes / 60) % 24 + " h" : Math.floor(minutes) + " min")
+                Row {
+                    visible: Switches.said.length < 24
+                    x: 130; y: -38
+                    spacing: 10
+                    Button { height: 30; text: "settings"; onClicked: { root.leave(); if (root.guest) Command.done(); Settings.show() } }
+                    Button { height: 30; text: "every key"; onClicked: { root.leave(); if (root.guest) Command.show("keys"); else Hyprland.dispatch('hl.dsp.event("aryshell command keys")') } }
+                }
                 Grid {
                     columns: 2
                     columnSpacing: 20; rowSpacing: 8
@@ -126,9 +134,9 @@ PanelWindow {
 
             Sheet {
                 id: levels
-                anchors { top: switches.bottom; topMargin: 30 }
+                anchors { top: switches.bottom; topMargin: 24 }
                 readonly property bool light: Switches.tools.includes("ddcutil") && (!root.guest || Brightness.here)     // a guest does not ask the monitor
-                width: 636; height: light ? 204 : 166
+                width: 636; height: (light ? 204 : 166) + (song.visible ? 54 : 0)
                 shadow: root.t.dark.pink
                 head: "levels"
                 Mono {
@@ -148,22 +156,45 @@ PanelWindow {
                     Mixer { t: root.t; c: root.c; node: Audio.speaker; label: "sound" }
                     Mixer { t: root.t; c: root.c; node: Audio.microphone; label: "mic"; tone: root.t.dark.pink }
                     Level { visible: levels.light; t: root.t; c: root.c; label: "screen"; value: Brightness.value; tone: root.t.dark.cream; note: Brightness.note ?? ""; onMoved: v => Brightness.put(v) }
+                    Item {
+                        id: song
+                        visible: !!Media.player
+                        width: parent.width; height: 54
+                        Dashes { y: 6; width: parent.width; color: root.c.faint; opacity: 0.6 }
+                        Mono { t: root.t; y: 14; width: skip.x - 14; text: Media.title.toLowerCase(); color: root.c.fg; font { pixelSize: 15; bold: true } }
+                        Small { y: 34; width: skip.x - 14; text: (Media.playing ? "" : "paused · ") + (Media.artist || "a song").toLowerCase() }
+                        Row {
+                            id: skip
+                            anchors.right: parent.right
+                            y: 16
+                            spacing: 9
+                            component Knob: Button {
+                                id: knob
+                                property string sign
+                                width: 46
+                                Picto { anchors.centerIn: parent; width: 16; height: 16; field: 20; solid: true; path: knob.sign; color: knob.on ? root.c.ink : root.c.fg }
+                            }
+                            Knob { visible: Media.canPrevious; sign: "M4 4h2.5v12H4zM16 4v12L7.500 10z"; onClicked: Media.previous() }
+                            Knob { on: true; sign: Media.playing ? "M5 4h3.5v12H5zM11.500 4H15v12h-3.5z" : "M6 3.500v13l10.500-6.500z"; onClicked: Media.toggle() }
+                            Knob { visible: Media.canNext; sign: "M13.500 4H16v12h-2.500zM4 4v12l8.5-6z"; onClicked: Media.next() }
+                        }
+                    }
                 }
             }
 
             Sheet {
-                id: focus
-                anchors { top: levels.bottom; topMargin: 30 }
-                width: Updates.here ? 300 : 636; height: 240
+                id: timer
+                anchors { top: levels.bottom; topMargin: 24 }
+                width: 300; height: Updates.here ? 196 : 416
                 shadow: root.t.dark.acc
-                head: Pomodoro.resting ? "a break" : "focus"
+                head: Pomodoro.resting ? "a break" : Pomodoro.name
                 fact: Pomodoro.today ? Pomodoro.today + " today" : ""
-                readonly property bool begun: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work
-                readonly property real part: Math.max(0.001, Math.min(0.999, Pomodoro.left / (Pomodoro.resting ? Pomodoro.rest : Pomodoro.work)))
+                readonly property bool begun: Pomodoro.begun
+                readonly property real part: Math.max(0.001, Math.min(0.999, Pomodoro.left / Pomodoro.total))
                 Rectangle { width: 84; height: 84; radius: 42; color: root.c.bg; border { width: 4; color: root.c.edge } }
-                Rectangle { visible: focus.part > 0.99; x: 8; y: 8; width: 68; height: 68; radius: 34; color: root.t.dark.acc; border { width: 2; color: root.c.ink } }
+                Rectangle { visible: timer.part > 0.99; x: 8; y: 8; width: 68; height: 68; radius: 34; color: root.t.dark.acc; border { width: 2; color: root.c.ink } }
                 Shape {
-                    visible: focus.part <= 0.99
+                    visible: timer.part <= 0.99
                     width: 84; height: 84
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
@@ -172,24 +203,24 @@ PanelWindow {
                         fillColor: Pomodoro.resting ? root.t.dark.blue : root.t.dark.acc
                         startX: 42; startY: 42
                         PathLine { x: 42; y: 8 }
-                        PathArc { x: 42 + 34 * Math.sin(2 * Math.PI * focus.part); y: 42 - 34 * Math.cos(2 * Math.PI * focus.part); radiusX: 34; radiusY: 34; useLargeArc: focus.part > 0.5 }
+                        PathArc { x: 42 + 34 * Math.sin(2 * Math.PI * timer.part); y: 42 - 34 * Math.cos(2 * Math.PI * timer.part); radiusX: 34; radiusY: 34; useLargeArc: timer.part > 0.5 }
                         PathLine { x: 42; y: 42 }
                     }
                 }
                 Mono { t: root.t; x: 98; y: 12; text: Pomodoro.time; color: root.c.fg; font { pixelSize: 38; bold: true } }
-                Small { x: 99; y: 58; text: Pomodoro.resting ? "stand up, look far" : "of 25:00" }
+                Small { x: 99; y: 58; text: Pomodoro.resting ? "stand up, look far" : `of ${Math.floor(Pomodoro.total / 60)}:00` }
                 Row {
-                    x: 3; y: 108
+                    x: 3; y: 96
                     spacing: 14
                     Button { text: Pomodoro.running ? "pause" : "start"; on: true; onClicked: Pomodoro.toggle() }
-                    Button { visible: focus.begun; text: "again"; onClicked: Pomodoro.reset() }
+                    Button { visible: timer.begun; text: "again"; onClicked: Pomodoro.reset() }
                 }
             }
             Sheet {
                 id: updates
                 visible: Updates.here
-                anchors { top: levels.bottom; topMargin: 30 }
-                x: 336; width: 300; height: 240
+                anchors { top: timer.bottom; topMargin: 24 }
+                width: 300; height: 196
                 shadow: root.t.dark.blue
                 head: "updates"
                 readonly property var list: Updates.list
@@ -205,60 +236,49 @@ PanelWindow {
                     Mono { t: root.t; visible: !updates.list.length; text: Updates.busy ? "looking…" : Updates.state === "failed" ? "no answer" : Updates.state ? "all new" : "who knows"; color: root.c.fg; font { pixelSize: 22; bold: true } }
                     Small { visible: !updates.list.length; width: parent.width; text: Updates.busy ? "asking the mirrors" : Updates.state === "failed" ? "is the network there?" : Updates.state ? "nothing to install" : "super + x asks" }
                 }
-                Blink { visible: !updates.list.length; t: root.t; light: Look.light; x: 160; y: 66; width: 92; mood: Updates.busy ? "busy" : Updates.state === "failed" ? "sad" : "idle" }
+                Blink { visible: !updates.list.length; t: root.t; light: Look.light; x: 160; y: 56; width: 92; mood: Updates.busy ? "busy" : Updates.state === "failed" ? "sad" : "idle" }
                 Row {
                     visible: updates.list.length > 0
-                    x: 3; y: 108
+                    x: 3; y: 96
                     spacing: 14
                     Button { text: "update"; on: true; onClicked: { Updates.install(); if (root.guest) Command.done() } }
                     Button { text: "list"; onClicked: root.more("Pending", updates) }
                 }
             }
 
+            // The month. The arrows, or the wheel over it, turn its pages.
             Sheet {
-                id: keys
-                anchors { top: focus.bottom; topMargin: 30 }
-                width: 636; height: 154
+                id: month
+                anchors { top: levels.bottom; topMargin: 24 }
+                x: 336; width: 300; height: 416
                 shadow: root.t.dark.pink
-                head: "keys you forget"
+                head: Settings.date(days.first, days.turn ? "MMM yyyy" : "MMMM").toLowerCase()
+                Turns { anchors { right: parent.right; rightMargin: -8 } y: -38; t: root.t; c: root.c; onTurned: by => days.turn += by }
+                Days { id: days; t: root.t; c: root.c; width: 252; row: 36; turns: true; today: clock.date; dates: Todo.tasks.filter(task => task.when) }
                 Mono {
-                    parent: keys
                     t: root.t
-                    anchors { right: parent.right; rightMargin: 24 }
-                    y: 20
-                    text: "all of them ›"
-                    color: every.containsMouse ? root.c.fg : root.c.accText
-                    font { pixelSize: 14; bold: true; underline: every.containsMouse }
-                    MouseArea { id: every; anchors { fill: parent; margins: -10 } hoverEnabled: true; onClicked: { root.leave(); if (root.guest) Command.show("keys"); else Hyprland.dispatch('hl.dsp.event("aryshell command keys")') } }
+                    visible: !back.visible
+                    y: 262; width: parent.width
+                    wrapMode: Text.Wrap; maximumLineCount: 3
+                    readonly property var due: isNaN(days.hovered) ? [] : days.due(days.hovered)
+                    readonly property var next: Todo.next
+                    text: due.length ? due.map(task => (task.time ? Settings.time(task.when) + " " : "") + task.what).join(", ") : next ? Words.due(next, clock.date, Settings.date) + (next.time ? " " + Settings.time(next.when) : "") + " " + next.what : "no plans with a date"
+                    color: next ? root.c.fg : root.c.muted
+                    font.pixelSize: 15
                 }
-                Grid {
-                    columns: 2
-                    columnSpacing: 18; rowSpacing: 10
-                    Repeater {
-                        model: [["super", "letter", "go to that app"], ["super", "v", "clipboard"], ["super", "tab", "every window"], ["super", "a", "notes"]]
-                        Row {
-                            id: one
-                            required property var modelData
-                            width: 285; height: 33
-                            spacing: 8
-                            Key { t: root.t; text: one.modelData[0] }
-                            Key { t: root.t; text: one.modelData[1] }
-                            Mono { t: root.t; height: 30; verticalAlignment: Text.AlignVCenter; text: one.modelData[2]; color: root.c.fg; font.pixelSize: 15 }
-                        }
-                    }
-                }
+                Button { id: back; visible: days.turn !== 0; x: 3; y: 300; text: "today"; onClicked: days.turn = 0 }
             }
 
             Row {
                 id: buttons
-                anchors { top: keys.bottom; topMargin: 34 }
+                anchors { top: month.bottom; topMargin: 32 }
                 x: 3
-                spacing: 18
+                spacing: 14
                 Repeater {
-                    model: [["lock", ""], ["sleep", "suspend"], ["restart", "reboot"], ["power off", "poweroff"]]
+                    model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
                     Button {
                         required property var modelData
-                        width: 144; height: 52
+                        width: 115; height: 52
                         size: 15
                         text: modelData[0]
                         on: modelData[1] === "poweroff"
@@ -274,7 +294,7 @@ PanelWindow {
             id: behind
             visible: root.drawer
             x: column.x - 528
-            y: Math.max(24, Math.min(1190 - height, root.drawerY - 24))
+            y: Math.max(24, Math.min(1218 - height, root.drawerY - 24))
             width: 496
             height: inside.height + 76
             shadow: root.t.dark.acc

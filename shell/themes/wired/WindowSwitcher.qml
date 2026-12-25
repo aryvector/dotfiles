@@ -13,8 +13,9 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440   // the window has no size until it is shown
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)   // the window has no size until it is shown
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real foot: (screen?.height ?? 1440) / unit - 88      // where the line with the keys begins
 
     property int team: 0            // index in Windows.teams
     property int space: 0           // its workspace: the index moves when another workspace comes or goes
@@ -28,13 +29,13 @@ PanelWindow {
     readonly property var cells: Page.arrange(slots.map(w => {
         const [w1 = 0, h1 = 648] = w?.lastIpcObject?.size ?? [];
         return { w: w1 / unit, h: h1 / unit, pic: w1 > 0 && Apps.of(w).emblem !== "bitwarden" };
-    }), wide - 128, 1352 - 24 - pageY)
+    }), wide - 128, foot - 24 - pageY)
 
     // ---- the wire: { kind, pole, node, x, w }, spread over the whole width
     readonly property var line: {
         // With all the poles in use there is one more, for a new workspace.
         const poles = wire.poles.some(pole => pole.id === Windows.fresh) ? wire.poles : [...wire.poles, { id: Windows.fresh, mark: String(Windows.fresh), to: String(Windows.fresh), name: "new", index: -1, here: false, nodes: [] }];
-        const nodes = wire.nodes.length, bare = poles.filter(pole => !pole.nodes.length).length, room = wide - 96 - 56 * poles.length;
+        const nodes = wire.poles.reduce((sum, pole) => sum + pole.nodes.length, 0), bare = poles.filter(pole => !pole.nodes.length).length, room = wide - 96 - 56 * poles.length;
         const holes = room / Math.max(1, nodes + bare) >= 120;      // an empty pole keeps the place of a window while there is room
         const w = Math.min(152, Math.floor(room / Math.max(1, nodes + (holes ? bare : 0))));
         const items = [];
@@ -104,7 +105,7 @@ PanelWindow {
     }
     function go() {
         const w = slots[sel], space = Windows.teams[team];
-        if (w) Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+        if (w) Windows.go(w);
         else if (space && team !== Windows.current) Windows.enter(space);
         leave();
     }
@@ -165,12 +166,12 @@ PanelWindow {
     component Hint: Key { t: root.t; c: root.c }
 
     Item {
-        width: root.wide; height: 1440
+        width: root.wide; height: root.foot + 88
         scale: root.unit
         transformOrigin: Item.TopLeft
 
         // ---- the windows of this pole
-        Ground { c: root.c; y: 418; width: parent.width; height: 1352 - y }
+        Ground { c: root.c; y: 418; width: parent.width; height: root.foot - y }
         Repeater {
             model: root.cells
             Rectangle { required property var modelData; x: Math.round(64 + modelData.x + modelData.w / 2) - 1; y: 418; width: 2; height: root.pageY + modelData.y - y; color: root.c.muted
@@ -216,14 +217,14 @@ PanelWindow {
         Row {
             x: 48; y: 92
             Dot { t: root.t; text: "go > "; color: root.c.muted; font.pixelSize: 48 }
-            Dot { id: name; t: root.t; width: Math.min(implicitWidth, 620); text: root.chosen ? Apps.of(root.chosen).name.toLowerCase() : Windows.teams[root.team]?.name ?? ""; color: root.c.fg; font.pixelSize: 48 }
+            Dot { id: name; t: root.t; width: Math.min(implicitWidth, 620); text: root.chosen ? Apps.of(root.chosen).name.toLowerCase() : Windows.teams[root.team] ? Windows.called(Windows.teams[root.team]) : ""; color: root.c.fg; font.pixelSize: 48 }
             Rectangle { y: name.height / 2 - 24; width: 24; height: 48; color: root.c.acc }
             Item { width: 28; height: 1 }
             Column {
                 anchors.verticalCenter: name.verticalCenter
                 spacing: 4
                 Mono { visible: text; t: root.t; width: Math.min(implicitWidth, 620); text: root.chosen ? Apps.title(root.chosen) : "nothing is open here"; color: root.c.fg }
-                Said { text: root.chosen ? [root.chosen === root.here ? "you are here" : "", root.chosen.lastIpcObject.floating ? "floating" : "tiled", (root.chosen.lastIpcObject.size ?? []).join(" × ")].filter(part => part).join(" · ") : `pole ${Windows.teams[root.team]?.mark ?? ""}` }
+                Said { text: root.chosen ? [root.chosen === root.here ? "you are here" : "", root.chosen.lastIpcObject?.floating ? "floating" : "tiled", (root.chosen.lastIpcObject?.size ?? []).join(" × ")].filter(part => part).join(" · ") : `pole ${Windows.teams[root.team]?.mark ?? ""}` }
             }
         }
         Row {
@@ -290,8 +291,8 @@ PanelWindow {
                         Emblem { anchors.centerIn: parent; width: root.box >= 72 ? 64 : root.box >= 40 ? 32 : 20; height: width; t: root.t; c: root.c; w: thing.w; on: thing.on; opacity: thing.on || thing.near || thing.here ? 1 : 0.6 }
                     }
                     Mono { visible: root.box > 60; t: root.t; y: 116; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: thing.own.node?.name ?? ""; color: thing.on ? root.c.acc : thing.near || thing.here ? root.c.fg : root.c.muted }
-                    Said { visible: root.box > 60; x: 4; y: 140; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; text: Apps.title(thing.w) }
-                    Hint { visible: thing.slot >= 0; anchors.horizontalCenter: parent.horizontalCenter; y: 172; keys: ["JKLMUIOP"[thing.slot] ?? ""]; lit: thing.on }
+                    Said { visible: root.box > 60; x: 4; y: 138; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 0.92; text: Apps.title(thing.w) }
+                    Hint { visible: thing.slot >= 0; anchors.horizontalCenter: parent.horizontalCenter; y: 176; keys: ["JKLMUIOP"[thing.slot] ?? ""]; lit: thing.on }
                 }
             }
         }
@@ -308,7 +309,7 @@ PanelWindow {
         }
 
         Rectangle {
-            y: 1352
+            y: root.foot
             width: parent.width; height: 88
             color: root.c.bg
             Rectangle { width: parent.width; height: 1; color: root.c.line }
@@ -382,7 +383,7 @@ PanelWindow {
                 x: Math.max(24, Math.min(root.wide - 24 - width, (root.aim?.x ?? 0) + (root.aim?.w ?? 0) / 2 - width / 2)); y: 412
                 width: tells.width + 40; height: 40
                 color: root.c.acc
-                Mono { id: tells; t: root.t; anchors.centerIn: parent; text: `let go: ${Apps.of(mouse.carried).name.toLowerCase()} moves to ${mouse.over?.index < 0 ? "a new pole" : "pole"} ${mouse.over?.mark ?? ""}`; color: root.c.onAcc }
+                Mono { id: tells; t: root.t; anchors.centerIn: parent; text: `let go: ${Apps.of(mouse.carried).name.toLowerCase()} moves to ${mouse.over?.index < 0 ? "a new pole, " : ""}${Windows.called(mouse.over?.id ?? 1)}`; color: root.c.onAcc }
             }
         }
 

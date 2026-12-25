@@ -21,6 +21,8 @@ Item {
     readonly property color ink: on ? s.acc : s.fg
     readonly property var app: Apps.of(w)
     readonly property alias view: view
+    readonly property var said: [app.name, w?.title ?? ""].filter((part, i, all) => part && (!i || part.toLowerCase() !== all[0].toLowerCase()))
+    readonly property bool narrow: width - (letter ? 44 : 0) < 170      // no room for a name beside the sticker: it stands at the foot
 
     z: carried ? 3 : on ? 2 : floating ? 1 : 0
     rotation: carried ? -4 : 0
@@ -57,10 +59,21 @@ Item {
             color: root.on ? root.s.black : root.s.fg
             textFormat: Text.PlainText
             font { pixelSize: 16; bold: true }
-            text: [root.app.name, root.w?.title ?? ""].filter((part, i, all) => part && (!i || part.toLowerCase() !== all[0].toLowerCase())).join(" · ").replace(/\s+/g, " ")
+            visible: !root.narrow
+            text: root.said.join(" · ").replace(/\s+/g, " ")
         }
     }
     Rectangle { x: 3; y: 40; width: parent.width - 6; height: 3; color: root.ink }
+
+    Rectangle {
+        visible: root.narrow && root.height > 110
+        z: 1
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 3 }
+        height: name.height + 8
+        color: root.on ? root.s.acc : root.s.bg
+        Rectangle { width: parent.width; height: 3; color: root.ink }
+        Mono { id: name; x: 6; y: 6; width: parent.width - 10; s: root.s; color: root.on ? root.s.black : root.s.fg; font { pixelSize: 15; bold: true } wrapMode: Text.WrapAnywhere; maximumLineCount: 2; text: root.said[root.said.length - 1].replace(/\s+/g, " ") }
+    }
 
     Item {
         id: room

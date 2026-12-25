@@ -9,8 +9,8 @@ Item {
     property bool dim: false
     property bool fixed: false           // only shows
     property alias lean: segments.lean   // 0 on something that leans already
-    property color full: t.dark.acc
-    property color empty: t.dark.line
+    property color full: t.now.full
+    property color empty: t.now.line
     signal moved(real value)
     height: 20
 
@@ -27,7 +27,7 @@ Item {
                 height: root.height
                 antialiasing: true
                 color: root.empty
-                Rectangle { visible: parent.part > 0; width: parent.width * parent.part; height: parent.height; antialiasing: true; color: root.dim ? root.t.dark.muted : root.full }
+                Rectangle { visible: parent.part > 0; width: parent.width * parent.part; height: parent.height; antialiasing: true; color: root.dim ? root.t.now.muted : root.full }
             }
         }
     }

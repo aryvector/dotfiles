@@ -9,6 +9,7 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 import "map.js" as Map
+import "due.js" as Due
 
 // The dashboard: one scope on the face behind the desktop. Its inner ring is the day, with noon at the top. The outer
 // ring is the last minute: on the left what the machine did, on the right what came out of the speaker. A line leads
@@ -20,9 +21,8 @@ PanelWindow {
     required property var bar
     readonly property var k: Object.assign({}, t, { c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark })
     readonly property var c: k.c
-    readonly property real unit: screen.height / 1440
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2000)
     readonly property real wide: screen.width / unit
-    readonly property var english: Qt.locale("en_US")
     property real openedAt: Date.now()
     property bool full: false              // the rings come a frame after the rest, so that it opens at once
     property real entry: 1
@@ -51,15 +51,7 @@ PanelWindow {
 
     readonly property var sky: Weather.now
     readonly property var sun: sky ? [new Date(sky.daily.sunrise[0]), new Date(sky.daily.sunset[0])] : null
-    readonly property var orders: [...(Todo.next ? [Todo.next] : []), ...Todo.rest]
     readonly property var today: Todo.tasks.filter(task => task.time && task.when.toDateString() === clock.date.toDateString())
-    function until(task) {
-        if (!task.when) return "";
-        const now = clock.date, ms = task.when - now, day = task.when.toDateString() === now.toDateString();
-        if (ms < 0) return "late";
-        if (day) return !task.time ? "today" : ms < 3600000 ? `in ${Math.max(1, Math.ceil(ms / 60000))} min` : task.time;
-        return (task.when.toLocaleDateString(english, ms < 6 * 86400000 ? "ddd" : "d MMM").toLowerCase() + " " + task.time).trim();
-    }
 
     component M: Mono { k: root.k }
     component Dim: Mono { k: root.k; color: root.c.muted }
@@ -69,13 +61,14 @@ PanelWindow {
         property alias title: name.text
         property alias note: note.text
         property alias strong: strong.text
+        property real tail: 0            // room for buttons at the end
         height: 32
         Dim { id: name; font.letterSpacing: 1.12 }
         Row {
-            anchors.right: parent.right
+            anchors { right: parent.right; rightMargin: parent.tail }
             spacing: 8
             M { id: strong; visible: text; color: root.c.accText; width: Math.min(implicitWidth, 300) }
-            Dim { id: note; visible: text; width: Math.min(implicitWidth, name.parent.width - name.width - strong.width - 28) }
+            Dim { id: note; visible: text; width: Math.min(implicitWidth, name.parent.width - name.width - strong.width - parent.parent.tail - 28) }
         }
         Line { y: 31; width: parent.width }
     }
@@ -110,7 +103,7 @@ PanelWindow {
 
     Item {
         id: page
-        y: -64 * root.unit
+        y: ((root.screen.height - 1440 * root.unit) / 2) - 64 * root.unit       // an upright screen has room above and below
         width: root.wide
         height: 1440
         scale: root.unit
@@ -231,7 +224,7 @@ PanelWindow {
                     readonly property real angle: (45 * index - 180) * Math.PI / 180
                     x: scope.width / 2 + 308 * Math.sin(angle) - width / 2
                     y: scope.height / 2 - 308 * Math.cos(angle) - height / 2
-                    text: String(3 * index).padStart(2, "0")
+                    text: { const at = new Date(2000, 0, 1, 3 * index); return Settings.hour(at) + Settings.half(at) }
                     font { pixelSize: 16; bold: true }
                 }
             }
@@ -255,9 +248,10 @@ PanelWindow {
             }
             Bracket { anchors { fill: parent; margins: -8 - 30 * (1 - root.entry) } ink: root.c.acc; arm: 40; thick: 4 }
         }
-        M { x: scope.x; width: scope.width; horizontalAlignment: Text.AlignHCenter; y: 408; text: Qt.formatTime(clock.date, "hh:mm"); font { pixelSize: 88; bold: true; letterSpacing: -1.8 } }
-        M { x: scope.x; width: scope.width; horizontalAlignment: Text.AlignHCenter; y: 752; text: clock.date.toLocaleDateString(root.english, "d MMMM").toLowerCase(); font { pixelSize: 26; bold: true } }
-        Dim { x: scope.x; width: scope.width; horizontalAlignment: Text.AlignHCenter; y: 790; text: clock.date.toLocaleDateString(root.english, "dddd").toLowerCase(); font.pixelSize: 18 }
+        M { id: time; anchors.horizontalCenter: scope.horizontalCenter; y: 408; text: Settings.time(clock.date).split(" ")[0]; font { pixelSize: 88; bold: true; letterSpacing: -1.8 } }
+        Dim { visible: text; anchors { left: time.right; leftMargin: 8; baseline: time.baseline } text: Settings.half(clock.date); font { pixelSize: 26; bold: true } }
+        M { x: scope.x; width: scope.width; horizontalAlignment: Text.AlignHCenter; y: 752; text: Settings.date(clock.date, "d MMMM").toLowerCase(); font { pixelSize: 26; bold: true } }
+        Dim { x: scope.x; width: scope.width; horizontalAlignment: Text.AlignHCenter; y: 790; text: Settings.date(clock.date, "dddd").toLowerCase(); font.pixelSize: 18 }
 
         // ---------- left: the machine
         Repeater {
@@ -293,66 +287,76 @@ PanelWindow {
 
         // ---------- right: the sky, the month, the orders
         Item {
+            id: weather
             x: page.width - 616; y: 92
+            z: town.open ? 1 : 0         // the towns it finds lie over the month
             width: 560
-            Head { width: 560; title: "// sky"; note: root.sky ? "asked at " + Qt.formatTime(new Date(Weather.at), "hh:mm") : Weather.place ? "no answer yet" : "no town" }
-            M { visible: !!root.sky; id: degrees; x: -4; y: 26; text: root.sky ? Math.round(root.sky.current.temperature_2m) + "°" : ""; font { pixelSize: 96; bold: true; letterSpacing: -1.9 } }
-            M { visible: !!root.sky; anchors { left: degrees.right; leftMargin: 14 } y: 58; text: root.sky ? Weather.name(root.sky.current.weather_code) : ""; font { pixelSize: 22; bold: true } }
-            Dim { visible: !!root.sky; anchors { left: degrees.right; leftMargin: 14 } y: 92; text: root.sky ? `wind ${Math.round(root.sky.current.wind_speed_10m)} km/h` : ""; font.pixelSize: 16 }
+            Head { width: 560; title: "// sky"; note: root.sky ? "asked at " + Settings.time(new Date(Weather.at)) : Weather.place ? "no answer yet" : "no town" }
+            M { visible: !!root.sky; id: degrees; x: -4; y: 30; text: root.sky ? Math.round(root.sky.current.temperature_2m) + "°" : ""; font { pixelSize: 80; bold: true; letterSpacing: -1.6 } }
+            Town { id: town; t: root.t; x: root.sky ? degrees.width + 14 : 0; y: 38; width: open ? 560 - x : 300; size: 18; ground: root.c.card }
+            M { visible: !!root.sky; x: town.x; y: 80; text: root.sky ? Weather.name(root.sky.current.weather_code) : ""; font { pixelSize: 18; bold: true } }
+            Dim { visible: !!root.sky; x: town.x; y: 106; text: root.sky ? (Weather.feels ? `feels ${Weather.feels} · ` : "") + `wind ${Math.round(root.sky.current.wind_speed_10m)} km/h` : "" }
             Column {
-                visible: !!root.sky
+                visible: !!root.sun
                 anchors.right: parent.right
-                y: 60; spacing: 12
-                Dim { anchors.right: parent.right; text: root.sun ? "sunrise " + Qt.formatTime(root.sun[0], "hh:mm") : ""; font.pixelSize: 16 }
-                Dim { anchors.right: parent.right; text: root.sun ? "sunset " + Qt.formatTime(root.sun[1], "hh:mm") : ""; font.pixelSize: 16 }
+                y: 82; spacing: 5
+                Dim { anchors.right: parent.right; text: root.sun ? "sunrise " + Settings.time(root.sun[0]) : "" }
+                Dim { anchors.right: parent.right; text: root.sun ? "sunset " + Settings.time(root.sun[1]) : "" }
             }
-            M { visible: !root.sky; y: 52; text: Weather.place ? "no weather yet" : "no town set"; font { pixelSize: 26; bold: true } }
-            Dim { visible: !root.sky; y: 94; text: Weather.place ? "trying again every minute" : "aryshell weather <town>" }
-        }
-        Column {
-            x: page.width - 616; y: 262
-            width: 560
-            Head { width: 560; title: "// " + month.name; note: month.plan || "week " + month.week; strong: month.turn ? "home: this month" : "" }
-            Month { id: month; k: root.k; width: parent.width; small: 15 }
-        }
-        Item {
-            id: plans
-            readonly property int room: Lyrics.here ? 6 : 10      // the words of the song stand under them
-            x: page.width - 616; y: 586
-            width: 560
-            Head { width: 560; title: "// orders"; strong: Todo.tasks.length || ""; note: Todo.tasks.length ? "open" : "nothing planned" }
-            Column {
-                y: 32
-                Repeater {
-                    model: root.orders.slice(0, root.orders.length > plans.room ? plans.room - 1 : plans.room)
-                    Item {
-                        id: task
-                        required property var modelData
-                        required property int index
-                        readonly property bool next: index === 0 && !!Todo.next
-                        width: 560; height: 42
-                        Rectangle { visible: task.next; width: parent.width; height: 41; color: root.c.lit }
-                        Rectangle { visible: task.next; width: 3; height: 41; color: root.c.acc }
-                        Dim { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "[ ]"; font.pixelSize: 16 }
-                        M { x: 56; anchors.verticalCenter: parent.verticalCenter; width: due.x - x - 14; text: task.modelData.what; font { pixelSize: 16; bold: task.next } }
-                        M { id: due; anchors { right: parent.right; rightMargin: task.next ? 12 : 0; verticalCenter: parent.verticalCenter } text: root.until(task.modelData); color: text === "late" ? root.c.warn : task.next ? root.c.accText : root.c.muted; font.pixelSize: 16 }
-                        Line { y: 41; width: parent.width }
+            Dim { visible: !root.sky; y: 90; text: Weather.place ? "trying again every minute" : "the hours and the days to come stand here" }
+            // The next hours, and under them the next days.
+            Repeater {
+                model: [Weather.hours, Weather.days.slice(0, 6)]
+                Item {
+                    id: ahead
+                    required property var modelData
+                    required property int index
+                    visible: modelData.length > 0
+                    y: 138 + 70 * index
+                    width: 560; height: 70
+                    Line { width: parent.width }
+                    Row {
+                        y: 7
+                        Repeater {
+                            model: ahead.modelData
+                            Column {
+                                required property var modelData
+                                width: 560 / ahead.modelData.length
+                                Dim { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.at; font.pixelSize: 14 }
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 6
+                                    M { text: modelData.warm; font.bold: true }
+                                    Dim { visible: text; text: modelData.cold ?? "" }
+                                }
+                                Dim { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.name.split(" ").pop(); font.pixelSize: 14 }
+                            }
+                        }
                     }
                 }
-                Dim { visible: root.orders.length > plans.room; height: 42; verticalAlignment: Text.AlignVCenter; text: `and ${root.orders.length - plans.room + 1} more in todo.txt` }
             }
-            M { visible: !root.orders.length; y: 52; text: "no orders"; font { pixelSize: 26; bold: true } }
-            Dim { visible: !root.orders.length; y: 94; text: "one line in todo.txt is one order" }
-            Dim { visible: !root.orders.length; y: 120; text: "2026-12-24 10:00 call   puts a mark on the ring" }
+        }
+        Column {
+            x: page.width - 616; y: 382
+            width: 560
+            Head { width: 560; title: "// " + month.name; tail: pages.width + 14; note: month.plan || "week " + month.week
+                Turns { id: pages; anchors.right: parent.right; y: -2; k: root.k; month: month } }
+            Month { id: month; k: root.k; width: parent.width; small: 15; row: 32 }
+        }
+        Item {
+            x: page.width - 616; y: 656
+            width: 560; height: (Lyrics.here ? 944 : 1080) - y      // the words of the song stand under them
+            Head { width: 560; title: "// orders"; strong: Todo.tasks.length || ""; note: Todo.tasks.length ? "open" : Todo.all.length ? "all done" : "nothing planned" }
+            Orders { y: 32; width: 560; height: parent.height - y; k: root.k; before: page }
         }
 
         Column {
             visible: Lyrics.here
-            x: page.width - 616; y: 896
+            x: page.width - 616; y: 950
             width: 560
-            spacing: 10
+            spacing: 6
             Head { width: 560; title: "// words"; note: Lyrics.line ? "" : "music only" }
-            M { visible: text; width: parent.width; topPadding: 2; wrapMode: Text.Wrap; maximumLineCount: 3; text: Lyrics.line; font { pixelSize: 24; bold: true } }
+            M { visible: text; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; text: Lyrics.line; font { pixelSize: 20; bold: true } }
             Dim { visible: text; width: parent.width; text: Lyrics.next; font.pixelSize: 16 }
         }
 
@@ -422,7 +426,7 @@ PanelWindow {
                                     Bracket { visible: win.front; anchors { fill: parent; margins: -6 } ink: root.c.acc; arm: 16; thick: 3 }
                                     MouseArea { id: near; anchors.fill: parent; hoverEnabled: true
                                         onContainsMouseChanged: if (containsMouse) map.hovered = win.w; else if (map.hovered === win.w) map.hovered = null
-                                        onClicked: { const to = win.w.address; root.leave(); Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${to}" })`) } }
+                                        onClicked: { const to = win.w; root.leave(); Windows.go(to) } }
                                 }
                             }
                         }

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.services
 
 // The days of a month, with a pink line under those that have a task.
 Grid {
@@ -11,13 +12,16 @@ Grid {
     property date hovered: new Date(NaN)
     property real row: weeks > 5 ? 30 : 36
     readonly property date first: new Date(today.getFullYear(), today.getMonth() + turn, 1)
-    readonly property int lead: (first.getDay() + 6) % 7
+    readonly property int lead: Settings.column(first)
     readonly property int weeks: Math.max(5, Math.ceil((lead + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7))
     function due(day) { return dates.filter(task => task.when.toDateString() === day.toDateString()) }
+    // The wheel turns the pages where that is wanted.
+    property bool turns: false
+    WheelHandler { enabled: root.turns; acceptedDevices: PointerDevice.AllDevices; onWheel: event => root.turn += event.angleDelta.y > 0 ? -1 : 1 }
     columns: 7
     width: 268
     Repeater {
-        model: ["mo", "tu", "we", "th", "fr", "sa", "su"]
+        model: Settings.weekdays
         Mono { required property string modelData; t: root.t; width: root.width / 7; height: 34; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: modelData; color: root.c.muted; font.pixelSize: 15 }
     }
     Repeater {

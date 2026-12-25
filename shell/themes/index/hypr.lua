@@ -5,8 +5,8 @@ local file = io.open(state .. "/aryshell/state.json")
 local light = file and file:read("a"):match('"look"%s*:%s*"light"') ~= nil
 if file then file:close() end
 
-local ink, line, page, strip, muted, spot = "rgb(e8e6df)", "rgb(2a2a2a)", "rgb(0e0e0e)", "rgb(1a1a1a)", "rgb(8a8a8a)", "rgb(c6ff00)"
-if light then ink, line, page, strip, muted, spot = "rgb(1a1a1a)", "rgb(1a1a1a)", "rgb(f6f4ee)", "rgb(ece9df)", "rgb(666666)", "rgb(587000)" end
+local ink, line, page, strip, muted, spot = "rgb(e8e6df)", "rgb(2a2a2a)", "rgb(0e0e0e)", "rgb(1a1a1a)", "rgb(a19f98)", "rgb(c6ff00)"
+if light then ink, line, page, strip, muted, spot = "rgb(1a1a1a)", "rgb(1a1a1a)", "rgb(f6f4ee)", "rgb(ece9df)", "rgb(595957)", "rgb(587000)" end
 hl.config({
   general = {
     border_size = 1,

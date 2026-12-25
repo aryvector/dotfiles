@@ -10,8 +10,8 @@ curl                     # weather and lyrics
 perl                     # tidies up text copied from the screen
 libnotify                # messages from recording and copying text
 wl-clipboard             # the clipboard and its history
-grim                     # stills of the desktops for the theme switcher, text from the screen
-slurp                    # draws the box for recording and for text
+grim                     # screenshots, stills of the desktops for the theme switcher, text from the screen
+slurp                    # draws the box for screenshots, recording and text
 hyprpicker               # holds the picture still while the box is drawn
 gpu-screen-recorder      # Super+Shift+R
 tesseract                # Super+Shift+T, reads the words in a picture
@@ -22,7 +22,9 @@ xdg-utils                # opens files and folders
 xdg-user-dirs            # finds the folder for videos
 pipewire                 # sound
 wireplumber              # sound: picks the speakers and the microphone
+pipewire-audio           # pw-play, for the sounds of the shell
 pipewire-pulse           # sound of programs that speak PulseAudio, and of recordings
+upower                   # the battery of a laptop
 noto-fonts-cjk           # Japanese labels, about 300 MB
 glib2                    # gdbus locks before sleep, gsettings tells programs the theme
 dconf                    # keeps what gsettings sets
@@ -32,3 +34,5 @@ adwaita-icon-theme       # icons the themes do not draw
 fastfetch                # the greeting of each theme in the terminal
 pacman-contrib           # checkupdates, the number of updates
 ddcutil                  # brightness of a desktop monitor
+playerctl                # play, pause and next on the keyboard, with the starter config
+brightnessctl            # the brightness keys of a laptop, with the starter config

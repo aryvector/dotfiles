@@ -13,7 +13,7 @@ Item {
     property bool capture: false
     readonly property alias view: view
 
-    readonly property var c: t.dark
+    readonly property var c: t.now
     readonly property int edge: on ? 10 : 3
     readonly property color ink: on ? c.acc : c.fg
     readonly property var app: Apps.of(w)
@@ -31,7 +31,7 @@ Item {
         id: plate
         readonly property real keyWidth: 0.74 * height
         readonly property real rise: (root.title ? 0.1 : 0.25) * height      // of the emblem and the name
-        readonly property color text: root.on ? root.c.bg : root.c.fg
+        readonly property color text: root.on ? root.c.black : root.c.fg
         x: -lean * height / 2
         y: root.height
         width: root.width

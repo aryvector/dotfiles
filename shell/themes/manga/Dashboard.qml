@@ -18,14 +18,13 @@ PanelWindow {
     required property var t
     required property var bar
     readonly property var s: Skin.of(t, Look.light)
-    readonly property real unit: screen.height / 1440
-    readonly property var english: Qt.locale("en_US")
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2000)      // the bar has the same
     readonly property var player: Media.player
     property real openedAt: Date.now()
     function leave() { if (Busy.sheet === "dashboard") Busy.sheet = "" }      // not the one that comes after it
     function go(space, w) {
         leave();
-        if (w) Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+        if (w) Windows.go(w);
         else Windows.enter(space);
     }
     Component.onCompleted: { Hyprland.refreshToplevels(); Updates.look(); if (Look.motion !== "none") come.start() }
@@ -63,7 +62,7 @@ PanelWindow {
     Item {
         id: sheet
         x: (root.width - width * scale) / 2
-        y: -72 * root.unit
+        y: (root.screen.height - height * scale) / 2 - root.margins.top
         width: 2560; height: 1440
         scale: Math.min(root.unit, root.width / 2560)
         transformOrigin: Item.TopLeft
@@ -75,6 +74,7 @@ PanelWindow {
             else if (event.key === Qt.Key_Left) month.turn--;
             else if (event.key === Qt.Key_Right) month.turn++;
             else if (event.key === Qt.Key_Home) month.turn = 0;
+            else if (event.text === "+") jobs.add();
             else event.accepted = false;
         }
         ParallelAnimation {
@@ -281,32 +281,64 @@ PanelWindow {
                 clip: true
                 Dots { width: 440; height: 364; grow: true; most: 4.4; ink: root.s.black; opacity: 0.55; transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.17, 0, 61, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) } }
             }
-            Dela { x: 76; y: 146; s: root.s; color: root.s.black; font.pixelSize: 62; text: clock.date.getMonth() + 1 + "月" }
-            Dela { x: 68; y: 232; s: root.s; color: root.s.black; font.pixelSize: 256; text: clock.date.getDate() }
-            Dela { x: 76; y: 526; s: root.s; color: root.s.black; font.pixelSize: 74; text: "日月火水木金土"[clock.date.getDay()] + "曜日" }
-            Tag { x: 40; y: 88; s: root.s; text: clock.date.toLocaleDateString(root.english, "dddd d MMMM").toLowerCase() + " · week " + month.thisWeek }
+            Dela { x: 76; y: 128; s: root.s; color: root.s.black; font.pixelSize: 54; text: clock.date.getMonth() + 1 + "月" }
+            Dela { x: 70; y: 196; s: root.s; color: root.s.black; font.pixelSize: 210; text: clock.date.getDate() }
+            Dela { x: 76; y: 424; s: root.s; color: root.s.black; font.pixelSize: 56; text: "日月火水木金土"[clock.date.getDay()] + "曜日" }
+            Tag { x: 40; y: 88; s: root.s; text: Settings.date(clock.date, "dddd d MMMM").toLowerCase() + " · week " + month.thisWeek }
             Rectangle {
                 id: sky
                 readonly property var now: Weather.now?.current ?? null
                 x: 64; y: 776 - height
-                width: 396; height: said.height + 58
+                width: 396; height: outside.height + 30
                 color: root.s.black
                 border { width: 4; color: root.s.white }
-                Mono { x: 20; y: 14; s: root.s; color: "#a9a79f"; font.pixelSize: 16; text: "// outside" }
-                Serif {
-                    id: said
-                    x: 20; y: 38
-                    width: parent.width - 36
-                    s: root.s
-                    color: root.s.white
-                    font.pixelSize: 25
-                    wrapMode: Text.Wrap
-                    textFormat: Text.StyledText
-                    text: {
-                        const spot = text => `<font color="${root.t.dark.acc}">${text}</font>`;
-                        if (!sky.now) return Weather.place ? "No weather yet. Trying again." : "No town set.<br>" + spot("aryshell weather &lt;town&gt;");
-                        const sun = Weather.text.match(/(sunrise|sunset) (\S+)$/);
-                        return `${spot(Math.round(sky.now.temperature_2m) + "°")} and ${Weather.name(sky.now.weather_code)}, wind ${Math.round(sky.now.wind_speed_10m)} km/h.` + (sun ? ` The ${sun[1]} is at ${spot(sun[2])}.` : "");
+                Column {
+                    id: outside
+                    x: 20; y: 14
+                    width: parent.width - 40
+                    spacing: 8
+                    Mono { width: parent.width; s: root.s; color: "#a9a79f"; font.pixelSize: 16; text: "// outside" + (sky.now && Weather.town ? " · " + Weather.town.toLowerCase() : "") }
+                    Serif {
+                        width: parent.width
+                        s: root.s
+                        color: root.s.white
+                        font.pixelSize: 25
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 4
+                        textFormat: Text.StyledText
+                        text: {
+                            const spot = text => `<font color="${root.t.dark.acc}">${text}</font>`;
+                            if (!sky.now) return Weather.place ? "No weather yet. Trying again." : "No town yet.";
+                            const sun = Weather.text.match(/(sunrise|sunset) (.+)$/);
+                            return `${spot(Math.round(sky.now.temperature_2m) + "°")} and ${Weather.name(sky.now.weather_code)}, wind ${Math.round(sky.now.wind_speed_10m)} km/h.` + (sun ? ` The ${sun[1]} is at ${spot(sun[2])}.` : "");
+                        }
+                    }
+                    Town { visible: !Weather.place; width: parent.width; z: 2; up: true; t: root.t; ink: root.s.white; faint: "#a9a79f"; accent: root.t.dark.acc }
+                    // the next hours, and under the line the next days
+                    Repeater {
+                        model: sky.now ? [Weather.hours, Weather.days] : []
+                        Column {
+                            id: strip
+                            required property var modelData
+                            required property int index
+                            visible: modelData.length > 0
+                            width: outside.width
+                            topPadding: 2
+                            spacing: 6
+                            Rectangle { width: parent.width; height: 2; color: "#4a4a48" }
+                            Row {
+                                Repeater {
+                                    model: strip.modelData
+                                    Column {
+                                        required property var modelData
+                                        width: outside.width / strip.modelData.length
+                                        Mono { s: root.s; color: "#a9a79f"; font.pixelSize: 16; text: modelData.at }
+                                        Mono { s: root.s; color: root.s.white; font { pixelSize: 18; bold: true } text: modelData.warm }
+                                        Mono { visible: strip.index === 1; s: root.s; color: "#a9a79f"; font.pixelSize: 16; text: modelData.cold ?? "" }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -388,26 +420,14 @@ PanelWindow {
             Month { id: month; x: 66; y: 884; width: 546; s: root.s; row: 61; size: 23 }
             Mono { x: 76; y: 1334; width: 530; height: 44; verticalAlignment: Text.AlignVCenter; s: root.s; color: month.plan ? root.s.fg : root.s.muted; font.pixelSize: 17; text: month.plan || (month.turn ? "home: back to this month" : "← → or the wheel: another month") }
             Tag { x: 40; y: 828; s: root.s; text: month.name }
-
-            // ---- what is planned: the next thing is said, the rest is a list
-            Column {
-                x: 704; y: 1032
-                width: 408
-                Repeater {
-                    model: [...Todo.done.slice(0, Math.max(0, Math.min(2, 5 - Todo.rest.length))).map(what => ({ what, done: true })), ...Todo.rest].slice(0, Todo.rest.length > 6 ? 5 : 6)
-                    Item {
-                        id: job
-                        required property var modelData
-                        width: 408; height: 54
-                        Rectangle { y: 14; width: 22; height: 22; color: job.modelData.done ? root.s.acc : "transparent"; border { width: 3; color: root.s.fg } }
-                        Serif { x: 40; width: parent.width - x - due.width - 14; height: 50; verticalAlignment: Text.AlignVCenter; s: root.s; font { pixelSize: 25; strikeout: !!job.modelData.done } color: job.modelData.done ? root.s.muted : root.s.fg; text: job.modelData.what }
-                        Mono { id: due; anchors.right: parent.right; height: 52; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: job.modelData.when ? job.modelData.when.toLocaleDateString(root.english, "ddd d MMM").toLowerCase() : "" }
-                        Poly { y: 52; points: [[0, 0], [408, 0]]; stroke: root.s.muted; thick: 2; dashed: true }
-                    }
-                }
-                Serif { visible: !Todo.rest.length; height: 60; verticalAlignment: Text.AlignVCenter; s: root.s; font.pixelSize: 27; text: Todo.next ? "Nothing else to do." : "Nothing to do." }
-                Mono { height: 44; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: Todo.rest.length > 6 ? `and ${Todo.rest.length - 5} more in todo.txt` : "one line in todo.txt is one task" }
+            Row {
+                x: 612 - width; y: 844
+                spacing: 8
+                Repeater { model: [["‹", -1], ["›", 1]]; Key { required property var modelData; s: root.s; button: true; size: 20; width: 44; text: modelData[0]; onClicked: month.turn += modelData[1] } }
             }
+
+            // ---- what is planned: the next thing is said, the list is there to work with
+            Jobs { id: jobs; x: 704; y: 1026; width: 408; height: 368; s: root.s; onDone: sheet.forceActiveFocus() }
             Balloon {
                 id: next
                 // Its tail comes from the week of the day it talks about.
@@ -436,7 +456,7 @@ PanelWindow {
                             text: {
                                 if (!Todo.next) return "The page is yours.";
                                 const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()), days = Math.round((day(Todo.next.when) - day(clock.date)) / 86400000);
-                                return (days === 0 ? "today" : days === 1 ? "tomorrow" : Todo.next.when.toLocaleDateString(root.english, "ddd d MMM") + ", in " + days + " days") + (Todo.next.time ? " at " + Todo.next.time : "");
+                                return (days === 0 ? "today" : days === 1 ? "tomorrow" : Settings.date(Todo.next.when, "ddd d MMM") + ", in " + days + " days") + (Todo.next.time ? " at " + Settings.time(Todo.next.when) : "");
                             }
                         }
                     }
@@ -530,7 +550,7 @@ PanelWindow {
             s: root.s
             color: root.s.muted
             font { pixelSize: 16; letterSpacing: 0.96 }
-            text: "esc close · " + (root.player ? "space " + (Media.playing ? "pause" : "play") + " · " : "") + "← → another month · click a page or a panel to go there"
+            text: "esc close · " + (root.player ? "space " + (Media.playing ? "pause" : "play") + " · " : "") + "← → another month · + something new to do · click a page or a panel to go there"
         }
     }
 }

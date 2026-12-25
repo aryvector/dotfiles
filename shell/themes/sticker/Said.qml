@@ -10,7 +10,7 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property var word: Command.word
 
     onWordChanged: {
@@ -23,8 +23,8 @@ PanelWindow {
     visible: stay.running
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    anchors.bottom: true
-    margins.bottom: 146 * unit
+    anchors { bottom: true; right: true }
+    margins { bottom: 134 * unit; right: 16 * unit }
     implicitWidth: (card.width + 8) * unit
     implicitHeight: 128 * unit
     WlrLayershell.layer: WlrLayer.Overlay

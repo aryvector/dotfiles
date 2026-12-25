@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import "../../services/when.js" as When
 
 // Draws the lock screen; ../../lock.qml takes the keys. The card is gone: the eye is the screen, from lid to lid, and the
 // clock stands in the iris with the pupil as its colon. The picture is somebody's, see wallpapers/others/README.md; without
@@ -17,8 +18,9 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
-    readonly property real unit: Math.min(width / 2560, height / 1440)
+    readonly property real unit: width < height ? width / 1400 : Math.min(width / 2560, height / 1440)
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property color ink: "#0a0a08"
 
@@ -36,7 +38,7 @@ Item {
 
         // Dark type needs its light ground from the first frame, whatever comes of the pictures.
         Rectangle { x: page.middle - 660; y: page.height / 2 - 660; width: 1320; height: 1320; radius: 660; color: root.t.dark.slab }
-        Card { visible: eye.status !== Image.Ready; t: root.t; c: root.t.dark; y: (page.height - 1440) / 2; width: parent.width; picture: root.t.dir + "art/lamp.jpg" }
+        Card { visible: eye.status !== Image.Ready; t: root.t; c: root.t.dark; width: parent.width; height: parent.height; radius: Math.min(660, middle - 30); picture: root.t.dir + "art/lamp.jpg" }
         Image {
             id: eye
             anchors.fill: parent
@@ -52,20 +54,21 @@ Item {
 
             Row {
                 x: -width / 2; y: -342
-                Mono { t: root.t; height: 44; text: clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM").toLowerCase() + " · "; color: root.ink; font { pixelSize: 34; bold: true } }
+                Mono { t: root.t; height: 44; text: When.date(clock.date, "ddd d MMM", root.t.monthFirst).toLowerCase() + " · "; color: root.ink; font { pixelSize: 34; bold: true } }
                 Text { height: 44; verticalAlignment: Text.AlignVCenter; text: "日月火水木金土"[clock.date.getDay()] + "曜日"; color: root.ink; font { family: "Noto Sans CJK JP"; weight: Font.Medium; pixelSize: 32 } }
             }
             Repeater {
-                model: [["hh", -463], ["mm", 463]]
+                model: [[When.hour(clock.date, root.t.twelve), -463], [Qt.formatTime(clock.date, "mm"), 463]]
                 Anton {
                     required property var modelData
                     t: root.t
                     x: modelData[1] - width / 2; y: 7 - height / 2
-                    text: Qt.formatTime(clock.date, modelData[0])
+                    text: modelData[0]
                     color: root.ink
                     font.pixelSize: 320
                 }
             }
+            Mono { t: root.t; x: 463 - width / 2; y: 176; height: 44; text: When.half(clock.date, root.t.twelve); color: root.ink; font { pixelSize: 34; bold: true } }
             Repeater {
                 model: [[-204, -1, 56, 2], [148, -1, 56, 2], [-1, -236, 2, 88], [-1, 148, 2, 88]]
                 Rectangle { required property var modelData; x: modelData[0]; y: modelData[1]; width: modelData[2]; height: modelData[3]; color: root.ink }
@@ -83,7 +86,7 @@ Item {
             Column {
                 x: -width / 2; y: 332
                 spacing: 6
-                Line { height: 26; font { pixelSize: 20; bold: false } color: "#3a4037"; text: "password · enter to unlock" + (root.layout ? " · " + root.layout.toLowerCase() : "") }
+                Line { height: 26; font { pixelSize: 20; bold: false } color: "#3a4037"; text: "password · enter to " + (root.login ? "log in" : "unlock") + (root.layout ? " · " + root.layout.toLowerCase() : "") }
                 // What went wrong stands on black: sulphur would be lost on the lamp.
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -111,10 +114,12 @@ Item {
             Rectangle { width: parent.width; height: 1; color: root.c.line }
             component Word: Mono { t: root.t; height: 44; color: root.c.muted; font.pixelSize: 18 }
             Row {
+                id: keys
+                visible: !root.login
                 x: 24
                 spacing: 12
                 Repeater {
-                    model: [["f1", "suspend", "suspend"], ["f2", "reboot", "reboot"], ["f3", "power off", "poweroff"]]
+                    model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "shut down", "poweroff"]]
                     Row {
                         id: key
                         required property var modelData
@@ -130,18 +135,18 @@ Item {
                 spacing: 40
                 Word {
                     function time(s) { return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") }
-                    width: Math.min(implicitWidth, 1000)
+                    width: Math.min(implicitWidth, page.width - keys.width - 150 - news.width)
                     visible: !!root.player?.trackTitle
                     text: {
                         const p = root.player;
                         if (!p?.trackTitle) return "";
-                        return (p.isPlaying ? "playing" : "paused") + " · " + p.trackTitle.replace(/\s+/g, " ").slice(0, 70).toLowerCase()
-                            + (p.positionSupported && p.lengthSupported && p.length > 0 ? ` · ${time(p.position)} of ${time(p.length)}` : "");
+                        return (p.isPlaying ? "playing" : "paused") + " · " + p.trackTitle.replace(/\s+/g, " ").slice(0, page.width < 2000 ? 24 : 70).toLowerCase()
+                            + (p.positionSupported && p.lengthSupported && p.length > 0 ? ` · ${time(p.position)} of ${time(p.length)}` : "") + (p.isPlaying ? "   f4 pause, f5 next" : "   f4 play, f5 next");
                     }
                     // A player does not announce that time passes.
                     Timer { interval: 1000; repeat: true; running: !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
                 }
-                Word { visible: root.notices > 0; color: root.c.fg; text: root.notices === 1 ? "1 notification" : root.notices + " notifications" }
+                Word { id: news; visible: root.notices > 0; color: root.c.fg; text: root.notices === 1 ? "1 notification waits" : root.notices + " notifications wait" }
             }
         }
     }

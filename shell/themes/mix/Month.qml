@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
-// A month, from Monday to Sunday. The wheel turns the pages. Days with something in the to-do file are underlined.
+// A month, from the first day of the week the owner has chosen. The wheel turns the pages. Days with something in the to-do file are underlined.
 Column {
     id: root
     required property var t
@@ -15,23 +15,23 @@ Column {
     readonly property string plan: {     // of the day under the mouse
         if (hovered < 0) return "";
         const day = date(hovered), due = tasks(day);
-        return Qt.locale("en").toString(day, "ddd d").toLowerCase() + ": " + (due.length ? due.map(task => (task.time ? task.time + " " : "") + task.what).join(", ") : "nothing planned");
+        return Settings.date(day, "ddd d MMM").toLowerCase() + ": " + (due.length ? due.map(task => (task.time ? Settings.time(task.when) + " " : "") + task.what).join(", ") : "nothing planned");
     }
-    function date(i) { return new Date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() + 6) % 7 + i) }
+    function date(i) { return new Date(first.getFullYear(), first.getMonth(), 1 - Settings.column(first) + i) }
     function tasks(day) { return Todo.tasks.filter(task => task.when && task.when.toDateString() === day.toDateString()) }
 
     SystemClock { id: clock; precision: SystemClock.Hours }
 
     Row {
         Repeater {
-            model: ["mo", "tu", "we", "th", "fr", "sa", "su"]
+            model: Settings.weekdays
             Mono { required property string modelData; t: root.t; width: root.width / 7; height: root.row; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: modelData; color: root.c.muted; font.pixelSize: 14 }
         }
     }
     Grid {
         columns: 7
         Repeater {
-            model: 42
+            model: 7 * Math.ceil((Settings.column(root.first) + new Date(root.first.getFullYear(), root.first.getMonth() + 1, 0).getDate()) / 7)
             Item {
                 id: cell
                 required property int index
@@ -45,6 +45,10 @@ Column {
                 HoverHandler { onHoveredChanged: if (hovered) root.hovered = cell.index; else if (root.hovered === cell.index) root.hovered = -1 }
             }
         }
-        WheelHandler { onWheel: event => root.turn += event.angleDelta.y > 0 ? -1 : 1 }
+        WheelHandler {
+            acceptedDevices: PointerDevice.AllDevices
+            property real spun: 0            // a touchpad sends many small ones
+            onWheel: event => { spun += event.angleDelta.y; if (Math.abs(spun) >= 120) { root.turn -= Math.sign(spun); spun = 0 } }
+        }
     }
 }

@@ -7,8 +7,8 @@ import qs.services
 Item {
     id: root
     required property var t
-    property color ink: t.dark.fg
-    property color faint: t.dark.muted
+    property color ink: t.now.fg
+    property color faint: t.now.muted
     property int lines: 2
     readonly property real slot: 1.17 * 48 * lines
     readonly property real broad: width - 0.1405 * slot

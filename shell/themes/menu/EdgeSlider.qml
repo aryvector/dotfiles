@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.core
 import qs.services
+import "skin.js" as Skin
 
 // A slider that comes out where the pointer rests at the edge of the screen. Only on an empty desktop: with a window
 // there it does not exist, so an edge is never in the way of a scroll bar.
@@ -17,7 +19,8 @@ PanelWindow {
     property bool usable: true
     property bool open: false
     signal moved(real value)
-    readonly property var c: t.dark
+    readonly property var s: Skin.of(t, Look.light)
+    readonly property var c: s.now
     readonly property real unit: (screen?.height ?? 1440) / 1440
 
     visible: usable && !Busy.on && !Busy.looking && Windows.bare.includes(on)
@@ -46,7 +49,7 @@ PanelWindow {
             y: 14
             Rectangle { x: -14; y: 14; width: parent.width; height: parent.height; antialiasing: true; color: root.c.deep }
             Rectangle { anchors.fill: parent; antialiasing: true; color: root.c.bg; border { width: 4; color: root.c.fg } }
-            Display { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 22; text: root.name; color: root.c.fg; font.pixelSize: 40 }
+            Display { t: root.s; anchors.horizontalCenter: parent.horizontalCenter; y: 22; text: root.name; color: root.c.fg; font.pixelSize: 40 }
             Item {
                 visible: !root.note
                 x: 26; y: 82
@@ -61,7 +64,7 @@ PanelWindow {
                         width: 68; height: 22
                         antialiasing: true
                         color: root.c.line
-                        Rectangle { visible: seg.part > 0; anchors.bottom: parent.bottom; width: parent.width; height: parent.height * seg.part; antialiasing: true; color: root.dim ? root.c.muted : root.c.acc }
+                        Rectangle { visible: seg.part > 0; anchors.bottom: parent.bottom; width: parent.width; height: parent.height * seg.part; antialiasing: true; color: root.dim ? root.c.muted : root.c.full }
                     }
                 }
                 MouseArea {
@@ -74,8 +77,8 @@ PanelWindow {
                     onWheel: event => root.moved(Math.max(0, Math.min(Math.max(1, root.value), root.value + (event.angleDelta.y > 0 ? 0.05 : -0.05))))
                 }
             }
-            Mono { visible: root.note; t: root.t; up: true; x: 20; y: 300; width: 80; text: root.note; wrap: Text.WordWrap; align: Text.AlignHCenter }
-            Display { visible: !root.note; t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 646; text: root.dim ? "off" : Math.round(100 * root.value); color: root.dim ? root.c.muted : root.c.fg; font.pixelSize: 52 }
+            Mono { visible: root.note; t: root.s; up: true; x: 20; y: 300; width: 80; text: root.note; wrap: Text.WordWrap; align: Text.AlignHCenter }
+            Display { visible: !root.note; t: root.s; anchors.horizontalCenter: parent.horizontalCenter; y: 646; text: root.dim ? "off" : Math.round(100 * root.value); color: root.dim ? root.c.muted : root.c.fg; font.pixelSize: 52 }
         }
     }
 }

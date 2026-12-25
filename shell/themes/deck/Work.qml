@@ -8,7 +8,7 @@ Item {
     id: root
     required property var k
     required property var monitor
-    readonly property real unit: height / 1440
+    readonly property real unit: Math.min(height / 1440, width / 2000)
     readonly property var windows: Hyprland.toplevels.values.filter(w => w.workspace && w.workspace === monitor?.activeWorkspace && w.lastIpcObject.at)
     readonly property var front: Hyprland.activeToplevel && windows.includes(Hyprland.activeToplevel) ? Hyprland.activeToplevel : null
     readonly property var lit: front ? box(front) : null

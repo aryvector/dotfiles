@@ -4,15 +4,17 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.core
 import qs.services
+import "skin.js" as Skin
 
 // New notifications, at the right edge under the bar. They take the mouse where they are and never a key.
 PanelWindow {
     id: root
     required property var t
+    readonly property var s: Skin.of(t, Look.light)
     readonly property real unit: (screen?.height ?? 1440) / 1440
-    readonly property var notes: Notifs.shown.slice(0, 3)
+    readonly property var notes: Notifs.now
     // Not over the prompt for the password, and not over what the owner has just opened there.
-    readonly property bool hidden: Busy.on || !!Auth.flow || !!Busy.popout || Busy.looking
+    readonly property bool hidden: Notifs.hidden
     readonly property bool wanted: notes.length > 0 && !hidden
 
     onWantedChanged: {
@@ -25,10 +27,10 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins.top: 66 * unit
+    margins.top: 76 * unit
     implicitWidth: 620 * unit
-    implicitHeight: Math.min(list.contentHeight + 20, 1440 - 66) * unit
-    WlrLayershell.layer: WlrLayer.Top
+    implicitHeight: Math.min(list.contentHeight + 20, 1440 - 76) * unit
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
     mask: Region { x: 40 * root.unit; width: 550 * root.unit; height: root.height }
 
@@ -40,7 +42,7 @@ PanelWindow {
 
         ListView {
             id: list
-            x: 60
+            x: 62
             width: 520
             height: parent.height
             interactive: false
@@ -48,7 +50,7 @@ PanelWindow {
             delegate: Notice {
                 id: notice
                 required property var modelData
-                t: root.t
+                t: root.s
                 note: modelData
                 Timer {
                     interval: notice.note.time

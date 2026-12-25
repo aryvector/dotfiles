@@ -2,90 +2,45 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import qs.core
 import qs.services
 
-// New messages. They come in along the wire and stop at its end, one line each; the lit edge is the time that is left. The
-// whole text is behind "new", where a click on a cut one leads.
-Strip {
+// New notifications, up to three boxes at the top right: the first hangs from the power line, each next one from the one
+// above. Under the mouse the time stands still.
+PanelWindow {
     id: root
-    readonly property var note: Notifs.shown[0] ?? null
-    readonly property int others: Notifs.shown.length - 1
-    // Not beside the prompt for the password, and not while the list is open.
-    readonly property bool wanted: !!note && !(Busy.on || !!Auth.flow || !!Busy.popout || Busy.looking)
-    // Several take turns, so each has less time.
-    readonly property int time: note ? Math.max(2000, note.time / (others + 1)) : 0
-    property real rest: 1
+    required property var t
+    readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
+    readonly property bool wanted: Notifs.now.length > 0
 
-    onWantedChanged: if (wanted) here()
-    onNoteChanged: { rest = 1; line.x = 0 }
-    visible: wanted
+    onWantedChanged: {
+        if (wanted) screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
+        else if (Notifs.hidden) leaving.stop(); else leaving.restart();
+    }
+    Timer { id: leaving; interval: 130 }
+
+    visible: wanted || leaving.running
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; right: true }
+    margins { top: Busy.on ? 0 : 64 * unit; right: 24 * unit }
+    implicitWidth: 540 * unit
+    implicitHeight: Math.max(1, Math.min(list.contentHeight * unit, (screen?.height ?? 1440) - 112 * unit))
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
 
-    Timer {
-        // Ten steps a second are enough for a line that gets shorter.
-        interval: 100; repeat: true
-        running: root.wanted && !root.note.critical && !hover.hovered
-        onTriggered: { root.rest -= 100 / root.time; if (root.rest <= 0) Notifs.leave(root.note) }
+    ListView {
+        id: list
+        width: 540
+        height: root.height / root.unit
+        scale: root.unit
+        transformOrigin: Item.TopLeft
+        interactive: false
+        model: ScriptModel { values: Notifs.now }
+        delegate: Notice { required property var modelData; required property int index; t: root.t; c: root.c; note: modelData; width: 540; hung: index > 0 || !Busy.on }
+        add: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; from: 564; to: 0; duration: 160; easing.type: Easing.OutQuad } }
+        remove: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; to: 564; duration: 120; easing.type: Easing.InQuad } }
+        displaced: Transition { enabled: Look.motion !== "none"; NumberAnimation { properties: "x,y"; duration: 120; easing.type: Easing.OutQuad } }
     }
-
-    Item {
-        id: line
-        width: root.room; height: 48
-        opacity: 1 - x / (root.room * 0.6)
-        HoverHandler { id: hover }
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag { target: line; axis: Drag.XAxis; minimumX: 0 }
-            property bool swiped: false
-            onPressed: { back.stop(); swiped = false }
-            onPositionChanged: if (drag.active) swiped = true
-            onReleased: if (line.x > 130) root.note?.drop(); else back.start()
-            onCanceled: back.start()
-            onClicked: event => {
-                if (swiped || !root.note) return;
-                if (event.button === Qt.RightButton) return root.note.drop();
-                if (root.note.answers) return root.note.run("default");
-                if (words.truncated || words.more) Hyprland.dispatch('hl.dsp.event("aryshell notices")'); else root.note.drop();
-            }
-        }
-
-        // The node it became. A critical one is lit all over.
-        Rectangle {
-            width: 48; height: 48
-            color: root.note?.critical ? root.c.acc : "transparent"
-            Emblem {
-                anchors.centerIn: parent
-                t: root.t; c: root.c
-                on: root.note?.critical ?? false
-                app: {
-                    const name = root.note?.app ?? "", known = Apps.known.find(k => k[0].test(name));
-                    return known ? { emblem: known[1], name: known[2] } : { emblem: "", name: name || "?", icon: DesktopEntries.heuristicLookup(name)?.icon ?? "" };
-                }
-            }
-        }
-        Mono { id: app; t: root.t; x: 60; width: Math.min(implicitWidth, 130); anchors.verticalCenter: parent.verticalCenter; text: (root.note?.app ?? "").toLowerCase(); color: root.c.muted; font.pixelSize: 14 }
-        Mono {
-            id: words
-            readonly property bool more: root.note?.body.includes("\n") ?? false
-            t: root.t
-            anchors { left: app.right; leftMargin: 14; right: ends.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
-            maximumLineCount: 1
-            text: root.note ? [root.note.title, root.note.body.replace(/\s+/g, " ").slice(0, 400)].filter(part => part).join(" · ") : ""
-            color: root.c.fg
-        }
-        Row {
-            id: ends
-            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-            spacing: 10
-            Mono { t: root.t; visible: root.others > 0; height: 24; verticalAlignment: Text.AlignVCenter; text: "+" + root.others; color: root.c.muted; font.pixelSize: 14 }
-            Repeater {
-                model: root.note?.actions ?? []
-                Key { required property var modelData; t: root.t; c: root.c; keys: [modelData.text]; button: true; onClicked: root.note.run(modelData.id) }
-            }
-            Key { t: root.t; c: root.c; keys: ["×"]; button: true; onClicked: root.note.drop() }
-        }
-        NumberAnimation { id: back; target: line; property: "x"; to: 0; duration: 120; easing.type: Easing.OutQuad }
-    }
-    Rectangle { visible: !(root.note?.critical ?? true); anchors.bottom: parent.bottom; width: parent.width * Math.max(0, root.rest); height: 4; color: root.c.tone }
 }

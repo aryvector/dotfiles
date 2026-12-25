@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.core
 import qs.services
+import "due.js" as Due
 
 // The control room on a screen without windows. With a window there only the grey feed is left, and what stands round
 // the windows (Work.qml); nothing in it runs.
@@ -18,7 +19,6 @@ PanelWindow {
     readonly property bool ready: feed.settled
     // The launcher and the settings stand before the grey feed alone.
     readonly property bool calm: Command.open && Hyprland.focusedMonitor?.name === modelData.name
-    readonly property var english: Qt.locale("en_US")
 
     screen: modelData
     anchors { left: true; right: true; top: true; bottom: true }
@@ -52,14 +52,7 @@ PanelWindow {
     }
     readonly property var commands: ({ faugus: "faugus-launcher" })
 
-    // "in 23 min", "14:30", "fri 10:00", "2 jan".
-    function until(task) {
-        const now = clock.date, ms = task.when - now, day = task.when.toDateString() === now.toDateString();
-        if (ms < 0) return "late";
-        if (day && task.time) return ms < 3600000 ? `in ${Math.max(1, Math.ceil(ms / 60000))} min` : task.time;
-        if (day) return "today";
-        return (task.when.toLocaleDateString(english, ms < 6 * 86400000 ? "ddd" : "d MMM").toLowerCase() + " " + task.time).trim();
-    }
+    function until(task) { return Due.until(task, clock.date, Settings.date, Settings.time) }
     readonly property int opens: clock.date.getHours() < 6 ? 0 : 6      // the first hour on the ruler, which has 18
     readonly property var today: Todo.tasks.filter(task => task.time && task.when.toDateString() === clock.date.toDateString() && task.when.getHours() >= opens).sort((a, b) => a.when - b.when)
 
@@ -84,12 +77,13 @@ PanelWindow {
 
     Item {
         width: root.width / scale
-        height: 1440
-        scale: root.height / 1440
+        height: root.height / scale
+        scale: Math.min(root.height / 1440, root.width / 2000)
         transformOrigin: Item.TopLeft
         id: page
         // The bracket stands where the face is on the picture that comes with the theme.
         readonly property real eye: Math.min(800, width - 1296)
+        readonly property real above: (height - 1440) / 2       // more than nothing on an upright screen
         readonly property rect hole: Qt.rect((width - eye) / 2 - 8, 196, eye, 900)
 
         Feed {
@@ -99,7 +93,7 @@ PanelWindow {
             light: Look.light
             source: root.picture
             pixels: Qt.size(root.modelData?.width ?? 0, root.modelData?.height ?? 0)
-            hole: root.shown && !root.calm ? page.hole : Qt.rect(0, 0, 0, 0)
+            hole: root.shown && !root.calm ? Qt.rect(page.hole.x, page.hole.y + page.above, page.hole.width, page.hole.height) : Qt.rect(0, 0, 0, 0)
         }
     }
 
@@ -107,6 +101,7 @@ PanelWindow {
 
     Item {
         visible: root.shown && !root.calm
+        y: page.above * page.scale
         width: page.width
         height: 1440
         scale: page.scale
@@ -158,7 +153,7 @@ PanelWindow {
             title: "// local time"
             japanese: "待機"; note: "standby"
             Part { name: "Clock"; fit: true; y: 10; width: parent.width; height: 128 }
-            M { y: 147; text: clock.date.toLocaleDateString(root.english, "dddd d MMMM yyyy").toLowerCase(); font.pixelSize: 20; id: date }
+            M { y: 147; text: Settings.date(clock.date, "dddd d MMMM yyyy").toLowerCase(); font.pixelSize: 20; id: date }
             Dim {
                 anchors { left: date.right; leftMargin: 10; baseline: date.baseline }
                 // ISO: the week of the nearest Thursday.
@@ -279,7 +274,7 @@ PanelWindow {
             visible: Look.shows("sky")
             x: page.width - 616; y: 104; width: 560; height: 296
             title: "// sky"
-            note: now ? (Weather.text.match(/(sunrise|sunset) \S+$/)?.[0] ?? "") + " · updated " + Qt.formatTime(new Date(Weather.at), "hh:mm") : set ? "no answer yet" : "no town"
+            note: now ? (Weather.text.match(/(sunrise|sunset) .+$/)?.[0] ?? "") + " · updated " + Settings.time(new Date(Weather.at)) : set ? "no answer yet" : "no town"
             Item {
                 visible: sky.now
                 width: parent.width; height: 120
@@ -291,7 +286,8 @@ PanelWindow {
                 visible: !sky.now
                 y: 8; spacing: 10
                 M { text: sky.set ? "no weather yet" : "no town set"; font { pixelSize: 24; bold: true } }
-                Dim { text: sky.set ? "trying again every minute" : "aryshell weather <town>" }
+                Dim { visible: sky.set; text: "trying again every minute" }
+                Btn { visible: !sky.set; k: root.k; on: true; text: "set a town"; onClicked: Settings.show("weather") }
             }
             Line { y: 106; width: parent.width }
             // The next six hours; without them the light of today.
@@ -320,14 +316,14 @@ PanelWindow {
                         : sky.sun && index >= sky.sun[0].getHours() && index <= sky.sun[1].getHours() ? root.c.muted : root.c.track
                 }
             }
-            Dim { visible: !Weather.hours.length; y: 176; text: sky.sun ? "sunrise " + Qt.formatTime(sky.sun[0], "hh:mm") : "00" }
+            Dim { visible: !Weather.hours.length; y: 176; text: sky.sun ? "sunrise " + Settings.time(sky.sun[0]) : "00" }
             Dim {
                 visible: !Weather.hours.length
                 y: 176; anchors.horizontalCenter: parent.horizontalCenter
                 readonly property int light: sky.sun ? Math.round((sky.sun[1] - sky.sun[0]) / 60000) : 0
                 text: light > 0 ? `${Math.floor(light / 60)} h ${light % 60} min of light` : "hours of the day"
             }
-            Dim { visible: !Weather.hours.length; y: 176; anchors.right: parent.right; text: sky.sun ? "sunset " + Qt.formatTime(sky.sun[1], "hh:mm") : "23" }
+            Dim { visible: !Weather.hours.length; y: 176; anchors.right: parent.right; text: sky.sun ? "sunset " + Settings.time(sky.sun[1]) : "23" }
         }
 
         Frame {
@@ -338,16 +334,20 @@ PanelWindow {
             title: "// orders"
             strong: Todo.done.length ? String(Todo.done.length) : Todo.tasks.length ? String(Todo.tasks.length) : ""
             note: Todo.done.length ? `of ${Todo.done.length + Todo.tasks.length} done` : Todo.tasks.length ? "open" : "all done"
+            // The box ticks one. What is to be written is written on the dashboard, which a click on the words opens.
             Column {
                 y: 1
                 Repeater {
-                    model: !Todo.tasks.length ? [] : [...Todo.done.slice(0, Math.max(0, Math.min(2, 7 - Todo.tasks.length))).map(what => ({ what, done: true })), ...Todo.tasks].slice(0, Todo.tasks.length > 7 ? 6 : 7)
+                    model: Todo.tasks.length ? Todo.all.slice(0, Todo.tasks.length > 7 ? 6 : 7) : []
                     Item {
                         id: task
                         required property var modelData
-                        readonly property string when: modelData.when ? root.until(modelData) : ""
+                        readonly property string when: modelData.done ? "" : root.until(modelData)
                         width: 518; height: 38
-                        Dim { anchors.verticalCenter: parent.verticalCenter; text: task.modelData.done ? "[x]" : "[ ]"; color: task.modelData.done ? root.c.accText : root.c.muted; font.pixelSize: 16 }
+                        Dim {
+                            anchors.verticalCenter: parent.verticalCenter; text: task.modelData.done ? "[x]" : box.containsMouse ? "[·]" : "[ ]"; color: task.modelData.done || box.containsMouse ? root.c.accText : root.c.muted; font.pixelSize: 16
+                            MouseArea { id: box; anchors { fill: parent; margins: -9 } hoverEnabled: true; onClicked: task.modelData.done ? Todo.untick(task.modelData) : Todo.tick(task.modelData) }
+                        }
                         M { x: 42; anchors.verticalCenter: parent.verticalCenter; width: due.x - x - 14; text: task.modelData.what; color: task.modelData.done ? root.c.muted : root.c.fg; font { pixelSize: 16; strikeout: !!task.modelData.done } }
                         M {
                             id: due
@@ -355,6 +355,7 @@ PanelWindow {
                             text: task.when
                             color: task.when === "late" ? root.c.warn : task.modelData === Todo.next ? root.c.accText : root.c.muted
                         }
+                        MouseArea { x: 40; width: parent.width - x; height: parent.height; onClicked: Busy.toggle("dashboard") }
                         Line { y: 37; width: parent.width }
                     }
                 }
@@ -364,8 +365,7 @@ PanelWindow {
                 visible: !Todo.tasks.length
                 y: 4; spacing: 6
                 M { text: "no orders"; font { pixelSize: 24; bold: true } }
-                Dim { text: "one line in todo.txt is one order" }
-                Dim { text: "2026-12-24 10:00 call   puts it on the ruler" }
+                Btn { k: root.k; on: true; text: "write one"; onClicked: Busy.toggle("dashboard") }
             }
             Repeater { model: Todo.tasks.length ? 0 : 5; Line { required property int index; y: 107 + 38 * index; width: parent.width } }
         }
@@ -452,7 +452,7 @@ PanelWindow {
             }
             Repeater {
                 model: 18
-                Dim { required property int index; x: day.hour * index - (index ? width / 2 : 0); y: 60; text: String((index + root.opens) % 24).padStart(2, "0"); font.pixelSize: 14 }
+                Dim { required property int index; x: day.hour * index - (index ? width / 2 : 0); y: 60; text: { const at = new Date(2000, 0, 1, index + root.opens); return Settings.hour(at) + Settings.half(at) } font.pixelSize: 14 }
             }
             Repeater {
                 model: root.today
@@ -468,7 +468,7 @@ PanelWindow {
                         x: 9; y: 2
                         visible: width > 90 || width === implicitWidth     // the header names the next one in any case
                         width: Math.max(0, Math.min(implicitWidth, (root.today[event.index + 1] ? day.at(root.today[event.index + 1].when) : day.width - 42) - event.x - 14))
-                        text: event.modelData.time + " " + event.modelData.what
+                        text: Settings.time(event.modelData.when) + " " + event.modelData.what
                         color: event.next ? root.c.accText : root.c.muted
                         font.pixelSize: 14
                     }
@@ -478,7 +478,7 @@ PanelWindow {
                 x: day.at(clock.date); y: 0
                 width: 2; height: 54
                 color: root.c.acc
-                Tag { k: root.k; anchors { right: parent.right; top: parent.top } visible: parent.x > 60; text: Qt.formatTime(clock.date, "hh:mm") }
+                Tag { k: root.k; anchors { right: parent.right; top: parent.top } visible: parent.x > 60; text: Settings.time(clock.date) }
             }
         }
     }

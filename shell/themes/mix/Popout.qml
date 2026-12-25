@@ -13,7 +13,8 @@ PanelWindow {
     property real middle: 0            // where the item is, in units
     property real wide: 320
     default property alias content: inside.data
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    property var keys: null            // what a key does besides Esc: a function that gets the event
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)      // as the bar
     readonly property real room: (screen?.width ?? 2560) / unit
 
     onVisibleChanged: {
@@ -22,8 +23,6 @@ PanelWindow {
             Busy.popout = root;
         } else if (Busy.popout === root) Busy.popout = null;
     }
-    // Under a fullscreen window it would hold the keys unseen.
-    Connections { target: Busy; function onOnChanged() { if (Busy.on) root.visible = false } }
     function toggle(item) {
         if (visible) return visible = false;
         middle = item.mapToItem(null, item.width / 2, 0).x / unit;
@@ -37,7 +36,7 @@ PanelWindow {
     anchors { bottom: true; left: true }
     margins { bottom: 74 * unit; left: Math.max(12, Math.min(room - wide - 26, middle - wide / 2)) * unit }
     implicitWidth: (wide + 14) * unit
-    implicitHeight: Math.min(inside.childrenRect.height + 18, 1440 - 74) * unit
+    implicitHeight: Math.min((inside.childrenRect.height + 18) * unit, (screen?.height ?? 1440) - 74 * unit)
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-popout"
@@ -51,6 +50,7 @@ PanelWindow {
         transformOrigin: Item.TopLeft
         focus: true
         Keys.onEscapePressed: root.visible = false
+        Keys.onPressed: event => root.keys?.(event)
 
         Rectangle { x: 14; y: 14; width: root.wide; height: parent.height - 14; color: root.c.acc }
         Rectangle { width: root.wide; height: parent.height - 14; color: root.c.bg; border { width: 2; color: root.c.fg } }

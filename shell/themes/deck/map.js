@@ -22,19 +22,21 @@ function reading(a, b) {
 }
 
 // The windows of one workspace on the map, as [window, [x, y, width, height]]. Each where it stands, unless one covers
-// another: then the tiled ones keep the left part and the floating ones get a column of their own, so all are whole.
-function arrange(windows) {
+// another: then the tiled ones keep the left part and the floating ones get a column of their own, so all are whole. The same when
+// one is smaller than `least`, the part of the width and of the height that a name needs.
+function arrange(windows, least = [0.05, 0.05]) {
     const known = windows.map(w => [w, place(w)]).filter(one => one[1]);
     const cover = (a, b) => Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 0.01;
-    const clash = list => list.some((a, i) => a[1][2] < 0.05 || a[1][3] < 0.05 || list.some((b, j) => j > i && cover(a[1], b[1])));
+    const clash = list => list.some((a, i) => a[1][2] < least[0] || a[1][3] < least[1] || list.some((b, j) => j > i && cover(a[1], b[1])));
     if (!clash(known)) return known;
     const loose = known.filter(one => one[0].lastIpcObject.floating), tiled = known.filter(one => !one[0].lastIpcObject.floating).sort((a, b) => reading(a[0], b[0]));
     const cols = tiled.length ? (loose.length > 3 ? 2 : 1) : Math.ceil(Math.sqrt(loose.length)), rows = Math.ceil(loose.length / cols);
     const from = !loose.length ? 1 : !tiled.length ? 0 : cols > 1 ? 0.5 : 0.62, w = (1 - from) / cols, h = 1 / rows;
-    // One tiled window behind another, as in a tabbed or scrolling layout: side by side.
-    const row = clash(tiled) ? tiled.map((one, i) => [one[0], [i / tiled.length, 0, 1 / tiled.length, 1]]) : tiled;
+    // One tiled window behind another, as in a tabbed or scrolling layout, or many small ones: side by side, in rows from four on.
+    const across = Math.min(tiled.length < 4 ? tiled.length : Math.ceil(Math.sqrt(tiled.length)), Math.max(1, Math.floor(from / least[0]))), down = Math.ceil(tiled.length / across);
+    const row = clash(tiled.map(([win, p]) => [win, [p[0] * from, p[1], p[2] * from, p[3]]])) ? tiled.map((one, i) => [one[0], [i % across / across, Math.floor(i / across) / down, 1 / across, 1 / down]]) : tiled;
     return [...row.map(([win, p]) => [win, [p[0] * from, p[1], p[2] * from, p[3]]]), ...loose.map(([win, p], i) => {
-        const fit = Math.min(w / p[2], h / p[3], 1), x = from + w * (i % cols), y = h * Math.floor(i / cols);
-        return [win, [x + (w - p[2] * fit) / 2, y + (h - p[3] * fit) / 2, p[2] * fit, p[3] * fit]];
+        const fit = Math.min(w / p[2], h / p[3], 1), x = from + w * (i % cols), y = h * Math.floor(i / cols), wide = Math.max(p[2] * fit, Math.min(w, least[0])), high = Math.max(p[3] * fit, Math.min(h, least[1]));
+        return [win, [x + (w - wide) / 2, y + (h - high) / 2, wide, high]];
     })];
 }

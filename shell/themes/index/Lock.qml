@@ -3,6 +3,7 @@ import Quickshell
 import "plate.js" as Plate
 import "skin.js" as Skin
 import "words.js" as Words
+import "../../services/when.js" as When
 
 // Draws the lock screen, a page with one line of picture; ../../lock.qml takes the keys. Everything in 1/1440 of the screen height.
 Item {
@@ -17,11 +18,11 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property real unit: Math.min(width / 2560, height / 1440)
     readonly property var s: Skin.of(t, light)
     readonly property date since: new Date()
-    readonly property var english: Qt.locale("en_US")
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -54,7 +55,7 @@ Item {
             font { pixelSize: 22; bold: true; letterSpacing: -0.2 }
             text: `${Words.escape(root.user)}<font color="${root.s.accText}">/</font>index<font color="${root.s.accText}">_</font>`
         }
-        Crumbs { anchors { left: brand.right; leftMargin: 22; verticalCenter: brand.verticalCenter; verticalCenterOffset: 1 } s: root.s; size: 16; parts: ["", "locked"] }
+        Crumbs { anchors { left: brand.right; leftMargin: 22; verticalCenter: brand.verticalCenter; verticalCenterOffset: 1 } s: root.s; size: 16; parts: ["", root.login ? "log in" : "locked"] }
         Mono {
             anchors { right: parent.right; rightMargin: 88; baseline: brand.baseline }
             s: root.s
@@ -62,8 +63,8 @@ Item {
             elide: Text.ElideNone
             textFormat: Text.StyledText
             readonly property string song: (root.player?.trackTitle ?? "").replace(/\s+/g, " ").slice(0, 60)
-            text: "locked since " + Qt.formatTime(root.since, "HH:mm") + ` &nbsp;·&nbsp; notes ` + (root.notices ? `<font color="${root.s.accText}">${root.notices}</font>` : "0")
-                + (song ? ` &nbsp;·&nbsp; ${Words.escape(song)} <font color="${root.s.accText}">${root.player.isPlaying ? "▸" : "‖"}</font>` : "")
+            text: root.login ? "" : "locked since " + When.time(root.since, root.t.twelve) + ` &nbsp;·&nbsp; notes ` + (root.notices ? `<font color="${root.s.accText}">${root.notices}</font>` : "0")
+                + (song ? ` &nbsp;·&nbsp; ${Words.escape(song)} <font color="${root.s.accText}">${root.player.isPlaying ? "▸" : "‖"}</font> &nbsp;·&nbsp; f4 ${root.player.isPlaying ? "pauses" : "plays"}, f5 next` : "")
         }
         Rectangle { x: 88; y: 91; width: parent.width - 176; height: 2; color: root.s.fg }
 
@@ -75,14 +76,14 @@ Item {
             color: root.s.fg
             font { family: root.s.serif; pixelSize: 300; letterSpacing: -6 }
             renderType: Text.CurveRendering
-            text: Qt.formatTime(clock.date, "HH:mm")
+            text: When.hour(clock.date, root.t.twelve) + Qt.formatTime(clock.date, ":mm")
         }
         Column {
             anchors { right: parent.right; rightMargin: 88 }
             y: 214
             width: 860
-            Serif { width: parent.width; height: 40; horizontalAlignment: Text.AlignRight; s: root.s; font.pixelSize: 27; text: `${clock.date.toLocaleDateString(root.english, "dddd")}, the ${Words.ordinal(clock.date.getDate())} of ${clock.date.toLocaleDateString(root.english, "MMMM")}.`.toLowerCase() }
-            Serif { width: parent.width; height: 40; horizontalAlignment: Text.AlignRight; s: root.s; color: root.s.muted; font.pixelSize: 27; text: root.notices === 0 ? "no new notes." : root.notices === 1 ? "one note is waiting." : `${Words.number(root.notices)} notes are waiting.` }
+            Serif { width: parent.width; height: 40; horizontalAlignment: Text.AlignRight; s: root.s; font.pixelSize: 27; text: (When.half(clock.date, root.t.twelve) + " " + When.date(clock.date, "dddd, d MMMM", root.t.monthFirst)).trim().toLowerCase() + "." }
+            Serif { width: parent.width; height: 40; horizontalAlignment: Text.AlignRight; s: root.s; color: root.s.muted; font.pixelSize: 27; text: root.login ? "nobody is logged in." : root.notices === 0 ? "no new notes." : root.notices === 1 ? "one note is waiting." : `${Words.number(root.notices)} notes are waiting.` }
         }
 
         // ---- the line of picture. It is somebody's, see wallpapers/others/README.md.
@@ -104,7 +105,7 @@ Item {
             }
             Rectangle { width: parent.width; height: 2; color: root.s.fg }
             Rectangle { y: 386; width: parent.width; height: 2; color: root.s.fg }
-            TitleBox { x: 150; y: 36; s: root.s; size: 44; text: "施錠中" }
+            TitleBox { x: 150; y: 36; s: root.s; size: 44; text: root.login ? "ログイン" : "施錠中" }
         }
 
         // ---- the password
@@ -129,7 +130,7 @@ Item {
             spacing: 10
             component Say: Mono { height: 24; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted }
             Key { visible: !root.message; s: root.s; text: "enter" }
-            Say { visible: !root.message; rightPadding: 10; text: "unlock" }
+            Say { visible: !root.message; rightPadding: 10; text: root.login ? "log in" : "unlock" }
             Key { visible: !root.message; s: root.s; text: "esc" }
             Say { visible: !root.message; text: "clear" }
             Say { width: Math.min(implicitWidth, 700); visible: !!root.message; color: root.s.accText; text: root.message.toLowerCase() }
@@ -143,10 +144,11 @@ Item {
         Dash { x: 88; y: page.height - 80; width: parent.width - 176; ink: root.s.muted }
         Mono { x: 88; y: page.height - 64; height: 24; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; text: "no cookies · no tracking · this machine only" }
         Row {
+            visible: !root.login
             anchors { right: parent.right; rightMargin: 88 }
             y: page.height - 64
             spacing: 28
-            Power { key: "f1"; label: "suspend"; what: "suspend" }
+            Power { key: "f1"; label: "sleep"; what: "suspend" }
             Power { key: "f2"; label: "restart"; what: "reboot" }
             Power { key: "f3"; label: "shut down"; what: "poweroff" }
         }

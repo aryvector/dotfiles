@@ -10,6 +10,7 @@ Item {
     id: root
     property string what                 // network, bluetooth, sound or updates
     readonly property var rows: ({ network: networks, bluetooth: devices, sound: outputs, updates: pending })[what] ?? []
+    function open(net) { return net.security === WifiSecurityType.Open || net.security === WifiSecurityType.Owe }
     function name(thing) { return Notifs.clean(thing.name, 40) }
 
     // ---- Wi-Fi. The order is fixed a second after opening: a row must not move away under the pointer.
@@ -26,12 +27,11 @@ Item {
         return best.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
     }
     readonly property var networks: [{ head: "nearby", note: !Switches.radio ? "no wi-fi here" : Networking.wifiEnabled ? nets.length + " networks" : "wi-fi is off" }].concat(...nets.map(net => {
-        const open = net.security === WifiSecurityType.Open || net.security === WifiSecurityType.Owe;
         return [{
             text: name(net), on: net.connected,
-            note: net.stateChanging ? "…" : (net.connected ? "in use · " : net.known ? "known · " : open ? "open · " : "") + Math.round(100 * net.signalStrength) + "%",
+            note: net.stateChanging ? "…" : (net.connected ? "in use · " : net.known ? "known · " : root.open(net) ? "open · " : "") + Math.round(100 * net.signalStrength) + "%",
             // The switch turns the one in use off.
-            run: () => { if (net.connected) return; if (net.known || open) net.connect(); else { held = nets; asked = asked === net ? null : net } }
+            run: () => { if (net.connected) return; if (net.known || root.open(net)) net.connect(); else { held = nets; asked = asked === net ? null : net } }
         }, ...(asked === net ? [{ ask: net }] : [])];
     }))
     Timer { running: true; interval: 1000; onTriggered: root.order = root.nets.map(net => net.name) }
@@ -45,7 +45,11 @@ Item {
     }
     Repeater {
         model: ScriptModel { values: root.nets }
-        Item { required property var modelData; Connections { target: modelData; function onConnectionFailed() { Switches.say("wi-fi: that did not work, check the password") } } }
+        Item {
+            id: near
+            required property var modelData
+            Connections { target: near.modelData; function onConnectionFailed() { Switches.say("wi-fi: that did not work, check the password"); if (!root.open(near.modelData)) { root.held = root.nets; root.asked = near.modelData } } }
+        }
     }
 
     // ---- Bluetooth. shortcut: a device that wants a number typed needs blueman, Quickshell cannot ask for one.
@@ -60,15 +64,7 @@ Item {
             note: d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting ? "…" : (d.connected ? "connected" : "connect") + (d.batteryAvailable ? " · " + Math.round(100 * d.battery) + "%" : "")
         })),
         ...(adapter?.enabled ? [{ head: "new devices", note: adapter.discovering ? "searching" : "" }, { text: adapter.discovering ? "stop the search" : "search", note: "", on: false, run: () => adapter.discovering = !adapter.discovering }] : []),
-        ...found.map(d => ({ text: name(d), note: d.pairing ? "pairing…" : "pair", on: false, run: () => d.pair() }))]
-    Repeater {
-        model: ScriptModel { values: root.what === "bluetooth" ? root.found : [] }
-        Item {
-            id: fresh
-            required property var modelData
-            Connections { target: fresh.modelData; function onPairedChanged() { if (fresh.modelData.paired) { fresh.modelData.trusted = true; fresh.modelData.connect() } } }
-        }
-    }
+        ...found.map(d => ({ text: name(d), note: d.pairing ? "pairing…" : "pair", on: false, run: () => Switches.pair(d) }))]
 
     // ---- sound and updates
     function take(node, what) { Audio.use(node); Switches.say(what + ": " + Audio.name(node)) }

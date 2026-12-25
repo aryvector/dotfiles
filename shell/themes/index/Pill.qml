@@ -12,6 +12,6 @@ Rectangle {
     height: 32
     color: press.containsMouse ? Qt.alpha(s.acc, 0.12) : "transparent"
     border { width: 1; color: lit ? s.acc : s.muted }
-    Mono { id: label; anchors.centerIn: parent; s: root.s; color: root.lit ? root.s.accText : root.s.muted; font.pixelSize: 15; text: root.text }
+    Mono { id: label; anchors.centerIn: parent; s: root.s; color: root.lit ? root.s.accText : root.s.muted; font.pixelSize: 16; text: root.text }
     MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; onClicked: root.clicked() }
 }

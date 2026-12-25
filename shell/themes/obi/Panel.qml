@@ -15,7 +15,7 @@ PanelWindow {
     required property var t
     required property var bar
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property real wide: (screen?.width ?? 2560) / unit
     readonly property bool guest: Busy.sheet !== "config"
     property string drawer: ""           // Networks, Devices, Outputs or Pending
@@ -64,6 +64,7 @@ PanelWindow {
 
     Item {
         id: sheet
+        y: root.height - 1388 * root.unit
         width: root.wide
         height: 1388
         scale: root.unit
@@ -100,13 +101,14 @@ PanelWindow {
                     // What the last press did, or whose machine this is.
                     Mono {
                         t: root.t; y: 74
-                        width: parent.width - 70
+                        width: parent.width - 200
                         readonly property real minutes: parseFloat(uptime.text()) / 60 + 0 * clock.minutes
                         text: Switches.said || Quickshell.env("USER") + "@" + (host.text().trim() || "box") + " · up " + (minutes >= 1440 ? Math.floor(minutes / 1440) + " d " : "") + (minutes >= 60 ? Math.floor(minutes / 60) % 24 + " h" : Math.floor(minutes) + " min")
                         color: Switches.said ? root.c.acc : root.c.muted
                         font { pixelSize: 16; letterSpacing: 0.6 }
                     }
                     Tate { anchors { right: parent.right; rightMargin: 10 } y: 0; size: 40; gap: 0.2; text: "奥付"; color: root.c.fg }
+                    Button { anchors { right: parent.right; rightMargin: 72 } y: 68; key: "settings"; onClicked: Settings.show() }
                     Rectangle { y: 116; width: parent.width; height: 2; color: root.c.rule }
                 }
 
@@ -153,17 +155,19 @@ PanelWindow {
                     note: month.plan || (month.turn ? "back to today" : "week " + Words.week(clock.date))
                     opens: month.turn !== 0
                     onClicked: month.turn = 0
+                    turns: true
+                    onTurned: by => month.turn += by
                 }
                 Month { id: month; t: root.t; c: root.c }
                 Item { width: 1; height: 8 }
                 Repeater {
-                    model: Todo.tasks.filter(task => task.when >= clock.date).sort((a, b) => a.when - b.when).slice(0, 2)
+                    model: Todo.tasks.filter(task => task.when >= clock.date).sort((a, b) => a.when - b.when).slice(0, month.weeks > 5 ? 1 : 2)
                     Item {
                         id: due
                         required property var modelData
                         width: 544; height: 34
                         Name { y: 6; width: parent.width - date.width - 20; text: due.modelData.what }
-                        Small { id: date; anchors.right: parent.right; y: 8; text: Words.when(due.modelData, clock.date) }
+                        Small { id: date; anchors.right: parent.right; y: 8; text: Words.when(due.modelData, clock.date, Settings.time(due.modelData.when)) }
                     }
                 }
                 Item { width: 1; height: 8 }
@@ -171,13 +175,13 @@ PanelWindow {
                 Item {
                     width: parent.width; height: 68
                     Dashes { width: parent.width; color: root.c.line }
-                    Name { y: 11; text: Pomodoro.resting ? "A break" : "Focus timer" }
-                    Small { y: 38; text: Pomodoro.running || Pomodoro.left < Pomodoro.work ? Pomodoro.today + " today" : "25 min, then a 5 min break" }
+                    Name { y: 11; text: Pomodoro.resting ? "A break" : Pomodoro.plain ? "Timer" : "Focus timer" }
+                    Small { y: 38; text: Pomodoro.begun ? Pomodoro.today + " today" : `${Pomodoro.work / 60} min, then a ${Pomodoro.rest / 60} min break` }
                     Row {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         spacing: 10
-                        Serif { t: root.t; visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8; text: Pomodoro.time; color: Pomodoro.running ? root.c.acc : root.c.fg; font { pixelSize: 40; features: { "tnum": 1, "lnum": 1 } } }
-                        Button { visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; anchors.verticalCenter: parent.verticalCenter; key: "again"; onClicked: Pomodoro.reset() }
+                        Serif { t: root.t; visible: Pomodoro.begun; anchors.verticalCenter: parent.verticalCenter; rightPadding: 8; text: Pomodoro.time; color: Pomodoro.running ? root.c.acc : root.c.fg; font { pixelSize: 40; features: { "tnum": 1, "lnum": 1 } } }
+                        Button { visible: Pomodoro.begun; anchors.verticalCenter: parent.verticalCenter; key: "again"; onClicked: Pomodoro.reset() }
                         Button { anchors.verticalCenter: parent.verticalCenter; key: Pomodoro.running ? "pause" : "start"; onClicked: Pomodoro.toggle() }
                     }
                 }
@@ -193,7 +197,22 @@ PanelWindow {
                     Button { visible: updates.count > 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } ink: root.c.acc; faint: root.c.acc; key: "update"; onClicked: Updates.install() }
                 }
 
-                Section { text: "machine" }
+                Item {
+                    visible: !!Media.player
+                    width: parent.width; height: 66
+                    Dashes { width: parent.width; color: root.c.line }
+                    Name { y: 11; width: parent.width - 200; text: Media.title; font.italic: true }
+                    Small { y: 38; width: parent.width - 200; text: (Media.playing ? "" : "paused · ") + (Media.artist || "a song") }
+                    Row {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: 8
+                        Button { visible: Media.canPrevious; key: "‹"; onClicked: Media.previous() }
+                        Button { key: Media.playing ? "pause" : "play"; onClicked: Media.toggle() }
+                        Button { visible: Media.canNext; key: "next"; onClicked: Media.next() }
+                    }
+                }
+                Dashes { width: parent.width; color: root.c.line }
+                Item { width: 1; height: 8 }
                 Grid {
                     columns: 2
                     columnSpacing: 28
@@ -220,14 +239,14 @@ PanelWindow {
                 anchors { bottom: parent.bottom; bottomMargin: 26 }
                 spacing: 8
                 Repeater {
-                    model: [["lock", ""], ["sleep", "suspend"], ["restart", "reboot"], ["shut down", "poweroff"]]
+                    model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
                     Rectangle {
                         id: power
                         required property var modelData
-                        width: 130; height: 44
+                        width: 102; height: 44
                         color: "transparent"
-                        border { width: 1; color: press.containsMouse ? root.c.fg : root.c.line }
-                        Mono { t: root.t; anchors.centerIn: parent; text: power.modelData[0]; color: press.containsMouse ? root.c.fg : root.c.muted; font.pixelSize: 17 }
+                        border { width: 1; color: press.containsMouse ? root.c.fg : root.c.muted }
+                        Mono { t: root.t; anchors.centerIn: parent; text: power.modelData[0]; color: root.c.fg; font.pixelSize: 17 }
                         MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; onClicked: if (power.modelData[1]) Switches.question(power.modelData[1]); else { root.leave(); Switches.lock() } }
                     }
                 }

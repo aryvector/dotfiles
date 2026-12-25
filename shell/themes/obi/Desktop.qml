@@ -40,8 +40,8 @@ PanelWindow {
     Item {
         id: sheet
         width: root.width / scale
-        height: 1440
-        scale: root.height / 1440
+        height: root.height / scale
+        scale: Math.min(root.height / 1440, root.width / 2000)     // a screen that stands upright is narrow
         transformOrigin: Item.TopLeft
 
         // ---- the jacket
@@ -49,10 +49,10 @@ PanelWindow {
             anchors.fill: parent
             visible: root.shown
 
-            Art { id: picture; width: parent.width; height: 1440; ground: root.c.bg; shift: Look.light ? 520 : 0 }
+            Art { id: picture; y: parent.height - height; width: parent.width; height: 1440; ground: root.c.bg; shift: Look.light ? 520 : 0 }
             Rectangle {
                 visible: Look.light && picture.status === Image.Ready
-                x: 0; width: 780; height: 1440
+                y: parent.height - height; width: 780; height: 1440
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.667; color: root.c.bg }
@@ -90,13 +90,13 @@ PanelWindow {
                 t: root.t
                 visible: Look.shows("plan")
                 x: 120; y: 724; width: 900; height: 52
-                text: Todo.next ? "Next: " + Todo.next.what + ", " + Words.when(Todo.next, clock.date) + "." : "Nothing planned. The page is yours."
+                text: Todo.next ? "Next: " + Todo.next.what + ", " + Words.when(Todo.next, clock.date, Settings.time(Todo.next.when)) + "." : "Nothing planned. The page is yours."
                 color: root.c.fg
                 font { pixelSize: 38; italic: true }
             }
             Mono {
                 t: root.t; x: 120; y: Look.shows("plan") ? 788 : 700
-                text: clock.date.toLocaleDateString(Qt.locale("en_US"), "dddd d MMMM yyyy").toLowerCase() + " · week " + Words.week(clock.date)
+                text: Settings.date(clock.date, "dddd d MMMM yyyy").toLowerCase() + " · week " + Words.week(clock.date)
                 color: root.c.muted
             }
             Tate { visible: Look.shows("date"); x: 1250; y: 127; text: Words.day(clock.date); color: root.c.fg }
@@ -130,7 +130,7 @@ PanelWindow {
                 Verse { t: root.t; visible: words.line; x: 120; y: sung.height + 22; width: parent.width - x; text: Lyrics.next; color: root.c.muted; font.pixelSize: 28 }
             }
             Mono {
-                t: root.t; x: 120; y: 1382
+                t: root.t; x: 120; y: parent.height - 58
                 textFormat: Text.StyledText
                 text: [system.name, "hyprland", system.up].filter(s => s).join(" · ") + (Updates.list.length ? ` · <font color="${root.c.acc}">${Updates.list.length} update${Updates.list.length === 1 ? "" : "s"}</font> waiting` : "")
                 color: root.c.muted
@@ -158,7 +158,7 @@ PanelWindow {
             visible: !root.shown
             Serif {
                 t: root.t; x: 24; y: 10
-                text: root.here ? "Part " + (root.here.id > 0 ? Words.part(root.here.id) : "of its own") + (root.here.name !== root.here.mark ? ", " + root.here.name : "") : ""
+                text: root.here ? "Part " + Windows.called(root.here) : ""
                 color: root.c.muted
                 font { pixelSize: 17; italic: true }
             }
@@ -172,7 +172,7 @@ PanelWindow {
             }
             // Printers' crop marks: where the page would be cut.
             Repeater {
-                model: [[8, 34], [parent.width - 48, 34], [8, 1372], [parent.width - 48, 1372]]
+                model: [[8, 34], [parent.width - 48, 34], [8, parent.height - 68], [parent.width - 48, parent.height - 68]]
                 Item {
                     required property var modelData
                     required property int index

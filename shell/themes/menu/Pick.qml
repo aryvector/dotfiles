@@ -11,7 +11,7 @@ Slant {
     readonly property bool lit: over.containsMouse && !on
     width: parent?.width ?? 0
     height: 48
-    Rectangle { anchors.fill: parent; antialiasing: true; color: root.on ? root.t.dark.acc : root.lit ? root.t.dark.fg : root.t.dark.card }
+    Rectangle { anchors.fill: parent; antialiasing: true; color: root.on ? root.t.now.acc : root.lit ? root.t.now.fg : root.t.now.card }
     Display {
         t: root.t
         x: 18
@@ -20,7 +20,7 @@ Slant {
         elide: Text.ElideRight
         textFormat: Text.PlainText
         text: root.text
-        color: root.on || root.lit ? root.t.dark.bg : root.t.dark.fg
+        color: root.on ? root.t.now.black : root.lit ? root.t.now.bg : root.t.now.fg
         font.pixelSize: 24
     }
     Mono {
@@ -28,7 +28,7 @@ Slant {
         t: root.t; up: true
         anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
         text: root.note
-        color: root.on ? "#2f3d00" : root.lit ? root.t.dark.bg : root.t.dark.muted
+        color: root.on ? "#2f3d00" : root.lit ? root.t.now.bg : root.t.now.muted
     }
     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: root.clicked() }
 }

@@ -163,7 +163,6 @@ def ungrown(text):
 # ---- what goes where
 
 def own_links():
-    yield share / 'color-schemes/aryshell.colors', data / 'current/kde.colors'
     yield share / 'fonts/aryshell', repo / 'apps/fonts'               # for code, the same in every theme
     yield config / 'fastfetch/config.jsonc', data / 'fetch/config.jsonc'
     for theme in render.themes():
@@ -172,6 +171,8 @@ def own_links():
         yield share / f'fonts/aryshell-{t}', repo / f'shell/themes/{t}/fonts'
         for l in LOOKS:
             yield share / f'icons/aryshell-{t}-{l}', data / f'gen/{t}-{l}/icons'
+            # One for each look: Dolphin keeps the text it began with and reads the rest again later, and would mix two looks.
+            yield share / f'color-schemes/aryshell-{t}-{l}.colors', data / f'gen/{t}-{l}/kde.colors'
             yield share / f'themes/aryshell-{t}-{l}', data / f'gen/{t}-{l}/gtk-theme'
 
 def plain_font(): return next(t for t in render.themes() if t['id'] == theme()).get('fonts', {}).get('mono', 'JetBrains Mono')
@@ -248,7 +249,7 @@ def file_manager():
     font = f'{f["font"]},{f["size"]},-1,5,400,0,0,0,0,0,0,0,0,0,0,1'
     icons, rows = f['icon'], theirs['row'] if (repo / f'apps/icons/{part("icons")}/row-folder.svg').exists() else 22   # the drawings for lines have one size
     keys(config / 'dolphinrc', {
-        ('UiSettings', 'ColorScheme'): 'aryshell', ('General', 'ShowStatusBar'): 'FullWidth',
+        ('UiSettings', 'ColorScheme'): f'aryshell-{theme()}-{look()}', ('General', 'ShowStatusBar'): 'FullWidth',
         ('[MainWindow][Toolbar mainToolBar]', 'ToolButtonStyle'): 'IconOnly', ('[MainWindow][Toolbar mainToolBar]', 'IconSize'): 16,
         ('PlacesPanel', 'IconSize'): render.PLACE, ('KFileDialog Settings', 'Places Icons Static Size'): render.PLACE,   # Dolphin copies the one to the other
         **{(mode, key): value for mode, size in (('DetailsMode', rows), ('IconsMode', icons))

@@ -6,8 +6,7 @@ import qs.services
 Item {
     id: root
     required property var t
-    required property var g
-    readonly property var c: t.dark
+    readonly property var c: t.now
     readonly property var player: Media.player
 
     Item {
@@ -23,7 +22,7 @@ Item {
             spacing: 12
             Repeater {
                 model: Mpris.players.values
-                Press { required property var modelData; lean: 0; t: root.t; text: Notifs.clean(modelData.identity, 24).toLowerCase(); on: modelData === root.player; ground: root.g; onClicked: Media.chosen = modelData.dbusName }
+                Press { required property var modelData; lean: 0; t: root.t; text: Notifs.clean(modelData.identity, 24).toLowerCase(); on: modelData === root.player; ground: root.c; onClicked: Media.chosen = modelData.dbusName }
             }
         }
         Display {
@@ -34,12 +33,12 @@ Item {
             textFormat: Text.PlainText
             lineHeight: 0.78
             text: Notifs.clean(Media.title, 90) || "silence"
-            color: root.g.fg
+            color: root.c.fg
             // As large as two lines allow; Qt cuts before it shrinks. A letter is about half as wide as it is high.
             font.pixelSize: Math.max(60, Math.min(170, 2600 / text.length))
         }
-        Mono { t: root.t; up: true; y: 410; width: parent.width - 20; elide: Text.ElideRight; font.pixelSize: 22; color: root.g.fg; text: root.player ? Notifs.clean(root.player.trackArtist, 90) || "unknown artist" : "nothing playing" }
-        Mono { t: root.t; up: true; y: 446; width: parent.width - 20; elide: Text.ElideRight; font.pixelSize: 16; color: root.g.muted; text: root.player ? Notifs.clean(root.player.trackAlbum, 90) : "start something, it shows up here" }
+        Mono { t: root.t; up: true; y: 410; width: parent.width - 20; elide: Text.ElideRight; font.pixelSize: 22; color: root.c.fg; text: root.player ? Notifs.clean(root.player.trackArtist, 90) || "unknown artist" : "nothing playing" }
+        Mono { t: root.t; up: true; y: 446; width: parent.width - 20; elide: Text.ElideRight; font.pixelSize: 16; color: root.c.muted; text: root.player ? Notifs.clean(root.player.trackAlbum, 90) : "start something, it shows up here" }
         Controls { visible: root.player; t: root.t; y: 530; size: 120 }
     }
 
@@ -47,8 +46,8 @@ Item {
         visible: root.player
         y: 724
         width: parent.width; height: 70
-        Seek { lean: 0; t: root.t; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 330; height: 44; count: 48; empty: root.g === root.t.dark ? root.c.line : "#cfccc2"; full: root.g === root.t.dark ? root.c.acc : root.c.deep }
-        Display { t: root.t; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Media.time.replace(/ /g, ""); color: root.g.fg; font.pixelSize: 56 }
+        Seek { lean: 0; t: root.t; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 330; height: 44; count: 48 }
+        Display { t: root.t; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Media.time.replace(/ /g, ""); color: root.c.fg; font.pixelSize: 56 }
     }
 
     // what came out of the speaker in the last five seconds
@@ -68,7 +67,7 @@ Item {
                 Item {
                     required property int index
                     width: bars.pitch; height: 290
-                    Rectangle { anchors.bottom: parent.bottom; width: parent.width - 7; height: 6 + 284 * Math.sqrt(Media.wave[parent.index]); antialiasing: true; color: Media.playing ? root.c.bg : root.c.line }
+                    Rectangle { anchors.bottom: parent.bottom; width: parent.width - 7; height: 6 + 284 * Math.sqrt(Media.wave[parent.index]); antialiasing: true; color: Media.playing ? root.c.black : root.c.line }
                 }
             }
         }

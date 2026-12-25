@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import "../../services/when.js" as When
 
 // Draws the lock screen; ../../lock.qml takes the keys. Everything in 1/1440 of the screen height.
 // The left part hangs on the left edge, the slab on the right one.
@@ -16,6 +17,7 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property real unit: Math.min(width / 2560, height / 1440)
     readonly property color ink: t.dark.bg
@@ -106,12 +108,12 @@ Item {
                 font.pixelSize: 340
                 renderType: Text.CurveRendering   // the usual way rounds the corners at this size
                 textFormat: Text.StyledText
-                text: Qt.formatTime(clock.date, "HH") + `<font color="${root.t.dark.acc}">:</font>` + Qt.formatTime(clock.date, "mm")
+                text: When.hour(clock.date, root.t.twelve) + `<font color="${root.t.dark.acc}">:</font>` + Qt.formatTime(clock.date, "mm") + (root.t.twelve ? `<font size="1"> ${When.half(clock.date, true)}</font>` : "")
             }
         }
         Leaning {
             from: 104; y: 520; width: 1; height: 96
-            Display { id: date; t: root.t; color: root.paper; font.pixelSize: 96; renderType: Text.CurveRendering; text: clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM") }
+            Display { id: date; t: root.t; color: root.paper; font.pixelSize: 96; renderType: Text.CurveRendering; text: When.date(clock.date, "ddd d MMM", root.t.monthFirst) }
             Japanese {
                 anchors { left: date.right; leftMargin: 20; baseline: date.baseline; baselineOffset: -12 }
                 color: root.paper
@@ -124,15 +126,15 @@ Item {
             width: locked.implicitWidth + 12 + jp.implicitWidth + 44
             height: 52
             Rectangle { anchors.fill: parent; antialiasing: true; color: root.t.dark.acc }
-            Display { id: locked; t: root.t; x: 22; y: 6; color: root.ink; font.pixelSize: 44; text: "locked" }
-            Japanese { id: jp; anchors { left: locked.right; leftMargin: 12; baseline: locked.baseline } color: root.ink; font.pixelSize: 24; text: "ロック中" }
+            Display { id: locked; t: root.t; x: 22; y: 6; color: root.ink; font.pixelSize: 44; text: root.login ? "log in" : "locked" }
+            Japanese { id: jp; anchors { left: locked.right; leftMargin: 12; baseline: locked.baseline } color: root.ink; font.pixelSize: 24; text: root.login ? "ログイン" : "ロック中" }
         }
 
         Mono {
             x: 104; y: page.height - 248; height: 48
             visible: root.notices > 0
             color: root.t.dark.muted
-            text: root.notices === 1 ? "1 notification" : root.notices + " notifications"
+            text: root.notices === 1 ? "1 new notification" : root.notices + " new notifications"
         }
         Mono {
             id: song
@@ -149,15 +151,23 @@ Item {
                 return (p.isPlaying ? "playing" : "paused") + " · " + title.toLowerCase()
                     + (p.positionSupported && p.lengthSupported && p.length > 0 ? ` · ${time(p.position)} of ${time(p.length)}` : "");
             }
+            Row {
+                anchors { left: parent.right; leftMargin: 24 }
+                y: 12
+                spacing: 25
+                Row { spacing: 6; Key { text: "f4"; fill: root.paper; ink: root.ink } Mono { height: 24; color: root.t.dark.muted; text: root.player?.isPlaying ? "pause" : "play" } }
+                Row { spacing: 6; Key { text: "f5"; fill: root.paper; ink: root.ink } Mono { height: 24; color: root.t.dark.muted; text: "next" } }
+            }
             // A player does not announce that time passes.
             Timer { interval: 1000; repeat: true; running: !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
         }
         Row {
+            visible: !root.login
             x: 104; y: page.height - 140
             spacing: 25
-            Power { key: "f1"; label: "suspend"; what: "suspend" }
-            Power { key: "f2"; label: "reboot"; what: "reboot" }
-            Power { key: "f3"; label: "power off"; what: "poweroff" }
+            Power { key: "f1"; label: "sleep"; what: "suspend" }
+            Power { key: "f2"; label: "restart"; what: "reboot" }
+            Power { key: "f3"; label: "shut down"; what: "poweroff" }
         }
 
         Item {
@@ -178,7 +188,7 @@ Item {
                 }
             }
             Key { id: enter; x: 1924; y: 820; height: 40; pad: 12; text: "enter"; fill: root.light ? root.slabInk : root.ink; ink: root.light ? root.slab : root.paper }
-            Mono { anchors { left: enter.right; leftMargin: 6 } y: 820; height: 40; color: root.quiet; text: "unlock" }
+            Mono { anchors { left: enter.right; leftMargin: 6 } y: 820; height: 40; color: root.quiet; text: root.login ? "log in" : "unlock" }
             Mono { x: 1924; y: 860; height: 40; color: root.quiet; text: (root.caps ? "caps lock on" : "caps lock off") + (root.layout ? " · layout " + root.layout : "") }
             Mono { x: 1924; y: 900; width: 560; color: root.slabInk; font.bold: true; wrapMode: Text.Wrap; lineHeight: 1.4; text: root.message.toLowerCase() }
         }

@@ -81,7 +81,7 @@ Item {
                     : Switch.level === "mix" ? `the straight line is ${root.t.name} as it comes &nbsp;·&nbsp; <font color="#e8e6df"><b>${Switch.foreign || "no"} transfer${Switch.foreign === 1 ? "" : "s"}</b></font> on this ticket`
                     : `now at <font color="#e8e6df"><b>${Switch.number(Switch.themes[root.here])} ${Switch.themes[root.here].name}</b></font>` + (Switch.sel === root.here ? "" : ` &nbsp;·&nbsp; next <font color="#c6ff00"><b>${Switch.number(root.t)} ${next.replace(/</g, "&lt;")}</b></font>`))
             }
-            Mono { id: time; anchors { right: parent.right; rightMargin: 60; verticalCenter: parent.verticalCenter } text: Qt.formatTime(clock.date, "hh:mm"); color: "#e8e6df"; font { pixelSize: 26; bold: true } }
+            Mono { id: time; anchors { right: parent.right; rightMargin: 60; verticalCenter: parent.verticalCenter } text: Settings.time(clock.date); color: "#e8e6df"; font { pixelSize: 26; bold: true } }
         }
         SystemClock { id: clock; precision: SystemClock.Minutes }
 

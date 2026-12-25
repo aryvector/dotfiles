@@ -3,13 +3,14 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.services
+import "words.js" as Words
 
 // The taskbar: the apps, what is open of them, and the shelf with every window for the mouse.
 Rectangle {
     id: root
     required property var s
     property var bar: null           // its window; without one it is only a picture
-    readonly property var front: Windows.front
+    readonly property var front: Windows.frontOn(bar?.screen?.name)
     readonly property int count: Windows.teams.reduce((sum, team) => sum + team.windows.length, 0)
     property var hovered: null
     color: s.bg
@@ -25,12 +26,14 @@ Rectangle {
         }
         return all;
     }
+    function byAge(item) { return [...item.windows].sort((a, b) => Windows.age(a) - Windows.age(b)) }
+    function last(item) { return byAge(item)[0] ?? null }      // the window that was used last
     function press(item) {
-        const list = [...item.windows].sort((a, b) => Windows.age(a) - Windows.age(b));
+        const list = byAge(item);
         if (!list.length) return Command.run(item.entry);
         // In front already: the one of them that was used longest ago, so that pressing goes round.
         const w = list.includes(front) ? list[list.length - 1] : list[0];
-        Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+        Windows.go(w);
     }
 
     Rectangle { width: parent.width; height: 2; color: root.s.fg }
@@ -61,7 +64,18 @@ Rectangle {
                     hoverEnabled: true
                     onEntered: root.hovered = tile
                     onExited: if (root.hovered === tile) root.hovered = null
-                    onClicked: root.press(tile.item)
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                    onClicked: event => {
+                        if (event.button === Qt.LeftButton) return root.press(tile.item);
+                        const w = root.last(tile.item);
+                        if (!w) return;
+                        if (event.button === Qt.MiddleButton) return Windows.close(w);
+                        const same = menu.visible && menu.w === w;
+                        menu.visible = false;
+                        if (same) return;
+                        menu.w = w;
+                        menu.toggle(tile);
+                    }
                 }
             }
         }
@@ -106,6 +120,34 @@ Rectangle {
         }
     }
 
+    // What can be done with a window: the right button on its icon.
+    Popout {
+        id: menu
+        property var w: null
+        s: root.s
+        bar: root.bar
+        below: true
+        wide: 400
+        crumbs: menu.w ? Words.crumbs(Apps.of(menu.w), Apps.title(menu.w)) : []
+        onVisibleChanged: if (!visible) w = null
+        onWChanged: if (!w) visible = false
+        Column {
+            width: parent.width
+            Repeater {
+                model: Windows.choices(menu.w)
+                Rectangle {
+                    id: choice
+                    required property var modelData
+                    width: parent.width; height: 42
+                    color: pick.containsMouse ? Qt.alpha(root.s.acc, 0.12) : "transparent"
+                    Mono { x: 18; height: 41; verticalAlignment: Text.AlignVCenter; s: root.s; color: pick.containsMouse ? root.s.accText : root.s.fg; text: choice.modelData.name }
+                    Dash { anchors.bottom: parent.bottom; width: parent.width; ink: root.s.line }
+                    MouseArea { id: pick; anchors.fill: parent; hoverEnabled: true; onClicked: { menu.visible = false; choice.modelData.run() } }
+                }
+            }
+        }
+    }
+
     // The shelf of the overview, for the mouse.
     Popout {
         id: shelf
@@ -119,7 +161,7 @@ Rectangle {
             s: root.s
             capture: shelf.visible
             hint: "click to go there · esc to stay"
-            onPicked: w => { shelf.visible = false; Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`) }
+            onPicked: w => { shelf.visible = false; Windows.go(w) }
             onEntered: index => { const team = Windows.teams[index]; shelf.visible = false; Windows.enter(team) }
         }
     }

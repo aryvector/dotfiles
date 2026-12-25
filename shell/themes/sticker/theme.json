@@ -18,6 +18,7 @@
     "fg": "#0d0d0f", "muted": "#5c594f", "line": "#0d0d0f", "edge": "#0d0d0f", "ghost": "#e5dfce", "shade": "#0d0d0f", "faint": "#8b8672", "paper": "#fffdf6",
     "accText": "#4d6400", "pinkText": "#b81f48", "blueText": "#0a668f", "veil": "#c8f1ecdf"
   },
+  "settings": { "line": 3, "radius": 22, "cast": [8, 8, "blue"], "on": ["acc", "ink"], "size": 40, "big": "mono", "bold": true },
   "fonts": { "mono": "JetBrains Mono", "display": "Gelasio", "files": ["fonts/Gelasio.ttf"] },
   "apps": {
     "dark": { "bg": "#17171b", "card": "#1d1d22", "edge": "#f6efdc", "soft": "#c9c3b2", "0": "#0d0d0f", "4": "#74d3ff", "5": "#ff6f91", "12": "#74d3ff", "13": "#ff6f91", "select": "#2b2b32" },
@@ -32,7 +33,7 @@
   "eye": 620, "cut": 340,
   "bar": { "edge": "top", "size": 84, "zone": 76 },
   "hypr": true,
-  "widgets": ["clock", "date", "todo", "weather", "month", "music", "machine", "blink"],
+  "widgets": ["clock", "date", "todo", "weather", "month", "music", "machine", "blink", "dock"],
   "parts": {
     "window": ["the fan", "every app is a sticker, its windows fan out above it"],
     "icons": ["stickers", "die-cut stickers with a face"],

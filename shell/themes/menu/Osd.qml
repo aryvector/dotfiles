@@ -2,82 +2,71 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import qs.core
 import qs.services
+import "skin.js" as Skin
 
 // The volume after it changed: in the lower right corner, for a second, and the mouse goes through it.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property var s: Skin.of(t, Look.light)
+    readonly property var c: s.now
+    readonly property real unit: (screen?.height ?? 1440) / 1440 * (Busy.on ? 0.7 : 1)       // small over a film
     property bool microphone: false
     readonly property bool off: microphone ? Audio.deaf : Audio.muted
 
     Connections {
         target: Audio
         function onChanged(ofMicrophone) {
-            if (Busy.on) return;
+            if (!Audio.shows) return;
             root.microphone = ofMicrophone;
             if (!root.visible) root.screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
             stay.restart();
         }
     }
-    Timer { id: stay; interval: 1000 }
+    Timer { id: stay; interval: Audio.stay }
 
-    visible: stay.running && !Busy.on
+    visible: stay.running && Audio.shows
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: 28 * unit; right: 28 * unit }
-    implicitWidth: 370 * unit
-    implicitHeight: 76 * unit
-    WlrLayershell.layer: WlrLayer.Top
+    margins { bottom: 8 * unit; right: 15 * unit }
+    implicitWidth: 415 * unit
+    implicitHeight: 104 * unit
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-osd"
     mask: Region {}
 
     Item {
-        width: 370
-        height: 76
+        width: 415
+        height: 104
         scale: root.unit
         transformOrigin: Item.TopLeft
 
         Plate {
-            x: 28; y: 4
-            width: 330; height: 56
-            t: root.t
+            x: 30; y: 4
+            width: 376; height: 84
+            t: root.s
             Display {
-                id: name
-                x: 20
+                x: 26
                 anchors.verticalCenter: parent.verticalCenter
-                t: root.t
+                t: root.s
                 text: root.microphone ? "mic" : "vol"
-                color: root.c.fg
-                font.pixelSize: 28
-            }
-            Rectangle {
-                id: track
-                visible: !root.microphone
-                anchors { left: name.right; leftMargin: 18; right: number.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                height: 8
-                antialiasing: true
-                color: root.c.line
-                Rectangle {
-                    width: parent.width * Math.min(1, Audio.volume / 100)
-                    height: parent.height
-                    antialiasing: true
-                    color: root.off ? root.c.muted : root.c.acc
-                }
+                color: root.c.muted
+                font.pixelSize: 30
             }
             Display {
-                id: number
-                anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
-                width: 48
+                x: 84
+                anchors.verticalCenter: parent.verticalCenter
+                width: 108
                 horizontalAlignment: Text.AlignRight
-                t: root.t
+                t: root.s
                 text: root.off ? "off" : root.microphone ? "on" : Audio.volume
                 color: root.off ? root.c.muted : root.c.fg
-                font.pixelSize: 28
+                font.pixelSize: 62
             }
+            Track { visible: !root.microphone; lean: 0; t: root.s; x: 212; width: 142; anchors.verticalCenter: parent.verticalCenter; height: 26; count: 10; fixed: true; dim: root.off; value: Audio.volume / 100 }
         }
     }
 }

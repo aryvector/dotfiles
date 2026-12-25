@@ -14,8 +14,9 @@ PanelWindow {
     required property var t
     readonly property var k: Object.assign({}, t, { c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark })
     readonly property var c: k.c
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real tall: (screen?.height ?? 1440) / unit
     property bool over: false       // opened on purpose over a fullscreen window, where there is no bar
     property real openedAt          // when the key was pressed, for the frame log
     property var still: null        // where the pointer was when it opened: only a mouse that moves chooses
@@ -61,13 +62,6 @@ PanelWindow {
         still = still ?? at;
         return false;
     }
-    function pick(number) {
-        const at = first + number - 1;
-        if (number > shown || !Command.rows[at]) return;
-        Command.sel = Command.tiles.length + at;
-        Command.go();
-    }
-
     Connections {
         target: Hyprland
         function onRawEvent(event) {
@@ -119,7 +113,7 @@ PanelWindow {
 
     Item {
         width: root.wide
-        height: 1440
+        height: root.tall
         y: -root.margins.top
         scale: root.unit
         transformOrigin: Item.TopLeft
@@ -130,7 +124,7 @@ PanelWindow {
         Rectangle {
             id: sheet
             // Left of the settings, whatever the screen is wide.
-            x: Math.max(24, Math.min(Math.round((root.wide - width) / 2) - 40, root.wide - 1920)); y: 236
+            x: Math.max(24, Math.min(Math.round((root.wide - width) / 2) - 40, root.wide - 1920)); y: 236 + (root.tall - 1440) / 2
             width: 1200; height: 900
             color: root.c.bg
             border { width: 1; color: root.c.edge }
@@ -158,9 +152,11 @@ PanelWindow {
                     Rectangle { x: input.length && input.cursorPosition === input.length ? 14 : 0; y: (parent.height - height) / 2; width: input.cursorPosition === input.length ? 18 : 3; height: 38; color: root.c.acc }
                 }
                 Keys.onPressed: event => {
-                    const ctrl = event.modifiers & Qt.ControlModifier;
+                    if (Command.pick(event, root.first, root.shown)) return;
+                    const ctrl = event.modifiers & Qt.ControlModifier, clip = root.entry?.clip;
                     event.accepted = true;
-                    if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) { if (!event.isAutoRepeat) root.pick(event.key - Qt.Key_0); return }
+                    if (clip && event.key === Qt.Key_Delete && input.cursorPosition === input.length) return Clipboard.remove(clip);
+                    if (clip && event.key === Qt.Key_P && ctrl) return Clipboard.pin(clip);
                     switch (event.key) {
                     case Qt.Key_Escape: if (Command.armed) Command.armed = ""; else root.visible = false; break;
                     case Qt.Key_Return: case Qt.Key_Enter: if (!event.isAutoRepeat) Command.go(); break;
@@ -182,7 +178,7 @@ PanelWindow {
                 id: hits
                 anchors { right: parent.right; rightMargin: 28; verticalCenter: input.verticalCenter }
                 readonly property int many: Command.rows.length
-                text: Command.home ? "" : (many === 1 ? "1 hit" : many + " hits") + " in " + (Command.sum ? "sums" : Command.order ? "commands" : Command.tab === "all" ? "windows, apps, games, projects, files" : Command.tab)
+                text: Command.home ? "" : (many === 1 ? "1 hit" : many + " hits") + " in " + (Command.sum ? "sums" : Command.order ? "commands" : Command.tab === "all" ? "windows, apps, games, projects, files" : Command.tab) + (Command.tab === "clipboard" && many ? " · ctrl p pins, del removes" : "")
             }
             Rectangle { y: 92; width: parent.width; height: 1; color: root.c.line }
 
@@ -207,6 +203,7 @@ PanelWindow {
                 anchors { right: parent.right; rightMargin: 20 }
                 y: 102
                 spacing: 12
+                Btn { visible: Command.tab === "clipboard" && Clipboard.items.some(item => !item.pinned); k: root.k; height: 28; text: "clear"; onClicked: Clipboard.forget() }
                 Key { k: root.k; text: "tab" }
                 Dim { anchors.verticalCenter: parent.verticalCenter; text: "next list" }
             }
@@ -267,7 +264,7 @@ PanelWindow {
                         readonly property string kind: entry?.id.split(":")[0] ?? ""
                         // A key stands in the list as itself, and what it does under it.
                         readonly property string title: !entry ? "" : kind === "key" ? entry.note : /^(app|game|do)$/.test(kind) ? entry.name.toLowerCase() : entry.name
-                        readonly property string under: !entry ? "" : asks ? "enter again: yes · esc: no" : (kind === "key" ? entry.name : entry.note) || ({ clip: "copied", app: "app" })[kind] || ""
+                        readonly property string under: !entry ? "" : asks ? "enter again: yes · esc: no" : (kind === "key" ? entry.name : entry.note) || ({ clip: "copied", app: "program" })[kind] || ""
                         visible: entry
                         y: height * index
                         width: 700; height: Command.home ? 82 : 90
@@ -278,6 +275,9 @@ PanelWindow {
                             Bracket { anchors { fill: parent; margins: -4 } ink: line.asks ? root.c.warn : root.c.acc; arm: 18; thick: 3 }
                         }
                         Dash { visible: !line.on && line.index < root.shown - 1; k: root.k; y: parent.height - 1; width: parent.width }
+                        // A new group of shortcuts begins, or goes on from above the first line.
+                        Caption { id: group; visible: Command.tab === "keys" && !!line.entry?.group && (!line.index || Command.rows[line.place - 1]?.group !== line.entry.group); x: 86; y: 7; text: "// " + (line.entry?.group ?? ""); color: root.c.accText }
+                        Image { id: shot; visible: status === Image.Ready; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 150; height: 68; fillMode: Image.PreserveAspectCrop; source: line.entry?.clip?.picture ?? ""; sourceSize.width: 300; asynchronous: true; cache: false; Rectangle { anchors.fill: parent; color: "transparent"; border { width: 1; color: line.on ? root.c.acc : root.c.edge } } }
                         Emblem {
                             visible: !!line.entry?.app
                             x: 14
@@ -288,7 +288,7 @@ PanelWindow {
                             app: line.entry?.app ?? ({ emblem: "", name: " " })
                         }
                         Rectangle {
-                            visible: !line.entry?.app
+                            visible: !line.entry?.app && !shot.visible
                             x: 18
                             anchors.verticalCenter: parent.verticalCenter
                             width: 48; height: 48
@@ -297,8 +297,8 @@ PanelWindow {
                             Mono { k: root.k; anchors.centerIn: parent; text: line.kind === "key" ? (line.entry?.note.split(" + ").pop() ?? "").slice(0, 4) : line.kind === "sum" ? "=" : line.place + 1; color: root.c.accText; font.bold: true }
                         }
                         Column {
-                            x: 86
-                            anchors.verticalCenter: parent.verticalCenter
+                            x: shot.visible ? 180 : 86
+                            anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: group.visible ? 11 : 0 }
                             width: marks.x - x - 20
                             spacing: 2
                             Mono { k: root.k; width: parent.width; text: line.title + (line.asks ? "?" : ""); font { pixelSize: 20; bold: true } }
@@ -307,8 +307,11 @@ PanelWindow {
                         Row {
                             id: marks
                             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                            spacing: 24
-                            Tag { k: root.k; anchors.verticalCenter: parent.verticalCenter; hollow: !line.on; warn: line.asks; text: ({ clip: "clipboard", do: "setting" })[line.kind] ?? line.kind }
+                            z: 1
+                            spacing: line.entry?.clip ? 8 : 24
+                            Btn { k: root.k; visible: !!line.entry?.clip; height: 30; on: line.entry?.clip?.pinned ?? false; text: line.entry?.clip?.pinned ? "pinned" : "pin"; onClicked: Clipboard.pin(line.entry.clip) }
+                            Btn { k: root.k; visible: !!line.entry?.clip; width: 34; height: 30; text: "×"; size: 18; onClicked: Clipboard.remove(line.entry.clip) }
+                            Tag { visible: !line.entry?.clip; k: root.k; anchors.verticalCenter: parent.verticalCenter; hollow: !line.on; warn: line.asks; text: ({ app: "program", key: "shortcut", do: "action" })[line.kind] ?? line.kind }
                             Key { k: root.k; visible: line.kind !== "key"; on: line.on; text: line.on ? "enter" : line.index + 1 }
                         }
                         MouseArea {
@@ -333,7 +336,7 @@ PanelWindow {
                 Key { k: root.k; text: "↓" }
                 Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: "move" }
                 Item { width: 6; height: 1 }
-                Key { k: root.k; text: "ctrl 1" }
+                Key { k: root.k; text: "alt 1" }
                 Dim { anchors.verticalCenter: parent.verticalCenter; text: "to" }
                 Key { k: root.k; text: root.shown }
                 Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: "pick" }
@@ -346,7 +349,7 @@ PanelWindow {
                 y: 859
                 textFormat: Text.StyledText
                 readonly property string strong: `<font color="${root.c.fg}"><b>`
-                text: `type ${strong}=</b></font> to calculate · ${strong}&gt;</b></font> for commands · ${strong}ctrl k</b></font> every key`
+                text: Command.tab === "clipboard" ? Clipboard.rule : `type ${strong}=</b></font> to calculate · ${strong}&gt;</b></font> for commands · ${strong}ctrl k</b></font> every key`
             }
         }
     }

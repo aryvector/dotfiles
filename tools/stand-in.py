@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Programs the test session of nest.sh lacks. check-bar.py and check-panel.py start them there.
 
-  stand-in.py tray <title>   a tray icon with a menu
+  stand-in.py tray <title> [pixels]   a tray icon with a menu, by the name of an icon nobody has or as a white square of pixels;
+                             each line on its input is its new status (Passive, Active, NeedsAttention) or paints the square: black, white
   stand-in.py polkit         a polkit service; each line on its input is a message to ask the password for
   stand-in.py system         network, Bluetooth and power profiles, with invented devices
   stand-in.py player <name>  a music player; "brave" is a browser with a video
+  stand-in.py battery        the battery of a laptop; each line on its input is "<percent> <charging, discharging or full> <minutes>"
 What happens to them goes to the output.
 """
 import os, sys
@@ -31,6 +33,10 @@ class Item(Props):
     def SecondaryActivate(self, x, y): say('secondary')
     @dbus.service.method(ITEM, in_signature='is')
     def Scroll(self, by, way): say('scroll', int(by), way)
+    @dbus.service.signal(ITEM, signature='s')
+    def NewStatus(self, status): pass
+    @dbus.service.signal(ITEM)
+    def NewIcon(self): pass
 
 ENTRIES = {   # id: its properties, its children
     0: ({'children-display': 'submenu'}, [1, 2, 3, 4, 5]), 1: ({'label': '_Open vault'}, []), 2: ({'label': 'Lock now', 'enabled': False}, []),
@@ -81,27 +87,56 @@ class Live(dbus.service.Object):
 u, o, objects = dbus.UInt32, dbus.ObjectPath, lambda *paths: dbus.Array(paths, signature='o')
 NM, HOME = 'org.freedesktop.NetworkManager', '/org/freedesktop/NetworkManager'
 class Network(Live):
+    links = 0
     @dbus.service.method(NM, out_signature='ao')
     def GetAllDevices(self): return objects(*[d.path for d in self.devices])
     @dbus.service.method(NM, in_signature='ooo', out_signature='o')
-    def ActivateConnection(self, connection, device, spot): say('activate', connection[-1], device[-1]); self.link(device, connection, spot); return o(HOME + '/ActiveConnection/' + device[-1])
+    def ActivateConnection(self, connection, device, spot): say('activate', connection[-1], device[-1]); return o(self.link(device, connection, spot).path)
     @dbus.service.method(NM, in_signature='a{sa{sv}}oo', out_signature='oo')
-    def AddAndActivateConnection(self, settings, device, spot): say('add', 'with a password' if '802-11-wireless-security' in settings else 'open'); return o(HOME + '/Settings/2'), o(HOME + '/ActiveConnection/2')
+    def AddAndActivateConnection(self, settings, device, spot):
+        say('add', 'with a password' if '802-11-wireless-security' in settings else 'open')
+        card, name = next(d for d in self.devices if d.path == device), next(s for s in self.spots if s.path == spot).props[NM + '.AccessPoint']['Ssid']
+        new = Saved(self.bus, f'{HOME}/Settings/{len(self.saved) + 1}', {NM + '.Settings.Connection': dict(Unsaved=False, Flags=u(0), Filename='')}); self.saved.append(new)
+        # What was left out is filled in from the network. It stays, also when the password turns out to be wrong.
+        new.settings = dbus.Dictionary({'connection': values(id=bytes(name).decode(), uuid=new.path[-1], type='802-11-wireless'), '802-11-wireless': values(ssid=name)}, signature='sa{sv}'); new.take(settings)
+        card.put(NM + '.Device', AvailableConnections=objects(*card.props[NM + '.Device']['AvailableConnections'], new.path))
+        return o(new.path), o(self.link(device, new.path, spot).path)
     def link(self, device, connection, spot='/'):
+        state = 1 if next(s for s in self.saved if s.path == connection).psk not in (None, 'right password') else 2
         d = next(d for d in self.devices if d.path == device)
-        self.active[device].put(NM + '.Connection.Active', State=u(2), Connection=o(connection), SpecificObject=o(spot))
-        d.put(NM + '.Device', State=u(100), ActiveConnection=o(self.active[device].path))
+        self.links += 1     # a new one each time, as NetworkManager does it
+        active = Active(self.bus, f'{HOME}/ActiveConnection/{self.links}', {NM + '.Connection.Active': dict(Connection=o(connection), SpecificObject=o(spot), Id='x', Uuid='1', Type='802-3-ethernet', Devices=objects(device), State=u(state), StateFlags=u(0))})
+        d.put(NM + '.Device', State=u(100 if state == 2 else 60), ActiveConnection=o(active.path))
         if NM + '.Device.Wireless' in d.props: d.put(NM + '.Device.Wireless', ActiveAccessPoint=o(spot))
+        # It tries, then says that there are no secrets.
+        if state == 1: GLib.timeout_add(500, lambda: d.fail(active))
+        elif connection[-1] > '2': say('joined')
+        return active
+class Active(Live):
+    @dbus.service.signal(NM + '.Connection.Active', signature='uu')
+    def StateChanged(self, state, reason): pass
 class Card(Live):
     @dbus.service.method(NM + '.Device')
-    def Disconnect(self): say('disconnect', self.path[-1]); self.put(NM + '.Device', State=u(30), ActiveConnection=o('/'))
+    def Disconnect(self): say('disconnect', self.path[-1]); self.put(NM + '.Device', State=u(30), ActiveConnection=o('/')); NM + '.Device.Wireless' in self.props and self.put(NM + '.Device.Wireless', ActiveAccessPoint=o('/'))
+    @dbus.service.signal(NM + '.Device', signature='uuu')
+    def StateChanged(self, new, old, reason): pass
+    def fail(self, active):
+        self.put(NM + '.Device', State=u(120), StateReason=dbus.Struct((u(120), u(7)), signature='uu')); self.StateChanged(120, 60, 7)
+        active.StateChanged(4, 3); active.put(NM + '.Connection.Active', State=u(4))
+        GLib.timeout_add(200, self.Disconnect)
     @dbus.service.method(NM + '.Device.Wireless', out_signature='ao')
     def GetAllAccessPoints(self): return self.props[NM + '.Device.Wireless']['AccessPoints']
     @dbus.service.method(NM + '.Device.Wireless', in_signature='a{sv}')
     def RequestScan(self, options): say('scan')
 class Saved(Live):
     @dbus.service.method(NM + '.Settings.Connection', out_signature='a{sa{sv}}')
-    def GetSettings(self): return self.settings
+    def GetSettings(self): return self.settings     # never with the password
+    @dbus.service.method(NM + '.Settings.Connection', in_signature='a{sa{sv}}')
+    def Update(self, settings): say('update'); self.take(settings)
+    psk = None
+    def take(self, settings):
+        safe = settings.get('802-11-wireless-security', {}); self.psk = safe.get('psk', self.psk)
+        if safe: self.settings['802-11-wireless-security'] = values(**{k: v for k, v in safe.items() if k != 'psk'})
 
 BT = 'org.bluez.'
 class Managed(dbus.service.Object):
@@ -148,14 +183,13 @@ if sys.argv[1] == 'system':
              for i, (name, s, safe) in enumerate([('attic', 82, True), ('garden <b>shed</b>', 64, True), ('cafe', 38, False)], 1)]
     net = Network(bus, HOME, {NM: dict(WirelessEnabled=True, WirelessHardwareEnabled=True, NetworkingEnabled=True, Connectivity=u(4), ConnectivityCheckAvailable=False, ConnectivityCheckEnabled=False)})
     net.devices = [card(1, 1, 'eth9', **{NM + '.Device.Wired': dict(Speed=u(1000), Carrier=True, HwAddress='02:00:00:00:00:01', PermHwAddress='02:00:00:00:00:01')}),
-                   card(2, 2, 'wlan9', **{NM + '.Device.Wireless': dict(AccessPoints=objects(*[s.path for s in spots]), ActiveAccessPoint=o('/'), LastScan=dbus.Int64(1), Mode=u(2), WirelessCapabilities=u(0), HwAddress='02:00:00:00:00:02')})]
+                   card(2, 2, 'wlan9', **{NM + '.Device.Wireless': dict(AccessPoints=objects(*[s.path for s in spots]), ActiveAccessPoint=o('/'), LastScan=dbus.Int64(1), Mode=u(2), WirelessCapabilities=u(0x3f), HwAddress='02:00:00:00:00:02')})]
     saved = [Saved(bus, f'{HOME}/Settings/{n}', {NM + '.Settings.Connection': dict(Unsaved=False, Flags=u(0), Filename='')}) for n in (1, 2)]
     text = lambda **k: dbus.Dictionary(k, signature='sv')
     saved[0].settings = dbus.Dictionary({'connection': text(id='cable', uuid='1', type='802-3-ethernet')}, signature='sa{sv}')
     saved[1].settings = dbus.Dictionary({'connection': text(id='attic', uuid='2', type='802-11-wireless'), '802-11-wireless': text(ssid=dbus.ByteArray(b'attic')),
                                          '802-11-wireless-security': text(**{'key-mgmt': 'wpa-psk'})}, signature='sa{sv}')
-    net.active = {d.path: Live(bus, HOME + '/ActiveConnection/' + d.path[-1], {NM + '.Connection.Active': dict(Connection=o(s.path), SpecificObject=o('/'), Id='x', Uuid='1', Type='802-3-ethernet', Devices=objects(d.path), State=u(2), StateFlags=u(0))})
-                  for d, s in zip(net.devices, saved)}
+    net.bus, net.saved, net.spots = bus, saved, spots
     net.link(net.devices[0].path, saved[0].path)
     names.append(dbus.service.BusName(NM, bus))
 
@@ -170,6 +204,26 @@ if sys.argv[1] == 'system':
     power = Live(bus, '/org/freedesktop/UPower/PowerProfiles', {POWER: dict(ActiveProfile='balanced', PerformanceDegraded='', Profiles=dbus.Array([values(Profile=p) for p in ('power-saver', 'balanced', 'performance')], signature='a{sv}'),
                  ActiveProfileHolds=dbus.Array([], signature='a{sv}'))})
     names.append(dbus.service.BusName(POWER, bus)); say('ready')
+elif sys.argv[1] == 'battery':
+    bus, POWER = dbus.SystemBus(), 'org.freedesktop.UPower'
+    class Batteries(Live):
+        @dbus.service.method(POWER, out_signature='ao')
+        def EnumerateDevices(self): return objects(cell.path)
+        @dbus.service.method(POWER, out_signature='o')
+        def GetDisplayDevice(self): return o(cell.path)
+    STATES = {'charging': u(1), 'discharging': u(2), 'full': u(4)}
+    cell = Live(bus, '/org/freedesktop/UPower/devices/DisplayDevice', {POWER + '.Device': dict(NativePath='', Type=u(2), PowerSupply=True, IsPresent=True, IsRechargeable=True, Percentage=60.0, State=u(2),
+                TimeToEmpty=dbus.Int64(7800), TimeToFull=dbus.Int64(0), Energy=30.0, EnergyFull=50.0, EnergyFullDesign=50.0, EnergyRate=10.0, Capacity=100.0, IconName='battery', Model='', Vendor='', Serial='', WarningLevel=u(1))})
+    top = Batteries(bus, '/org/freedesktop/UPower', {POWER: dict(OnBattery=True, LidIsPresent=True, LidIsClosed=False, DaemonVersion='1')})
+    name = dbus.service.BusName(POWER, bus); say('ready')
+    def line(*_):
+        words = sys.stdin.readline().split()
+        if not words: return False
+        level, state, minutes = words
+        cell.put(POWER + '.Device', Percentage=float(level), State=STATES[state], TimeToEmpty=dbus.Int64(60 * int(minutes) if state == 'discharging' else 0), TimeToFull=dbus.Int64(60 * int(minutes) if state == 'charging' else 0))
+        top.put(POWER, OnBattery=state == 'discharging'); say(level, state)
+        return True
+    GLib.io_add_watch(0, GLib.IO_IN, line)
 elif sys.argv[1] == 'player':
     bus = dbus.SessionBus(); name = dbus.service.BusName(f'{PLAYER}.{sys.argv[2]}', bus)
     song = dbus.Dictionary({'mpris:trackid': o('/song/1'), 'mpris:length': dbus.Int64(276000000), 'xesam:title': 'Last train, empty platform', 'xesam:artist': dbus.Array(['The Night Shift'], signature='s'),
@@ -182,6 +236,14 @@ elif sys.argv[1] == 'tray':
     item, menu = Item(bus, '/StatusNotifierItem'), Menu(bus, '/Menu')
     item.props = values(Id='chrome_status_icon_1', Title=sys.argv[2], Status='Active', Category='ApplicationStatus', IconName='no-such-icon',
                         Menu=dbus.ObjectPath('/Menu'), ItemIsMenu=False, WindowId=dbus.Int32(0))
+    def paint(colour): item.props.update(IconName='', IconPixmap=dbus.Array([dbus.Struct((dbus.Int32(22), dbus.Int32(22), dbus.ByteArray(colour * 484)))], signature='(iiay)'))
+    if sys.argv[3:] == ['pixels']: paint(b'\xff\xff\xff\xff')
+    def status(*_):
+        line = sys.stdin.readline().strip()
+        if line in ('black', 'white'): paint(b'\xff\0\0\0' if line == 'black' else b'\xff\xff\xff\xff'); item.NewIcon()
+        elif line: item.props['Status'] = line; item.NewStatus(line)
+        return bool(line)
+    GLib.io_add_watch(0, GLib.IO_IN | GLib.IO_HUP, status)
     menu.props = values(Version=dbus.UInt32(3), Status='normal', TextDirection='ltr')
     def register(owner):
         if owner: bus.get_object('org.kde.StatusNotifierWatcher', '/StatusNotifierWatcher').RegisterStatusNotifierItem(

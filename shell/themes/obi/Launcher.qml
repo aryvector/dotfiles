@@ -15,7 +15,7 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     property bool over: false       // opened on purpose over a fullscreen window
     property real openedAt          // when the key was pressed, for the frame log
     property var still: null        // where the pointer was when it opened: only a mouse that moves chooses
@@ -53,9 +53,9 @@ PanelWindow {
     // The key that summons an app, as Hyprland has it. Asked for once, and not in the first frame.
     readonly property var letters: {
         // By the list of apps, not by the binds: with a loop over the binds Qt gave one of the apps the letter of another.
-        const found = {}, summons = Binds.list.filter(bind => /^super \+ \S$/.test(bind.keys) && /^go to \S+$/.test(bind.what));
+        const found = {}, summons = Binds.list.filter(bind => /^super \+ \S$/.test(bind.keys));
         for (const app of Apps.known) {
-            const bind = summons.find(bind => bind.what.includes(app[1]));
+            const bind = summons.find(bind => bind.app === app[1]);
             if (bind) found[app[1]] = bind.keys.slice(-1);
         }
         return found;
@@ -130,7 +130,7 @@ PanelWindow {
         Rectangle {
             id: book
             x: Math.max(24, Math.min(150, sheet.width - 760 - width)); y: 180
-            width: Math.min(1560, sheet.width - 80); height: 1020
+            width: Math.min(1560, sheet.width - (sheet.height < 2300 ? 784 : 80)); height: 1020      // the colophon stands beside it, on an upright screen under it
             color: root.c.card
             border { width: 1; color: root.c.rule }
             readonly property real page: width / 2
@@ -165,12 +165,11 @@ PanelWindow {
                     cursorDelegate: Item { Rectangle { x: 6; y: (input.height - 92) / 2 - 12; width: 3; height: 92; color: root.c.acc } }
                     Keys.onPressed: event => {
                         const ctrl = event.modifiers & Qt.ControlModifier;
+                        if (Command.pick(event, root.first, root.shown)) return;
                         event.accepted = true;
-                        const digit = event.key - Qt.Key_0;
-                        if (event.modifiers & Qt.AltModifier && digit > 0 && digit <= root.shown) {
-                            if (Command.rows[root.first + digit - 1]) { Command.sel = Command.tiles.length + root.first + digit - 1; Command.go() }
-                            return;
-                        }
+                        const clip = Command.rows[root.row]?.clip;
+                        if (clip && event.key === Qt.Key_Delete && input.cursorPosition === input.length) return Clipboard.remove(clip);
+                        if (clip && event.key === Qt.Key_P && ctrl) return Clipboard.pin(clip);
                         switch (event.key) {
                         case Qt.Key_Escape: if (Command.armed) Command.armed = ""; else root.visible = false; break;
                         case Qt.Key_Return: case Qt.Key_Enter: if (!event.isAutoRepeat) Command.go(); break;
@@ -215,24 +214,39 @@ PanelWindow {
                         // What was typed, underlined where it stands in the name.
                         TextMetrics { id: before; font: name.font; text: name.text.slice(0, line.found) }
                         TextMetrics { id: match; font: name.font; text: name.text.slice(Math.max(0, line.found), Math.max(0, line.found) + line.looked.length) }
-                        Rectangle { visible: line.found >= 0; x: name.x + before.advanceWidth; y: 58; width: Math.min(match.advanceWidth, name.width - before.advanceWidth); height: 2; color: root.c.acc }
+                        Rectangle { visible: line.found >= 0; x: name.x + before.advanceWidth; y: name.y + 42; width: Math.min(match.advanceWidth, name.width - before.advanceWidth); height: 2; color: root.c.acc }
                         Serif {
                             id: name
                             t: root.t
-                            x: line.pictured ? 126 : 60; y: 16; height: 44
-                            width: line.width - x - key.width - 30
+                            x: line.pictured ? 126 : 60; y: group.visible ? 24 : 16; height: 44
+                            visible: !shot.visible
+                            width: line.width - x - (tools.visible ? tools.width + 20 : 0) - key.width - 30
                             text: (line.entry?.name ?? "") + (line.asks ? "?" : "")
                             color: root.c.fg
                             font.pixelSize: line.entry?.plain ? 28 : 36
                         }
                         Mono {
                             t: root.t
-                            x: name.x; y: 64; width: name.width
+                            visible: !shot.visible
+                            x: name.x; y: name.y + 48; width: name.width
                             elide: Text.ElideMiddle
-                            text: line.asks ? "enter again: yes · esc: no" : line.entry?.note ?? ""
+                            text: line.asks ? "enter again: yes · esc: no" : [Command.tab === "all" ? Words.kind(line.entry?.id ?? "") : "", line.entry?.note ?? ""].filter(part => part).join(" · ")
                             color: line.asks ? root.c.acc : root.c.muted
                             font.pixelSize: 17
                         }
+                        // A copied picture, as high as the line.
+                        Image { id: shot; visible: status === Image.Ready; x: 60; y: 8; height: 84; width: Math.min(300, height * implicitWidth / Math.max(1, implicitHeight)); fillMode: Image.PreserveAspectCrop; source: line.entry?.clip?.picture ?? ""; sourceSize.height: 168; asynchronous: true; cache: false }
+                        Row {
+                            id: tools
+                            visible: !!line.entry?.clip
+                            anchors { right: key.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                            spacing: 6
+                            component Tool: Key { t: root.t; ink: root.c.fg; faint: root.c.muted; back: root.c.card; button: true }
+                            Tool { key: line.entry?.clip?.pinned ? "pinned" : "pin"; strong: line.entry?.clip?.pinned ?? false; onClicked: Clipboard.pin(line.entry.clip) }
+                            Tool { key: "×"; onClicked: Clipboard.remove(line.entry.clip) }
+                        }
+                        // A new group of shortcuts begins, or goes on from above the first line.
+                        Mono { t: root.t; id: group; visible: Command.tab === "keys" && !!line.entry?.group && (!line.index || Command.rows[line.place - 1]?.group !== line.entry.group); x: 60; y: 5; text: "// " + (line.entry?.group ?? ""); color: root.c.acc; font { pixelSize: 15; letterSpacing: 1.3 } }
                         Key { id: key; t: root.t; visible: !!line.entry?.run; anchors { right: parent.right; verticalCenter: parent.verticalCenter } ink: line.on ? root.c.fg : root.c.muted; faint: root.c.line; back: root.c.card; strong: line.on; key: line.on ? "enter" : "alt " + (line.index + 1) }
                         Dashes { x: 60; y: 99; width: parent.width - 60; color: root.c.line }
                     }
@@ -243,13 +257,21 @@ PanelWindow {
                     spacing: 6
                     component Hint: Key { t: root.t; ink: root.c.fg; faint: root.c.muted }
                     Row {
-                        spacing: 6
+                        spacing: 5
+                        transformOrigin: Item.TopLeft
+                        scale: Math.min(1, left.width / implicitWidth)       // eight of them on a narrow page
                         Repeater {
                             model: Command.tabs
                             Key { required property string modelData; t: root.t; ink: root.c.fg; faint: root.c.muted; back: root.c.card; key: modelData === "play" ? "games" : modelData; button: true; strong: modelData === Command.tab; onClicked: Command.tab = modelData }
                         }
                     }
-                    Row { spacing: 20; Hint { key: "tab"; label: "next list" } Hint { key: ">"; label: "commands" } Hint { key: "="; label: "a sum" } Hint { key: "ctrl k"; label: "every key" } }
+                    Row {
+                        visible: Command.tab === "clipboard"
+                        spacing: 14
+                        Key { t: root.t; ink: root.c.fg; faint: root.c.muted; back: root.c.card; visible: Clipboard.items.some(item => !item.pinned); key: "clear"; button: true; onClicked: Clipboard.forget() }
+                        Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, left.width - 90); text: Clipboard.rule; color: root.c.muted; font.pixelSize: 16 }
+                    }
+                    Row { visible: Command.tab !== "clipboard"; spacing: 20; Hint { key: "tab"; label: "next list" } Hint { key: ">"; label: "commands" } Hint { key: "="; label: "a sum" } Hint { key: "ctrl k"; label: "every key" } }
                 }
             }
 

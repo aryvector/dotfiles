@@ -20,7 +20,7 @@ PanelWindow {
     signal moved(real value)
     readonly property var k: Object.assign({}, t, { c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark })
     readonly property var c: k.c
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
 
     visible: usable && !Busy.on && !Busy.looking && Windows.bare.includes(on)
     onVisibleChanged: open = false

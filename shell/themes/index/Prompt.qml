@@ -90,7 +90,7 @@ PanelWindow {
                         s: root.s
                         readonly property string said: Notifs.clean(root.flow?.supplementaryMessage || (root.flow?.failed ? "that was not right, try again" : ""), 200)
                         color: said ? root.s.accText : root.s.muted
-                        font.pixelSize: 15
+                        font.pixelSize: 16
                         text: said || (root.flow?.actionId ?? "")
                     }
                     Row {

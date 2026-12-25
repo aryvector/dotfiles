@@ -50,8 +50,7 @@ Column {
             t: root.t; c: root.c
             text: Notifs.clean(modelData.name, 40)
             note: modelData.pairing ? "pairing…" : "pair"
-            onClicked: modelData.pair()
-            Connections { target: stranger.modelData; function onPairedChanged() { if (stranger.modelData.paired) { stranger.modelData.trusted = true; stranger.modelData.connect() } } }
+            onClicked: Switches.pair(modelData)
         }
     }
 }

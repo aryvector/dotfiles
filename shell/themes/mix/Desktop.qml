@@ -9,29 +9,30 @@ import qs.services
 
 // The page of a manga, held on pause. Three lines leave her face and carry everything the desktop has to say: the night
 // or the day from her eyes, the song from her mouth, the machine from her nose. Behind windows there is only ink.
+// Any other picture fills the whole screen. The words then stand on strips of blank tape that reach in from the edges.
 PanelWindow {
     id: root
     required property var t
     required property var modelData
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property bool shown: Windows.bare.includes(modelData.name)
+    readonly property bool shown: Windows.bare.includes(modelData?.name)
     readonly property bool ready: page.status !== Image.Loading
 
     // ---- the picture. page.py makes the pages: page.png as printed, and what each hour on tape made of it.
     readonly property string chosen: Look.picture("mix")
     readonly property bool hers: /\/page\.png$/.test(chosen)
     property bool worn: true               // the folder with the copies is there
-    readonly property string wanted: !hers || !worn ? chosen : Look.light ? chosen.replace("page.png", "night/day.png") : copy ? chosen.replace("page.png", `night/${copy}.png`) : chosen
+    // For the light look the others are printed once more by day.py: in the folder "light", under the same name.
+    readonly property string wanted: !worn ? chosen : !hers ? Look.light ? chosen.replace(/([^/]+)$/, "light/$1") : chosen : Look.light ? chosen.replace("page.png", "night/day.png") : copy ? chosen.replace("page.png", `night/${copy}.png`) : chosen
     onChosenChanged: worn = true
     readonly property bool drawn: page.status === Image.Ready
     readonly property bool face: hers && drawn && (worn || !Look.light)
-    // Where the lines meet the picture: her face, or the panel that any other picture gets.
+    // Where the lines meet her face, or where the strips end on any other picture.
     readonly property int eye: 430
     readonly property int mouth: 1052
     readonly property int nose: 928
-    readonly property int left: face ? 806 : 720
+    readonly property int left: face ? 806 : 784
     readonly property int right: face ? 1988 : 2140
-    readonly property string behind: face ? "her" : "the page"
 
     // ---- the hour, on one scale: 02:14 of the night is 26.23
     readonly property real hour: clock.date.getHours() + clock.date.getMinutes() / 60
@@ -46,7 +47,8 @@ PanelWindow {
     readonly property string fromLabel: !sun ? hhmm(from) + (day ? " morning" : " evening") : day ? hhmm(from) + " sun" : now >= 24 ? "dusk" : hhmm(from) + " dusk"
     readonly property string toLabel: hhmm(to) + (!sun ? day ? " evening" : " morning" : day ? " dusk" : " sun")
     function place(h) { return (h - from) / (to - from) * 2560 }
-    function hhmm(h) { const m = Math.round(h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") }
+    function at(h) { return new Date(2000, 0, 1, 0, Math.round(h * 60) % 1440) }
+    function hhmm(h) { return Settings.time(at(h)) }
 
     // The tape is copied while it is dark, and every copy is worse. Sunrise rewinds it, but not to the page as printed: the dark
     // page has her hair, the wear and a small comb all day.
@@ -62,8 +64,8 @@ PanelWindow {
         const next = Todo.next;
         if (next && !hanging.some(mark => mark.task === next)) {
             const days = Math.round((new Date(next.when).setHours(12, 0, 0, 0) - new Date(clock.date).setHours(12, 0, 0, 0)) / 86400000);
-            const when = days ? next.when.toLocaleDateString(Qt.locale("en_US"), days < 7 ? "ddd" : "d MMM").toLowerCase() + " " : "";
-            return `then <font color="${c.fg}">${when}${next.time}</font> ${next.what.replace(/&/g, "&amp;").replace(/</g, "&lt;")}`;
+            const when = days ? Settings.date(next.when, days < 7 ? "ddd" : "d MMM").toLowerCase() + " " : "";
+            return `then <font color="${c.fg}">${when}${next.time && Settings.time(next.when)}</font> ${next.what.replace(/&/g, "&amp;").replace(/</g, "&lt;")}`;
         }
         const left = Math.round((to - now) * 60);
         return sun ? `${day ? "dusk" : "sun"} in <font color="${c.fg}">${Math.floor(left / 60)} h ${left % 60}</font>` : "";
@@ -102,6 +104,32 @@ PanelWindow {
 
     component Label: Mono { t: root.t; color: root.c.muted; font { pixelSize: 15; letterSpacing: 1.2 } }
     component Rule: Rectangle { color: root.c.fg }
+    // Blank tape under a line and its words, from the edge of the screen. Its end is torn between the two fields.
+    component Band: Item {
+        id: band
+        property bool east: false
+        x: east ? root.right : -sheet.extra / 2
+        width: east ? 2560 + sheet.extra / 2 - x : root.left - x
+        Rectangle { anchors.fill: parent; color: root.c.bg }
+        Comb { x: band.east ? -width : band.width; width: 34; height: band.height; toLeft: band.east; ink: root.c.acc }
+    }
+    // Under a thread that hangs from the line, and the words at its end.
+    component Thread: Item {
+        id: thread
+        required property int drop
+        required property Item words
+        visible: !root.face
+        Rectangle { x: -4; y: 42; width: 9; height: thread.drop - y + 7; color: root.c.bg }
+        Rectangle { x: Math.min(-4, thread.words.x - 10); y: thread.words.y - 10; width: thread.words.width + 20; height: 40; color: root.c.bg }
+    }
+    // The same for a few words alone, as long as they are.
+    component Tag: Rectangle {
+        required property Text of
+        visible: !root.face && of.visible && of.text !== ""
+        x: of.x - 10; y: of.y + of.topPadding - 5
+        width: of.contentWidth + 20; height: of.contentHeight + 10
+        color: root.c.bg
+    }
     // "cpu 12%": the first word is quiet.
     component Gauge: Mono {
         property string says
@@ -120,17 +148,19 @@ PanelWindow {
         scale: Math.min(root.width / 2560, root.height / 1440)
         transformOrigin: Item.Bottom
 
-        // ---- the page. Another picture than hers is one koma: a panel in the middle, so the words keep their ground.
+        // ---- the page. Hers has the size of the sheet, any other picture the size of the screen.
         Item {
-            x: root.face ? 0 : 720
-            width: root.face ? 2560 : 1420
-            height: root.face ? 1440 : 1376
+            x: root.face ? 0 : -sheet.extra / 2
+            width: 2560 - 2 * x
+            height: root.face ? 1440 : root.height / sheet.scale
+            anchors.bottom: parent.bottom
             clip: true
             Image {
                 id: page
                 anchors.fill: parent
                 source: root.wanted
                 asynchronous: true
+                autoTransform: true
                 cache: false
                 retainWhileLoading: true
                 fillMode: Image.PreserveAspectCrop
@@ -138,11 +168,6 @@ PanelWindow {
             }
             Loader { anchors.fill: parent; active: !root.drawn && root.ready; sourceComponent: Title { t: root.t; c: root.c; tape: !Look.light } }
         }
-        Repeater {
-            model: root.face ? [] : [716, 2140]
-            Rule { required property int modelData; x: modelData; width: 4; height: 1376 }
-        }
-        Comb { visible: !root.face && !Look.light; x: 2144; width: 30; height: 1376; ink: root.c.acc }
         Image {
             visible: root.face && root.copy >= 6
             x: 2204; y: 1194
@@ -150,8 +175,10 @@ PanelWindow {
         }
 
         // ---- her eyes: the night, from dusk at the left edge to the sun at the right one
+        Band { readonly property int start: Look.shows("clock") ? 304 : Look.shows("date") ? 328 : 400; visible: !root.face; y: start; height: 472 - start }
+        Band { east: true; visible: !root.face; y: 376; height: 96 }
         Rule { x: -sheet.extra / 2; y: root.eye - 2; width: root.left - x; height: 4; color: root.c.acc }
-        Rule { x: root.right + (root.face || Look.light ? 0 : 34); y: root.eye - 2; width: 2560 + sheet.extra / 2 - x; height: 4; color: root.c.acc }
+        Rule { x: root.right; y: root.eye - 2; width: 2560 + sheet.extra / 2 - x; height: 4; color: root.c.acc }
         Repeater {
             model: Array.from({ length: 24 }, (_, i) => Math.floor(root.from) + 1 + i).filter(h => h < root.to && (root.place(h) < root.left - 20 || root.place(h) > root.right + 40))
             Item {
@@ -163,18 +190,19 @@ PanelWindow {
                     visible: (tick.x > 170 && tick.x < 380 || tick.x > 2190 && tick.x < 2390) && !root.hanging.some(mark => Math.abs(mark.x - tick.x) < 40)
                     anchors.horizontalCenter: parent.left
                     y: root.eye + 11
-                    text: String(tick.modelData % 24).padStart(2, "0")
+                    text: Settings.hour(root.at(tick.modelData)) + Settings.half(root.at(tick.modelData))
                 }
             }
         }
-        Label { x: 28; y: root.eye + 11; text: root.fromLabel }
-        Label { anchors { right: parent.right; rightMargin: 28 } y: root.eye + 11; text: root.toLabel }
+        // Not while the mark of now runs through them.
+        Label { x: 28; y: root.eye + 11; text: root.fromLabel; visible: root.place(root.now) > x + width + 8 }
+        Label { anchors { right: parent.right; rightMargin: 28 } y: root.eye + 11; text: root.toLabel; visible: root.place(root.now) < x - 8 }
 
         Serif {
             visible: Look.shows("date")
             t: root.t
             x: 96; y: 339
-            text: clock.date.toLocaleDateString(Qt.locale("en_US"), "dddd d MMMM").toLowerCase()
+            text: Settings.date(clock.date, "dddd d MMMM").toLowerCase()
             color: root.c.fg
             font.pixelSize: 24
         }
@@ -186,7 +214,7 @@ PanelWindow {
                    !root.face ? "" : `copy <font color="${root.c.fg}">${root.copy}</font>` + (!root.copy ? ", the page as printed" : root.day ? "" : " of the night")].filter(part => part).join(" · ")
             textFormat: Text.StyledText
         }
-        Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 378; y: 300; width: 312; height: 104 }
+        Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 378; y: 300; width: 400; height: 104 }
         // What was done last hangs there while no task needs the line. The list knows no hour for it.
         Repeater {
             model: Look.shows("plan") && !root.hanging.length ? Todo.done.slice(0, 2) : []
@@ -196,9 +224,11 @@ PanelWindow {
                 required property int index
                 readonly property int drop: 76 + 40 * index
                 x: index ? 232 : 638; y: root.eye
+                Thread { drop: past.drop; words: had }
                 Rule { y: 2; width: 1; height: past.drop; color: root.c.muted }
                 Rule { x: -4; y: -4; width: 8; height: 8 }
                 Row {
+                    id: had
                     x: past.index ? 10 : -10 - width
                     y: past.drop - 24
                     spacing: 10
@@ -216,13 +246,15 @@ PanelWindow {
                 readonly property int drop: 76 + 40 * (root.hanging.length - 1 - index)     // a later one hangs higher, so no thread crosses words
                 readonly property bool over: modelData.h < root.now
                 x: modelData.x; y: root.eye
+                Thread { drop: mark.drop; words: due }
                 Rule { y: 2; width: 1; height: mark.drop; color: root.c.muted }
                 Rule { x: -4; y: -4; width: 8; height: 8 }
                 Row {
+                    id: due
                     x: mark.x > 420 ? -10 - width : 10
                     y: mark.drop - 24
                     spacing: 10
-                    Label { anchors.baseline: what.baseline; text: mark.modelData.task.time }
+                    Label { anchors.baseline: what.baseline; text: Settings.time(mark.modelData.task.when) }
                     Serif { id: what; t: root.t; width: Math.min(implicitWidth, mark.x > 420 ? mark.x - 180 : 600 - mark.x); text: mark.modelData.task.what; color: mark.over ? root.c.muted : root.c.fg }
                 }
             }
@@ -230,15 +262,19 @@ PanelWindow {
 
         Item {
             readonly property real spot: root.place(root.now)
-            readonly property bool hidden: spot > root.left && spot < root.right
+            readonly property bool between: spot > root.left && spot < root.right
+            readonly property bool hidden: between && root.face
+            readonly property bool alone: between && !root.face        // no line there, only the hour itself
+            Rectangle { visible: parent.alone; x: parent.spot - 7; y: root.eye - 34; width: 14; height: 68; color: root.c.bg }
             Rule { visible: !parent.hidden; x: parent.spot - 3; y: root.eye - 30; width: 6; height: 60; color: root.c.acc }
             // On ground of its own: the threads of the plan pass under it.
-            Rectangle { x: 680 - until.width; y: root.eye + 8; width: until.width + 12; height: 26; color: root.c.bg }
+            Rectangle { x: until.x - 10; y: root.eye + 8; width: until.width + 12 + (parent.alone ? 8 : 0); height: 26; color: root.c.bg }
             Label {
                 id: until
-                x: 690 - width; y: root.eye + 11
+                x: !parent.alone ? 690 - width : parent.spot < root.right - 90 ? parent.spot + 17 : parent.spot - 17 - width
+                y: root.eye + 11
                 textFormat: Text.StyledText
-                text: parent.hidden ? `now is behind ${root.behind} until <font color="${root.c.fg}">${root.hhmm(root.from + root.right / 2560 * (root.to - root.from))}</font>` : "now"
+                text: parent.hidden ? `now is behind her until <font color="${root.c.fg}">${root.hhmm(root.from + root.right / 2560 * (root.to - root.from))}</font>` : "now"
             }
         }
 
@@ -259,12 +295,21 @@ PanelWindow {
                 Item {
                     required property var modelData
                     width: 356; height: 38
+                    Rectangle { visible: !root.face; x: -12; width: task.x + task.contentWidth + 24; height: 38; color: root.c.bg }
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; color: "transparent"; border { width: 1.5; color: root.c.fg } }
-                    Label { id: when; x: 30; anchors.baseline: task.baseline; text: parent.modelData.time && parent.modelData.when.toDateString() === clock.date.toDateString() ? parent.modelData.time : "" }
+                    Label { id: when; x: 30; anchors.baseline: task.baseline; text: parent.modelData.time && parent.modelData.when.toDateString() === clock.date.toDateString() ? Settings.time(parent.modelData.when) : "" }
                     Serif { id: task; t: root.t; x: when.text ? when.x + when.width + 10 : 30; width: parent.width - x; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.what; color: root.c.fg; font.pixelSize: 22 }
+                    MouseArea { x: -10; width: 40; height: parent.height; onClicked: Todo.tick(parent.modelData) }
                 }
             }
-            Label { topPadding: root.ahead.length ? 14 : 2; width: 356; textFormat: Text.StyledText; text: root.after }
+            Label {
+                id: then
+                topPadding: root.ahead.length ? 14 : 2
+                width: 356
+                textFormat: Text.StyledText
+                text: root.after
+                Rectangle { z: -1; visible: !root.face && then.text !== ""; x: -12; width: then.contentWidth + 24; height: then.topPadding + then.contentHeight + 8; color: root.c.bg }
+            }
         }
 
         // ---- her mouth: the song. The line is the track, and near her jaw the sound of the last two seconds
@@ -275,7 +320,8 @@ PanelWindow {
             visible: Look.shows("music")
             y: root.mouth
             function safe(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;") }
-            Rule { x: -sheet.extra / 2; y: -1; width: (root.face ? 1100 : 720) - x; height: 2 }
+            Band { visible: !root.face; y: -76; height: 128 }
+            Rule { x: -sheet.extra / 2; y: -1; width: (root.face ? 1100 : root.left) - x; height: 2 }
             Rule { x: 96; y: -4; width: music.played; height: 8 }
             Rule { visible: music.length > 0; x: 94 + music.played; y: -14; width: 4; height: 28 }
             Repeater {
@@ -305,9 +351,13 @@ PanelWindow {
                 visible: Lyrics.here
                 x: 96; y: -88
                 width: root.face ? 630 : 594
+                Tag { of: after }
+                Tag { of: gap }
+                Tag { of: sung }
                 Serif { id: after; anchors.bottom: parent.bottom; t: root.t; width: parent.width; height: 32; text: Lyrics.next; color: root.c.muted; font.pixelSize: 24 }
-                Kana { visible: !Lyrics.line; anchors { bottom: after.top; bottomMargin: 8 } text: "間奏"; color: root.c.muted; font.pixelSize: 30 }
+                Kana { id: gap; visible: !Lyrics.line; anchors { bottom: after.top; bottomMargin: 8 } text: "間奏"; color: root.c.muted; font.pixelSize: 30 }
                 Serif {
+                    id: sung
                     anchors { bottom: after.top; bottomMargin: 8 }
                     t: root.t
                     width: parent.width
@@ -321,14 +371,15 @@ PanelWindow {
             }
             Label { x: 96; y: 18; textFormat: Text.StyledText; text: !Media.player ? "" : [Media.time.split(" / ").map((time, i) => i ? time.replace(/^0/, "") : `<font color="${root.c.fg}">${time.replace(/^0/, "")}</font>`).join(" / "), Media.playing ? "" : "paused", music.safe(Media.player.identity.toLowerCase())].filter(part => part).join(" · ") }
             Label { visible: !!Audio.speaker; x: 690 - width; y: 18; textFormat: Text.StyledText; text: Audio.muted ? "sound off" : `vol <font color="${root.c.fg}">${Audio.volume}</font> · ${music.safe(Audio.name(Audio.speaker).toLowerCase().slice(0, 22))}` }
-            MouseArea { x: 96; y: -70; width: 594; height: 110; enabled: Media.player?.canTogglePlaying ?? false; onClicked: Media.player.togglePlaying() }
+            MouseArea { x: 96; y: -70; width: 594; height: 110; enabled: Media.player?.canTogglePlaying ?? false; onClicked: Media.toggle() }
         }
 
         // ---- her nose: the machine. The line is the load of the last minute, newest at her face
         Item {
             visible: Look.shows("machine")
             y: root.nose
-            Rule { x: 2150; y: -1; width: 2560 + sheet.extra / 2 - x; height: 2 }
+            Band { east: true; visible: !root.face; y: -48; height: 96 }
+            Rule { x: root.face ? 2150 : root.right; y: -1; width: 2560 + sheet.extra / 2 - x; height: 2 }
             Shape {
                 visible: root.face && root.load.length > 1
                 preferredRendererType: Shape.CurveRenderer

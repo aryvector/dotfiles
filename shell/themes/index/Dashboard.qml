@@ -12,16 +12,14 @@ import "plate.js" as Plate
 import "skin.js" as Skin
 import "words.js" as Words
 
-// The dashboard: the day told in one paragraph as large as a headline, with the facts in ink and the words between them in
-// grey. Around it what a paragraph cannot say: the song as a figure, the month, the plans, the machine in halftone and every
-// workspace with the tag that brings you there.
+// The dashboard: the day and its weather drawn out of dots, the song as a figure, the month, the plans, the machine in halftone
+// and every workspace with the tag that brings you there.
 PanelWindow {
     id: root
     required property var t
     required property var bar
     readonly property var s: Skin.of(t, Look.light)
-    readonly property real unit: screen.height / 1440
-    readonly property var english: Qt.locale("en_US")
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2000)      // the bar has the same
     readonly property var player: Media.player
     readonly property int open: Windows.teams.reduce((n, team) => n + team.windows.length, 0)
     property bool full: false              // the halftones come a frame after the rest, so that it opens at once
@@ -30,7 +28,7 @@ PanelWindow {
     function leave() { if (Busy.sheet === "dashboard") Busy.sheet = "" }      // not the one that comes after it
     function go(space, w) {
         leave();
-        if (w) Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+        if (w) Windows.go(w);
         else Windows.enter(space);
     }
     Component.onCompleted: { Hyprland.refreshToplevels(); Updates.look() }
@@ -53,33 +51,15 @@ PanelWindow {
     Connections { target: clock; function onDateChanged() { up.reload() } }
     readonly property int minutes: Math.floor(parseFloat(up.text()) / 60) || 0
 
-    // ---- the paragraph
-    function count(n, one, many) { return `${Words.number(n)} ${n === 1 ? one : many}` }
-    function days(date) { const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((day(date) - day(clock.date)) / 86400000) }
-    function when(task) {
-        const far = days(task.when);
-        return (far === 0 ? "today" : far === 1 ? "tomorrow" : far < 7 ? "on " + task.when.toLocaleDateString(english, "dddd").toLowerCase() : "on " + task.when.toLocaleDateString(english, "d MMMM").toLowerCase()) + (task.time ? " at " + task.time : "");
-    }
-    readonly property string story: {
-        const ink = text => `<font color="${s.fg}">${Words.escape(text)}</font>`, mark = text => `<font color="${s.accText}">${Words.escape(text)}</font>`, out = [];
-        out.push(`it is ${ink(clock.date.toLocaleDateString(english, "dddd").toLowerCase() + ", the " + Words.ordinal(clock.date.getDate()) + " of " + clock.date.toLocaleDateString(english, "MMMM").toLowerCase())}.`);
-        const now = Weather.now?.current, sun = Weather.text.match(/(sunrise|sunset) (\S+)$/);
-        if (now) out.push(`${ink(Weather.name(now.weather_code) + " and " + Math.round(now.temperature_2m) + "°")} outside, the wind does ${Math.round(now.wind_speed_10m)} km/h` + (sun ? ` and the sun ${sun[1] === "sunrise" ? "comes up" : "goes down"} at ${ink(sun[2])}.` : "."));
-        else out.push(Weather.place ? "the weather has not answered yet." : `the weather has no town yet: ${ink("aryshell weather <town>")} sets it.`);
-        const next = Todo.next, n = Todo.tasks.length;
-        if (!n) out.push(`${ink("nothing")} is left to do.`);
-        else out.push(`${ink(count(n, "thing", "things"))} ${n === 1 ? "is" : "are"} left to do` + (next ? `; the next is ${mark(next.what.length > 48 ? next.what.slice(0, 47).trim() + "…" : next.what)} ${when(next)}.` : "."));
-        const busy = Windows.teams.filter(team => team.windows.length).length;
-        out.push(!open ? `${ink("no window")} is open.` : `${ink(count(open, "window", "windows"))} ${open === 1 ? "is" : "are"} open on ${count(busy, "workspace", "workspaces")}.`);
-        const hours = Math.floor(minutes / 60), span = hours > 47 ? count(Math.floor(hours / 24), "day", "days") : hours ? count(hours, "hour", "hours") : count(minutes, "minute", "minutes");
-        out.push(`the machine has been up for ${ink(span)}` + (Updates.state === "known" ? ` and ${Updates.list.length ? ink(count(Updates.list.length, "update", "updates")) + (Updates.list.length === 1 ? " waits." : " wait.") : "is up to date."}` : "."));
-        return out.join(" ");
+    readonly property string span: {
+        const hours = Math.floor(minutes / 60);
+        return hours > 47 ? Math.floor(hours / 24) + " days" : hours ? hours + " h" : minutes + " min";
     }
 
     Item {
         id: sheet
         x: (root.width - width * scale) / 2
-        y: -52 * root.unit
+        y: (root.screen.height - height * scale) / 2 - root.margins.top
         width: 2560; height: 1440
         scale: Math.min(root.unit, root.width / 2560)
         transformOrigin: Item.TopLeft
@@ -92,6 +72,7 @@ PanelWindow {
             else if (event.key === Qt.Key_Left) month.turn--;
             else if (event.key === Qt.Key_Right) month.turn++;
             else if (event.key === Qt.Key_Home) month.turn = 0;
+            else if (event.key === Qt.Key_Plus) jobs.add();
             else if (team) root.go(team);
             else event.accepted = false;
         }
@@ -100,30 +81,16 @@ PanelWindow {
             x: 88; y: 92
             s: root.s
             color: root.s.muted
-            font { pixelSize: 15; letterSpacing: 1.2 }
-            text: `// today · ${Qt.formatDate(clock.date, "yyyy-MM-dd")} · week ${month.now}`
+            font { pixelSize: 16; letterSpacing: 1.2 }
+            text: `// today · week ${month.now} · ${Qt.formatDate(clock.date, "yyyy-MM-dd")}`
         }
         Row {
             x: 1480 - width; y: 88
             spacing: 10
             Key { s: root.s; text: "esc" }
-            Mono { height: 24; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: "closes" }
+            Mono { height: 24; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: "closes" }
         }
-        Serif {
-            x: 88; y: 126
-            width: 1400; height: 440
-            verticalAlignment: Text.AlignVCenter
-            s: root.s
-            color: root.s.muted
-            wrapMode: Text.Wrap
-            textFormat: Text.StyledText
-            elide: Text.ElideNone
-            lineHeight: 1.02
-            fontSizeMode: Text.VerticalFit
-            minimumPixelSize: 34
-            font.pixelSize: 58
-            text: root.story
-        }
+        Day { x: 88; y: 126; z: 1; width: 1400; s: root.s; date: clock.date; up: root.span; onUpdates: Busy.toggle("config", "updates") }
         // the date from top to bottom
         Column {
             x: 1540; y: 96
@@ -168,7 +135,7 @@ PanelWindow {
                     color: root.s.tile
                     border { width: 1; color: root.s.paper }
                     Serif { id: hush; x: 20; y: 11; s: root.s; color: root.s.paper; font.pixelSize: 27; text: "nothing is playing." }
-                    Mono { x: 20; y: 49; s: root.s; color: "#a9a79f"; font.pixelSize: 15; text: "play a song to see it here" }
+                    Mono { x: 20; y: 49; s: root.s; color: "#a9a79f"; font.pixelSize: 16; text: "play a song to see it here" }
                 }
             }
 
@@ -245,52 +212,12 @@ PanelWindow {
         }
 
         // ---- the month
-        Section { x: 88; y: 610; width: 620; s: root.s; title: month.name; lit: month.turn !== 0; link: month.turn !== 0; count: month.turn ? "back to this month" : month.plan ? "" : "← → month"; onOpened: month.turn = 0 }
+        Section { x: 88; y: 610; width: 620; s: root.s; title: month.name; lit: month.turn !== 0; link: month.turn !== 0; count: month.turn ? "back to this month" : ""; pages: true; onOpened: month.turn = 0; onTurned: by => month.turn += by }
         Month { id: month; readonly property int now: { const d = clock.date, th = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - (d.getDay() + 6) % 7); return 1 + Math.floor(Math.round((th - new Date(th.getFullYear(), 0, 1)) / 86400000) / 7) } x: 88; y: 646; width: 620; s: root.s; row: 42; size: 18 }
-        Mono { x: 88; y: 944; width: 620; s: root.s; font.pixelSize: 15; text: month.plan }
+        Mono { x: 88; y: 944; width: 620; s: root.s; font.pixelSize: 16; text: month.plan }
 
-        // ---- what is planned, on six ruled lines
-        Item {
-            id: jobs
-            readonly property var list: [...(Todo.next ? [Todo.next] : []), ...Todo.rest.filter(task => task.when).sort((a, b) => a.when - b.when), ...Todo.rest.filter(task => !task.when)]
-            x: 772; y: 610
-            width: 708
-            Section { width: parent.width; s: root.s; title: "to do"; lit: jobs.list.length > 0; count: jobs.list.length ? jobs.list.length + " left" : "all done" }
-            Repeater {
-                model: 6
-                Item {
-                    id: job
-                    required property int index
-                    readonly property var task: jobs.list[index] ?? null
-                    readonly property bool more: index === 5 && jobs.list.length > 6
-                    readonly property bool next: !!task && task === Todo.next
-                    y: 30 + 50 * index
-                    width: 708; height: 50
-                    Rectangle { anchors.fill: parent; visible: job.next; color: Qt.alpha(root.s.acc, 0.08) }
-                    Mono { visible: !!job.task; height: 49; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; text: job.more ? " +" : "[ ]" }
-                    Serif {
-                        x: 52
-                        width: 636 - due.implicitWidth; height: 49
-                        verticalAlignment: Text.AlignVCenter
-                        s: root.s
-                        color: job.task ? root.s.fg : root.s.muted
-                        font.pixelSize: 23
-                        text: job.more ? `and ${Words.number(jobs.list.length - 5)} more in todo.txt` : job.task?.what ?? (job.index === 0 ? "nothing. add a line to todo.txt." : "")
-                    }
-                    Mono {
-                        id: due
-                        anchors { right: parent.right; rightMargin: job.next ? 8 : 0 }
-                        height: 49
-                        verticalAlignment: Text.AlignVCenter
-                        s: root.s
-                        color: job.next ? root.s.accText : root.s.muted
-                        font.pixelSize: 15
-                        text: !job.task?.when || job.more ? "" : job.task.when < clock.date ? "late" : root.when(job.task).replace("on ", "")
-                    }
-                    Dash { anchors.bottom: parent.bottom; width: parent.width; ink: root.s.light ? root.s.muted : root.s.line }
-                }
-            }
-        }
+        // ---- what is planned
+        Jobs { id: jobs; x: 772; y: 610; width: 708; tall: 300; s: root.s; onDone: sheet.forceActiveFocus() }
 
         // ---- the machine
         Item {
@@ -312,7 +239,7 @@ PanelWindow {
                     y: 42 + 86 * index
                     width: parent.width; height: meter.modelData.past ? 86 : 50
                     Serif { id: big; height: 52; verticalAlignment: Text.AlignVCenter; s: root.s; font.pixelSize: 46; text: meter.modelData.big }
-                    Mono { x: 0; y: 54; s: root.s; color: root.s.muted; font.pixelSize: 15; text: [meter.modelData.name, meter.modelData.note].filter(part => part).join(" · ") }
+                    Mono { x: 0; y: 54; s: root.s; color: root.s.muted; font.pixelSize: 16; text: [meter.modelData.name, meter.modelData.note].filter(part => part).join(" · ") }
                     Loader {
                         x: 208; y: 4
                         active: root.full
@@ -332,7 +259,7 @@ PanelWindow {
             readonly property real side: Math.min(470, (width - 24 * (teams.length - 1)) / teams.length)
             x: 88; y: 1016
             width: 2384
-            Section { width: parent.width; s: root.s; title: "workspaces · " + (root.open ? root.count(root.open, "window", "windows") + " open" : "nothing open"); lit: false; count: "click a number to go there" }
+            Section { width: parent.width; s: root.s; title: "workspaces · " + (root.open ? `${root.open} ${root.open === 1 ? "window" : "windows"} open` : "nothing open"); lit: false; count: "click a number to go there" }
             Row {
                 y: 46
                 spacing: 24
@@ -345,8 +272,8 @@ PanelWindow {
                         readonly property bool here: index === Windows.current
                         readonly property int count: modelData.windows.length
                         width: shelf.side; height: 26 + stage.height
-                        Mono { width: parent.width - tally.width - 10; s: root.s; color: team.here ? root.s.accText : root.s.fg; text: Words.space(team.modelData) }
-                        Mono { id: tally; anchors.right: parent.right; s: root.s; color: root.s.muted; font.pixelSize: 15; text: team.here ? "here" : team.count || "empty" }
+                        Mono { width: parent.width - tally.width - 10; s: root.s; color: team.here ? root.s.accText : root.s.fg; text: Windows.called(team.modelData) }
+                        Mono { id: tally; anchors.right: parent.right; s: root.s; color: root.s.muted; font.pixelSize: 16; text: team.here ? "here" : team.count || "empty" }
                         Item {
                             id: stage
                             y: 28

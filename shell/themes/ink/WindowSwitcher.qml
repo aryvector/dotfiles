@@ -76,7 +76,7 @@ PanelWindow {
         if (all.length) lock = all[(all.indexOf(lock) + 1) % all.length];
     }
     function go() {
-        if (lock) Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${lock.address}" })`);
+        if (lock) Windows.go(lock);
         leave();
     }
     // A cut, without an animation: nothing may stand between the owner and the window.
@@ -147,7 +147,7 @@ PanelWindow {
 
     // ---------- where everything stands: rows of cells, a line of words under each
     readonly property var plan: {
-        const n = order.length, cols = n < 3 ? Math.max(1, n) : n < 7 ? 3 : n < 13 ? 4 : 5, rows = Math.max(1, Math.ceil(n / cols)), seen = Math.min(4, rows);
+        const n = order.length, cols = Math.min(Math.max(1, Math.floor((wide - 96) / 344)), n < 3 ? Math.max(1, n) : n < 7 ? 3 : n < 13 ? 4 : 5), rows = Math.max(1, Math.ceil(n / cols)), seen = Math.min(4, rows);
         const w = Math.min(1188, (wide - 140 - 44 * (cols - 1)) / cols), h = Math.min(w * 0.5625, 1226 / seen - 88);
         const x = (wide - cols * w - 44 * (cols - 1)) / 2, y = 104 + (1226 - seen * (h + 88)) / 2;
         // Above twenty the rows scroll with the chosen one.
@@ -168,7 +168,7 @@ PanelWindow {
     property var aim: null          // or the workspace: { to, mark }
     readonly property string says: {
         const name = w => Apps.of(w).name.toLowerCase(), to = order[over];
-        return aim ? `let go: ${name(dragged)} moves to workspace ${aim.mark}` : to ? `let go: ${name(dragged)} and ${name(to)} swap places` : "drop it on an eye below to move it, or on a window to swap the two";
+        return aim ? `let go: ${name(dragged)} moves to ${aim.windows ? Windows.called(aim) : "a new workspace"}` : to ? `let go: ${name(dragged)} and ${name(to)} swap places` : "drop it on an eye below to move it, or on a window to swap the two";
     }
 
     Loader {
@@ -224,7 +224,7 @@ PanelWindow {
                 readonly property int loose: root.order.filter(w => w.lastIpcObject.floating).length
                 font.pixelSize: 18
                 color: root.dragged ? root.c.fg : root.c.muted
-                text: root.dragged ? " · " + root.says : ` · ${root.order.length} ${root.order.length === 1 ? "window" : "windows"} on ${root.spaces} ${root.spaces === 1 ? "workspace" : "workspaces"}` + (loose ? ` · ${loose} ${loose === 1 ? "floats" : "float"}` : "") + " · the red hair is around the window you land in"
+                text: root.dragged ? " · " + root.says : ` · ${root.order.length} ${root.order.length === 1 ? "window" : "windows"} on ${root.spaces} ${root.spaces === 1 ? "workspace" : "workspaces"}` + (loose && root.wide > 1000 ? ` · ${loose} ${loose === 1 ? "floats" : "float"}` : "") + (root.wide > 1500 ? " · the red hair is around the window you land in" : "")
             }
         }
         Column {
@@ -306,21 +306,22 @@ PanelWindow {
                 }
 
                 Item {
-                    x: win.cell.x; y: win.cell.y + root.plan.h + 14
+                    x: win.cell.x; y: win.cell.y + root.plan.h + 9
                     width: root.plan.w; height: 34
                     Row {
                         height: 34
                         spacing: 10
                         Emblem { k: root.k; w: win.w; width: 30; height: 30; anchors.verticalCenter: parent.verticalCenter }
                         Key { id: key; visible: text && root.home; k: root.k; text: root.letters[win.w.address] ?? ""; on: win.on; anchors.verticalCenter: parent.verticalCenter }
-                        M { id: name; anchors.verticalCenter: parent.verticalCenter; text: win.app.name.toLowerCase(); font.bold: win.on }
-                        Dim { anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, Math.min(implicitWidth, state.x - x - 14)); text: Apps.title(win.w); color: win.on ? root.c.fg : root.c.muted }
+                        M { id: name; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, where.x - x - 14); text: win.app.name.toLowerCase(); font.bold: win.on }
                     }
+                    // The title has a line of its own: with twelve windows there is no room beside the name.
+                    Dim { y: 34; width: Math.min(implicitWidth, parent.width); text: Apps.title(win.w); color: win.on ? root.c.fg : root.c.muted; Rectangle { z: -1; anchors { fill: parent; margins: -3 } color: root.c.bg } }
                     Dim {
-                        id: state
+                        id: where
                         readonly property var o: win.w.lastIpcObject
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        text: (Windows.teams.find(team => team.id === Windows.idOf(win.w.workspace))?.mark ?? "?") + " · " + (win.w === root.from ? "you are here" : o.fullscreen ? "fullscreen" : o.floating ? "floats" : "tiled")
+                        text: Windows.called(Windows.idOf(win.w.workspace), root.plan.w < 460) + " · " + (win.w === root.from ? "you are here" : o.fullscreen ? "fullscreen" : o.floating ? "floats" : "tiled")
                     }
                 }
             }
@@ -365,7 +366,7 @@ PanelWindow {
                     Column {
                         anchors { left: mark.right; leftMargin: 14; verticalCenter: parent.verticalCenter }
                         width: parent.width - x - 10
-                        M { width: parent.width; text: !place.modelData.name ? "new" : place.modelData.name === place.modelData.mark ? "workspace" : place.modelData.name; font.bold: true }
+                        M { width: parent.width; text: !place.modelData.name ? "new" : Windows.called(place.modelData).replace(/^\d+ /, "").replace(/^\d+$/, "workspace"); font.bold: true }
                         Dim { width: parent.width; color: place.aimed ? root.c.fg : root.c.muted; text: place.aimed ? "let go" : place.mine ? "it is here" : !place.modelData.name ? "workspace" : !place.count ? "empty" : place.count === 1 ? "1 window" : place.count + " windows" }
                     }
                 }
@@ -374,7 +375,7 @@ PanelWindow {
 
         // ---------- the keys
         Row {
-            visible: !root.dragged
+            visible: !root.dragged && width < root.wide
             y: 1352
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 22
@@ -391,7 +392,7 @@ PanelWindow {
                 }
             }
         }
-        Dim { visible: !root.dragged; y: 1392; anchors.horizontalCenter: parent.horizontalCenter; text: "mouse: point to choose · click to go in · middle click closes · drag a window: onto another to swap the two, or down to a workspace" }
+        Dim { visible: !root.dragged && implicitWidth < root.wide; y: 1392; anchors.horizontalCenter: parent.horizontalCenter; text: "mouse: point to choose · click to go in · middle click closes · drag a window: onto another to swap the two, or down to a workspace" }
     }
 
     // On one workspace two tiled windows change places. On two, each goes where the other was.

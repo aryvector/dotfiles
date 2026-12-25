@@ -61,8 +61,8 @@ Item {
                     x: 12
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 9
-                    Display { t: root.t; visible: frame.place >= 0; text: "JKLMUIOP"[frame.place] ?? ""; font.pixelSize: 16; color: frame.on || Look.light ? root.t.dark.bg : root.c.acc }
-                    Display { t: root.t; text: Apps.of(frame.w).name; textFormat: Text.PlainText; font.pixelSize: 16; color: frame.on ? root.t.dark.bg : root.c.fg }
+                    Display { t: root.t; visible: frame.place >= 0; text: "JKLMUIOP"[frame.place] ?? ""; font.pixelSize: 16; color: frame.on || Look.light ? root.t.now.black : root.c.acc }
+                    Display { t: root.t; text: Apps.of(frame.w).name; textFormat: Text.PlainText; font.pixelSize: 16; color: frame.on ? root.t.now.black : root.c.fg }
                 }
             }
         }

@@ -35,6 +35,12 @@ Singleton {
     }
     // How a workspace is called: only a numbered one is known by that number.
     function label(id) { return id > 0 ? String(id) : teams.find(team => team.id === id)?.name ?? "" }
+    // The same in words: "2 work", or only "2" with `short`, and a named one by its name. Takes a team or its id, also of a
+    // workspace that does not exist yet.
+    function called(space, short) {
+        const id = space.id ?? space, name = teams.find(team => team.id === id)?.name ?? names[id - 1] ?? "";
+        return id < 0 ? name : short || !name || name === "team " + id ? String(id) : id + " " + name;
+    }
     readonly property var teams: {
         const spaces = Hyprland.workspaces.values, windows = Hyprland.toplevels.values;
         return spaces.map(space => ({ space, id: idOf(space) })).sort((a, b) => (a.id < 0) - (b.id < 0) || (a.id < 0 ? a.space.name.localeCompare(b.space.name) : a.id - b.id)).map(({ space, id }) => {
@@ -67,19 +73,43 @@ Singleton {
     // `to` is that of a team, or `fresh`.
     function send(w, to) { Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${JSON.stringify(String(to))}, window = "address:0x${w.address}", follow = false })`) }
     function enter(team) { Hyprland.dispatch(`hl.dsp.focus({ workspace = ${JSON.stringify(team.to)} })`) }
-    // Names of the screens that show no window at all. What only the empty desktop needs runs only while there is one.
+    // To a window the owner has chosen: it gets the keys and comes in front of the floating ones (hypr/go.lua).
+    function go(w) { if (w) Hyprland.dispatch(`function() require("aryshell.go").to("0x${w.address}") end`) }
+    // What a right click on the icon of a window offers, from the top: [{ name, run }]. A middle click is close(w).
+    function choices(w) {
+        return w ? [
+            { name: "close", run: () => close(w) },
+            // In the middle, as every window that floats: from the edge of the screen it would hang off it, with its strip.
+            { name: "float or tile", run: () => Hyprland.dispatch(`function()
+                local a = { window = "address:0x${w.address}" }
+                hl.dispatch(hl.dsp.window.float({ action = "toggle", window = a.window }))
+                local w = hl.get_window(a.window)
+                if w and w.floating then hl.dispatch(hl.dsp.window.center(a)) end
+            end`) },
+            ...teams.filter(team => team.id !== idOf(w.workspace)).map(team => ({ name: "to " + called(team), run: () => send(w, team.to) })),
+            { name: "to a new workspace", run: () => send(w, fresh) }] : [];
+    }
+    // Names of the screens that show their desktop: no tiled and no fullscreen window there, floating ones lie on top of it. What
+    // only the desktop needs runs only while there is one. A new window counts once Hyprland has said what it is.
     readonly property var bare: Hyprland.monitors.values.filter(m => m.activeWorkspace
         && !(special[m.name] ?? m.lastIpcObject.specialWorkspace?.name)
-        && !Hyprland.toplevels.values.some(w => w.workspace === m.activeWorkspace)).map(m => m.name)
+        && !Hyprland.toplevels.values.some(w => w.workspace === m.activeWorkspace && (w.lastIpcObject.floating === false || w.lastIpcObject.fullscreen > 0))).map(m => m.name)
     property var special: ({})      // screen name: the special workspace on it, "" for none
     Connections {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name === "closewindow") root.fell();
+            if (["openwindow", "changefloatingmode", "fullscreen"].includes(event.name)) Hyprland.refreshToplevels();
             if (event.name !== "activespecial") return;
             const [space, screen] = event.parse(2);
             root.special = Object.assign({}, root.special, { [screen]: space });
         }
     }
     readonly property int current: teams.findIndex(s => s.id === idOf(Hyprland.focusedWorkspace))
+    // The same for one screen, by its name: a bar shows its own workspace and window, whichever screen has the keys.
+    function currentOn(screen) {
+        const space = Hyprland.monitors.values.find(m => m.name === screen)?.activeWorkspace;
+        return space ? teams.findIndex(s => s.id === idOf(space)) : current;
+    }
+    function frontOn(screen) { return !screen || screen === Hyprland.focusedMonitor?.name ? front : teams[currentOn(screen)]?.windows[0] ?? null }
 }

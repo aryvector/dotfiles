@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import "../../services/when.js" as When
 
 // Draws the lock screen; ../../lock.qml takes the keys. The tape is stopped: the screen is shut but for one band at the
 // height of her eyes, and everything else stands in one column under it. In 1/1440 of the screen height.
@@ -16,6 +17,7 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property real unit: Math.min(width / 2560, height / 1440)
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
@@ -63,7 +65,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 height: 132
                 verticalAlignment: Text.AlignVCenter
-                text: Qt.formatTime(clock.date, "hh:mm")
+                text: When.time(clock.date, root.t.twelve)
                 color: root.c.fg
                 renderTypeQuality: Text.VeryHighRenderTypeQuality
                 font { pixelSize: 132; bold: true; letterSpacing: -2.6 }
@@ -72,7 +74,7 @@ Item {
                 t: root.t
                 anchors.horizontalCenter: parent.horizontalCenter
                 topPadding: 18
-                text: clock.date.toLocaleDateString(Qt.locale("en_US"), "dddd d MMMM").toLowerCase()
+                text: When.date(clock.date, "dddd d MMMM", root.t.monthFirst).toLowerCase()
                 color: root.c.fg
                 font.pixelSize: 24
             }
@@ -108,7 +110,7 @@ Item {
                 maximumLineCount: 4
                 lineHeight: 1.25
                 textFormat: root.message ? Text.PlainText : Text.StyledText
-                text: root.message ? root.message.toLowerCase() : `type your password, then press enter. <font color="${root.c.muted}">everything is as you left it.</font>`
+                text: root.message ? root.message.toLowerCase() : `type your password, then press enter.` + (root.login ? "" : ` <font color="${root.c.muted}">everything is as you left it.</font>`)
                 color: root.c.fg
                 font.pixelSize: 22
             }
@@ -121,28 +123,45 @@ Item {
             Mono { t: root.t; text: "_"; color: root.c.cursor; font.bold: true }
             Quiet {
                 leftPadding: 40
-                text: [root.layout ? "keys " + root.layout : "", root.caps ? "" : "caps off", root.notices ? `${root.notices} new` : ""].filter(part => part).join(" · ")
+                text: [root.layout ? "keys " + root.layout : "", root.caps ? "" : "caps off", root.notices ? `${root.notices} unread notification${root.notices === 1 ? "" : "s"}` : ""].filter(part => part).join(" · ")
             }
             Mono { t: root.t; visible: root.caps; leftPadding: 24; text: "caps lock is on"; color: root.c.fg; font.bold: true }
         }
-        Quiet {
+        // ---- the song under the column, with its keys
+        Column {
             id: song
             function time(s) { return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") }
-            readonly property var p: root.player
-            x: 1120; y: 1366
-            width: 620
+            readonly property var p: root.login ? null : root.player
+            x: 1120; y: 1230
+            width: 560
+            spacing: 10
             visible: !!p?.trackTitle
-            text: !p?.trackTitle ? "" : (p.isPlaying ? "playing" : "paused") + " · " + p.trackTitle.replace(/\s+/g, " ").slice(0, 60).toLowerCase()
-                + (p.positionSupported && p.lengthSupported && p.length > 0 ? ` · ${time(p.position)} / ${time(p.length)}` : "")
+            Item {
+                width: parent.width; height: 28
+                Rectangle { visible: !song.p?.isPlaying; y: 6; width: 4; height: 16; color: root.c.acc; Rectangle { x: 7; width: 4; height: 16; color: root.c.acc } }
+                Mono { t: root.t; visible: !!song.p?.isPlaying; y: 3; text: "▶"; color: root.c.acc }
+                Serif { t: root.t; x: 26; width: parent.width - x; text: (song.p?.trackTitle ?? "").replace(/\s+/g, " ").slice(0, 100).toLowerCase() + (song.p?.trackArtist ? " · " + song.p.trackArtist.replace(/\s+/g, " ").slice(0, 60).toLowerCase() : ""); color: root.c.fg }
+            }
+            Item {
+                width: parent.width; height: 26
+                Quiet { x: 26; anchors.verticalCenter: parent.verticalCenter; text: !song.p?.trackTitle || !song.p.positionSupported || !song.p.lengthSupported || !(song.p.length > 0) ? "" : `${song.time(Math.min(song.p.position, song.p.length))} / ${song.time(song.p.length)}` }
+                Row {
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    spacing: 18
+                    Key { t: root.t; c: root.c; keys: ["f4"]; label: song.p?.isPlaying ? "pause" : "play" }
+                    Key { t: root.t; c: root.c; keys: ["f5"]; label: "next" }
+                }
+            }
             // A player does not announce that time passes.
-            Timer { interval: 1000; repeat: true; running: !!root.player?.isPlaying; onTriggered: root.player.positionChanged() }
+            Timer { interval: 1000; repeat: true; running: !!song.p?.isPlaying; onTriggered: song.p.positionChanged() }
         }
         Row {
+            visible: !root.login
             anchors { right: parent.right; rightMargin: 96 }
             y: 1361
             spacing: 26
             Repeater {
-                model: [["f1", "suspend", "suspend"], ["f2", "reboot", "reboot"], ["f3", "power off", "poweroff"]]
+                model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "shut down", "poweroff"]]
                 Row {
                     id: choice
                     required property var modelData

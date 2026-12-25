@@ -9,8 +9,9 @@ Scope {
     required property var t
     required property var bar
     readonly property bool mine: Busy.sheetScreen === bar.screen?.name
+    readonly property bool tall: bar.screen?.height > bar.screen?.width      // no room beside the launcher
     readonly property string on: bar.screen?.name ?? ""
-    LazyLoader { active: root.mine && Busy.sheet === "config" || Busy.beside === root.bar.screen?.name; Panel { t: root.t; bar: root.bar } }
+    LazyLoader { active: root.mine && Busy.sheet === "config" || Busy.beside === root.bar.screen?.name && !root.tall; Panel { t: root.t; bar: root.bar } }
     LazyLoader { active: root.mine && Busy.sheet === "dashboard"; Dashboard { t: root.t; bar: root.bar } }
     EdgeSlider { t: root.t; screen: root.bar.screen; on: root.on; name: "vol"; right: true; value: Audio.speaker?.audio.volume ?? 0; dim: Audio.muted; usable: !!Audio.speaker
         onMoved: v => { Audio.speaker.audio.volume = v; Audio.speaker.audio.muted = false } }

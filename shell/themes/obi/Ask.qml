@@ -10,6 +10,7 @@ Rectangle {
     readonly property var words: ({
         vpn: ["VPN off?", "Your real address becomes visible at once.", "yes, turn it off"],
         suspend: ["Sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "yes, sleep"],
+        logout: ["Log out?", "Every program closes. What is not saved is lost.", "yes, log out"],
         reboot: ["Restart?", "What is not saved is lost, downloads stop.", "yes, restart"],
         poweroff: ["Shut down?", "What is not saved is lost, downloads stop.", "yes, shut down"]
     })[Switches.ask] ?? ["", "", ""]

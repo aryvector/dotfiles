@@ -2,7 +2,7 @@ import QtQuick
 import qs.services
 import "Words.js" as Words
 
-// The list on paper, under a strip of tape.
+// The list on paper, under a strip of tape: on the desktop, to read. Todos.qml is the one to write on.
 Item {
     id: note
     required property var t
@@ -25,7 +25,7 @@ Item {
             id: task
             required property var modelData
             required property int index
-            readonly property string due: Words.due(modelData, note.now)
+            readonly property string due: Words.due(modelData, note.now, Settings.date)
             x: 29; y: 68 + 46 * index
             width: 352; height: 46
             Rectangle { y: 12; width: 22; height: 22; radius: 6; color: task.modelData.done ? note.c.acc : "transparent"; border { width: 3; color: note.c.ink } }
@@ -44,6 +44,6 @@ Item {
         }
     }
     Serif { t: note.t; visible: !note.lines.length; x: 29; y: 116; text: "nothing left to do."; color: note.c.ink; font.pixelSize: 26 }
-    Mono { t: note.t; visible: !note.lines.length; x: 29; y: 158; width: 358; wrapMode: Text.Wrap; maximumLineCount: 3; text: "one task per line in\n~/.local/share/aryshell/todo.txt"; color: "#5c594f"; font.pixelSize: 15 }
+    Mono { t: note.t; visible: !note.lines.length; x: 29; y: 158; width: 358; wrapMode: Text.Wrap; maximumLineCount: 3; text: "write the next one on the paper\nof the dashboard: click the clock."; color: "#5c594f"; font.pixelSize: 15 }
     Tape { x: 133; y: -15; width: 150; rotation: 3; color: note.c.acc; stripe: "#a8d900" }
 }

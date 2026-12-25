@@ -12,6 +12,7 @@ PanelWindow {
     property real middle: 0            // where the item is, in units
     property real wide: 340
     property string title
+    signal key(var event)
     default property alias content: inside.data
     readonly property real unit: (screen?.height ?? 1440) / 1440
     readonly property real room: (screen?.width ?? 2560) / unit
@@ -22,8 +23,6 @@ PanelWindow {
             Busy.popout = root;
         } else if (Busy.popout === root) Busy.popout = null;
     }
-    // Under a fullscreen window it would hold the keys unseen.
-    Connections { target: Busy; function onOnChanged() { if (Busy.on) root.visible = false } }
     function toggle(item) {
         if (visible) return visible = false;
         middle = item.mapToItem(null, item.width / 2, 0).x / unit;
@@ -50,7 +49,7 @@ PanelWindow {
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
-        Keys.onEscapePressed: root.visible = false
+        Keys.onPressed: event => { if (event.key === Qt.Key_Escape) root.visible = false; else root.key(event) }
 
         Rectangle { x: 16; y: 16; width: root.wide; height: frame.height; color: root.s.acc }
         Rectangle {

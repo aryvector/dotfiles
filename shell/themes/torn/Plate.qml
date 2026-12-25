@@ -13,7 +13,7 @@ Item {
     property var w: null
     property int seed: 300                  // which part of the tape it is on
     readonly property var app: Apps.of(w)
-    readonly property string letter: Layout.LETTER[app.emblem] ?? ""
+    readonly property string letter: (Layout.LETTER[app.emblem] ?? "").toLowerCase()
     readonly property color ink: on ? c.onPlate : c.onTape
     height: 36
 

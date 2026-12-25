@@ -12,8 +12,9 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440   // the window has no size until it is shown
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)   // the window has no size until it is shown
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real foot: (screen?.height ?? 1440) / unit - 64      // where the bar begins
 
     property int team: 0            // index in Windows.teams
     property int space: 0           // its workspace: the index moves when another workspace comes or goes
@@ -24,9 +25,9 @@ PanelWindow {
     // From the sizes Hyprland reports, not from the captures and not from the choice: nothing on the page ever moves.
     readonly property real pageX: 872
     readonly property var cells: Page.arrange(slots.map(w => {
-        const [w1 = 0, h1 = 648] = w?.lastIpcObject.size ?? [];
+        const [w1 = 0, h1 = 648] = w?.lastIpcObject?.size ?? [];
         return { w: w1 / unit, h: h1 / unit, pic: w1 > 0 && Apps.of(w).emblem !== "bitwarden" };
-    }), wide - pageX - 60, 1376 - 60)
+    }), wide - pageX - 60, foot - 60)
 
     visible: false
     color: c.bg
@@ -47,9 +48,9 @@ PanelWindow {
             const own = i === team ? [...slots, ...order(i).filter(w => !slots.includes(w))] : order(i);
             (own.length ? own : [null]).forEach((w, n) => all.push({ team: i, first: !n, w, slot: i === team && n < slots.length ? n : -1, chosen: i === team && n === sel }));
         });
-        const gaps = 4 * (all.length - 1) + 8 * (Windows.teams.length - 1), least = 56;      // 1300 high: under them is the place for a new workspace
-        const big = (all.length - 1) * least + gaps + 434 <= 1300 ? 434 : 236;                 // without the list of keys
-        const small = Math.max(least, Math.min(78, (1300 - gaps - big) / Math.max(1, all.length - 1)));
+        const gaps = 4 * (all.length - 1) + 8 * (Windows.teams.length - 1), room = foot - 76, least = 56;      // under them is the place for a new workspace
+        const big = (all.length - 1) * least + gaps + 434 <= room ? 434 : 236;                 // without the list of keys
+        const small = Math.max(least, Math.min(78, (room - gaps - big) / Math.max(1, all.length - 1)));
         let y = 0;
         for (const band of all) {
             if (band.first && band !== all[0]) y += 8;
@@ -58,15 +59,15 @@ PanelWindow {
             y += band.h + 4;
         }
         // More than fit: the chosen one stays on the screen.
-        const chosen = all.find(band => band.chosen), over = y - 4 - 1300;
-        if (over > 0 && chosen) { const up = Math.max(0, Math.min(over, chosen.y + chosen.h / 2 - 650)); for (const band of all) band.y -= up }
+        const chosen = all.find(band => band.chosen), over = y - 4 - room;
+        if (over > 0 && chosen) { const up = Math.max(0, Math.min(over, chosen.y + chosen.h / 2 - room / 2)); for (const band of all) band.y -= up }
         return all;
     }
     // Where each workspace stands on the left, and at the end a new one.
     readonly property var blocks: {
         const all = Windows.teams.map((_, i) => { const own = bands.filter(band => band.team === i), y = own[0]?.y ?? 0, last = own[own.length - 1]; return { y, h: last ? last.y + last.h - y : 0 } });
         const last = all[all.length - 1];
-        return [...all, { y: Math.min(last ? last.y + last.h + 12 : 0, 1304), h: 64 }];
+        return [...all, { y: Math.min(last ? last.y + last.h + 12 : 0, foot - 72), h: 64 }];
     }
     readonly property bool roomy: (bands.find(band => band.chosen)?.h ?? 434) > 300
 
@@ -100,7 +101,7 @@ PanelWindow {
     }
     function go() {
         const w = slots[sel], space = Windows.teams[team];
-        if (w) Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+        if (w) Windows.go(w);
         else if (space && team !== Windows.current) Windows.enter(space);
         leave();
     }
@@ -160,14 +161,14 @@ PanelWindow {
     component Said: Mono { t: root.t; color: root.c.muted; font.pixelSize: 15 }
 
     Item {
-        width: root.wide; height: 1440
+        width: root.wide; height: root.foot + 64
         scale: root.unit
         transformOrigin: Item.TopLeft
 
         // ---- the page: the lines of the tape, and the koma on it
         Item {
             x: 836
-            width: parent.width - x; height: 1376
+            width: parent.width - x; height: root.foot
             Ground { anchors.fill: parent; c: root.c }
             Rectangle { y: 428; width: parent.width; height: 4; color: root.c.acc }
             Rectangle { width: 2; height: parent.height; color: root.c.fg }
@@ -203,7 +204,7 @@ PanelWindow {
 
         // ---- the bands
         Item {
-            width: 836; height: 1376
+            width: 836; height: root.foot
             clip: true
 
             Repeater {      // the rail: one cell for each workspace, and its number is the key
@@ -232,7 +233,7 @@ PanelWindow {
                     readonly property var w: own.w
                     readonly property var app: Apps.of(w)
                     readonly property string letter: own.slot >= 0 ? "JKLMUIOP"[own.slot] ?? "" : ""
-                    readonly property string stands: !w ? "" : w === root.here ? "you are here" : w.lastIpcObject.floating ? "floating" : "tiled"
+                    readonly property string stands: !w ? "" : w === root.here ? "you are here" : w.lastIpcObject?.floating ? "floating" : "tiled"
                     x: 88; y: own.y
                     width: 736; height: own.h
                     color: root.c.bg
@@ -259,11 +260,11 @@ PanelWindow {
                                 spacing: 10
                                 Row {
                                     spacing: 16
-                                    Mono { t: root.t; width: Math.min(implicitWidth, 480); text: band.w ? band.app.name.toLowerCase() : `workspace ${Windows.teams[band.own.team]?.mark ?? ""}`; color: root.c.fg; font { pixelSize: 38; bold: true } }
+                                    Mono { t: root.t; width: Math.min(implicitWidth, 480); text: band.w ? band.app.name.toLowerCase() : `workspace ${Windows.teams[band.own.team] ? Windows.called(Windows.teams[band.own.team]) : ""}`; color: root.c.fg; font { pixelSize: 38; bold: true } }
                                     Key { t: root.t; c: root.c; visible: band.letter; anchors.verticalCenter: parent.verticalCenter; keys: [band.letter]; lit: true }
                                 }
                                 Serif { visible: text; t: root.t; width: parent.width; text: band.w ? Apps.title(band.w) : "nothing is open here"; color: root.c.fg; font.pixelSize: 28; wrapMode: Text.Wrap; maximumLineCount: root.roomy ? 2 : 1 }
-                                Said { width: parent.width; text: [band.stands, (band.w?.lastIpcObject.size ?? []).join(" × "), "let go of super to go there"].filter(part => part).join(" · ") }
+                                Said { width: parent.width; text: [band.stands, (band.w?.lastIpcObject?.size ?? []).join(" × "), "let go of super to go there"].filter(part => part).join(" · ") }
                             }
                             Column {
                                 visible: root.roomy
@@ -355,7 +356,7 @@ PanelWindow {
             color: root.c.bg
             border { width: 2; color: root.c.fg }
             Mono { t: root.t; width: 76; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; text: Windows.fresh; color: root.c.fg; font { pixelSize: 30; bold: true } }
-            Mono { t: root.t; x: 170; anchors.verticalCenter: parent.verticalCenter; text: "new workspace"; color: root.c.fg; font { pixelSize: 20; bold: true } }
+            Mono { t: root.t; x: 170; anchors.verticalCenter: parent.verticalCenter; text: "new workspace " + Windows.called(Windows.fresh); color: root.c.fg; font { pixelSize: 20; bold: true } }
         }
         // What happens where it is let go.
         Rectangle {
@@ -375,10 +376,10 @@ PanelWindow {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 width: tells.width + 36; height: 44
                 color: root.c.acc
-                Mono { id: tells; t: root.t; anchors.centerIn: parent; text: `let go: ${Apps.of(mouse.carried).name.toLowerCase()} moves here`; color: root.t.dark.onAcc; font { pixelSize: 18; bold: true } }
+                Mono { id: tells; t: root.t; anchors.centerIn: parent; text: `let go: ${Apps.of(mouse.carried).name.toLowerCase()} moves to ${Windows.called(Windows.teams[mouse.aim] ?? Windows.fresh)}`; color: root.t.dark.onAcc; font { pixelSize: 18; bold: true } }
             }
         }
 
-        Bar { t: root.t; y: 1376; width: root.wide; shown: root.team; chosen: root.slots[root.sel] ?? null; search: true }
+        Bar { t: root.t; y: root.foot; width: root.wide; shown: root.team; chosen: root.slots[root.sel] ?? null; search: true }
     }
 }

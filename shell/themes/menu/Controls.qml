@@ -16,13 +16,13 @@ Row {
         signal clicked
         width: root.size * (strong ? 1.7 : 1.2); height: root.size
         opacity: can ? 1 : 0.35
-        Rectangle { anchors.fill: parent; antialiasing: true; color: key.strong ? root.t.dark.acc : over.containsMouse ? root.t.dark.fg : root.t.dark.bg; border { width: key.strong && !over.containsMouse ? 0 : 4; color: root.t.dark.fg } }
+        Rectangle { anchors.fill: parent; antialiasing: true; color: key.strong ? root.t.now.acc : over.containsMouse ? root.t.now.fg : root.t.now.bg; border { width: key.strong && !over.containsMouse ? 0 : 4; color: root.t.now.fg } }
         Shape {
             anchors.centerIn: parent
             width: 100; height: 100
             scale: root.size / 190
             preferredRendererType: Shape.CurveRenderer
-            ShapePath { strokeWidth: -1; fillColor: key.strong || over.containsMouse ? root.t.dark.bg : root.t.dark.fg; PathSvg { path: key.shape } }
+            ShapePath { strokeWidth: -1; fillColor: key.strong ? root.t.now.black : over.containsMouse ? root.t.now.bg : root.t.now.fg; PathSvg { path: key.shape } }
         }
         MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; enabled: key.can; onClicked: key.clicked() }
     }

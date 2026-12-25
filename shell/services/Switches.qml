@@ -14,7 +14,7 @@ Singleton {
     readonly property var all: [wired, wifi, bluetooth, vpn, quiet, night, light, awake]
     readonly property var here: all.filter(s => s.here)
     property string said: ""
-    property string ask: ""        // what waits for a second yes: vpn, suspend, reboot, poweroff
+    property string ask: ""        // what waits for a second yes: vpn, suspend, logout, reboot, poweroff
     property var pressed: null     // the switch that has not answered yet
     property var tools: []
 
@@ -73,6 +73,10 @@ Singleton {
         detail: adapter?.state === BluetoothAdapterState.Blocked ? "blocked by the computer" : !on ? "off" : linked.length ? linked.length === 1 ? Notifs.clean(linked[0].name, 24) : linked.length + " devices" : "no device"
         press: () => adapter.enabled = !on
     }
+    // A new device: paired, then trusted and connected. Here and not in the lists: they lose its row the moment it is paired.
+    property var guest: null
+    function pair(device) { guest = device; device.pair() }
+    Connections { target: root.guest; function onPairedChanged() { if (root.guest.paired) { root.guest.trusted = true; root.guest.connect() } } }
     Switch {
         id: vpn
         name: "vpn"
@@ -178,6 +182,7 @@ Singleton {
         ask = "";
         if (!yes) return say(what === "vpn" ? "the vpn stays on" : "cancelled");
         if (what === "vpn") { pressed = vpn; patience.restart(); return Vpn.disconnect() }
+        if (what === "logout") return Command.logOut();
         // Locked before it sleeps, or it does not sleep.
         run("power", what === "suspend" ? `"$aryshell" lock >/dev/null 2>&1 && systemctl suspend || echo "could not go to sleep" >&2` : "systemctl " + what);
     }

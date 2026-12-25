@@ -16,12 +16,11 @@ Item {
     readonly property var own: kind === "window" ? all.find(one => one.w.address === rest) ?? null : null
     readonly property var open: kind === "app" && entry ? all.filter(one => { const other = Apps.of(one.w); return app?.emblem ? other.emblem === app.emblem : other.name === app?.name }) : []
     readonly property var game: kind === "game" ? Games.list.find(game => "game:" + game.run.join(" ") === entry.id) ?? null : null
-    readonly property string clip: kind === "clip" ? Clipboard.list[+rest] ?? "" : ""
+    readonly property string clip: kind === "clip" ? entry.clip?.text ?? "" : ""
     // The owner's key for this app, if there is one: the last of "super + b".
     readonly property string letter: {
         if (kind !== "app" || !app) return "";
-        const words = [app.emblem, app.name.toLowerCase()].filter(word => word);
-        return Binds.list.find(bind => /^super \+ \S+$/.test(bind.keys) && words.some(word => bind.what.toLowerCase().split(/[^a-z0-9]+/).includes(word)))?.keys.slice(8) ?? "";
+        return Binds.list.find(bind => bind.app && bind.app === app.emblem)?.keys.slice(8) ?? "";
     }
     readonly property var facts: {
         const o = own?.w.lastIpcObject ?? {};
@@ -29,7 +28,7 @@ Item {
         case "window": return own ? [["sector", own.team.mark + " " + own.team.name], ["state", o.fullscreen ? "fullscreen" : o.floating ? "floating" : "tiled"], ...o.size ? [["size", `${o.size[0]} × ${o.size[1]}`]] : []] : [];
         case "app": return [["windows", open.length || "none open"], ["from here", Command.used[entry.id] ? "started " + Command.used[entry.id] + " times" : "not started yet"]];
         case "game": return game ? [["launcher", game.launcher], ...game.store ? [["store", game.store]] : [], ["played", game.hours ? game.hours + " h" : "not yet"], ...game.last ? [["last", Command.since(game.last)]] : []] : [];
-        case "clip": return [["characters", clip.length], ["lines", clip.split("\n").length]];
+        case "clip": return entry.clip?.picture ? [] : [["characters", clip.length], ["lines", clip.split("\n").length]];
         }
         return [];
     }
@@ -50,11 +49,11 @@ Item {
                 Mono {
                     k: root.k
                     width: parent.width
-                    text: !root.entry ? "" : ({ window: root.app?.name.toLowerCase(), clip: "copied text", key: root.entry.note, sum: "= " + root.entry.name })[root.kind] ?? (root.kind === "file" ? root.entry.name : root.entry.name.toLowerCase())
+                    text: !root.entry ? "" : ({ window: root.app?.name.toLowerCase(), clip: entry?.clip?.picture ? "a picture" : "copied text", key: root.entry.note, sum: "= " + root.entry.name })[root.kind] ?? (root.kind === "file" ? root.entry.name : root.entry.name.toLowerCase())
                     wrapMode: Text.Wrap; maximumLineCount: 2
                     font { pixelSize: 28; bold: true }
                 }
-                Mono { k: root.k; visible: text; width: parent.width; color: root.k.c.muted; text: ({ window: root.entry?.name === root.app?.name ? "" : root.entry?.name, app: "app", game: "game", project: "project", file: "file", do: "setting", sum: Command.text.slice(1).trim() })[root.kind] ?? "" }
+                Mono { k: root.k; visible: text; width: parent.width; color: root.k.c.muted; text: ({ window: root.entry?.name === root.app?.name ? "" : root.entry?.name, app: "program", game: "game", project: "project", file: "file", do: "action", sum: Command.text.slice(1).trim() })[root.kind] ?? "" }
             }
         }
 
@@ -91,8 +90,9 @@ Item {
         }
 
         // What was copied, as it was copied.
+        Image { visible: root.kind === "clip" && status === Image.Ready; width: parent.width; height: Math.min(380, width * implicitHeight / Math.max(1, implicitWidth)); fillMode: Image.PreserveAspectFit; source: root.kind === "clip" ? root.entry.clip?.picture ?? "" : ""; sourceSize.width: 806; asynchronous: true; cache: false }
         Rectangle {
-            visible: root.kind === "clip"
+            visible: root.kind === "clip" && !root.entry.clip?.picture
             width: parent.width; height: Math.min(300, text.implicitHeight + 28)
             color: root.k.c.card
             border { width: 1; color: root.k.c.line }

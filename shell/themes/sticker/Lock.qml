@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
 import "Words.js" as Words
+import "../../services/when.js" as When
 
 // Draws the lock screen; ../../lock.qml takes the keys. The large sticker asks for the password, blink sleeps on the
 // field and wakes up when something is typed. Everything in 1/1440 of the screen height.
@@ -17,6 +18,7 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property real unit: Math.min(width / 2560, height / 1440)
@@ -57,17 +59,18 @@ Item {
         Item {
             id: side
             x: page.width - 1000 - page.gap; y: page.drop
-            Tag { t: root.t; y: 212; text: Qt.formatTime(clock.date, "hh:mm"); ink: root.c.fg }
+            Tag { id: numerals; t: root.t; y: 212; text: When.time(clock.date, root.t.twelve).split(" ")[0]; ink: root.c.fg }
+            Mono { t: root.t; x: numerals.width + 12; y: 246; text: When.half(clock.date, root.t.twelve); color: root.c.pinkText; font { pixelSize: 48; bold: true } }
             Tape {
                 x: 14; y: 510; width: Math.max(470, date.implicitWidth + 120); height: 48
                 rotation: -2
                 color: root.t.dark.pink
-                Mono { id: date; t: root.t; anchors.centerIn: parent; text: Words.date(clock.date); color: root.c.ink; font { pixelSize: 20; bold: true } }
+                Mono { id: date; t: root.t; anchors.centerIn: parent; text: When.date(clock.date, "dddd d MMM", root.t.monthFirst).toLowerCase() + " · week " + Words.week(clock.date); color: root.c.ink; font { pixelSize: 20; bold: true } }
             }
             Mono {
                 t: root.t; y: 700
                 readonly property int minutes: Math.max(0, Math.round((clock.date - root.since) / 60000))
-                text: "// locked " + (minutes > 119 ? Math.floor(minutes / 60) + " h ago" : minutes > 0 ? minutes + " min ago" : "at " + Qt.formatTime(root.since, "hh:mm")) + " · user " + root.user
+                text: (root.login ? "// log in" : "// locked " + (minutes > 119 ? Math.floor(minutes / 60) + " h ago" : minutes > 0 ? minutes + " min ago" : "at " + When.time(root.since, root.t.twelve))) + " · user " + root.user
                 color: root.c.muted
                 font { pixelSize: 15; letterSpacing: 1.2 }
             }
@@ -102,7 +105,7 @@ Item {
                 x: 20; y: 906
                 spacing: 12
                 Key { t: root.t; on: true; text: "enter" }
-                Mono { t: root.t; height: 30; verticalAlignment: Text.AlignVCenter; text: "unlocks"; color: root.c.fg; font.pixelSize: 15 }
+                Mono { t: root.t; height: 30; verticalAlignment: Text.AlignVCenter; text: root.login ? "logs in" : "unlocks"; color: root.c.fg; font.pixelSize: 15 }
                 Mono {
                     t: root.t
                     height: 30; verticalAlignment: Text.AlignVCenter
@@ -118,12 +121,14 @@ Item {
                 spacing: 17
                 Pill { visible: root.notices > 0; t: root.t; c: root.c; on: true; tone: root.t.dark.pink; text: root.notices === 1 ? "1 note kept for you" : root.notices + " notes kept for you" }
                 Pill { visible: !!root.player?.trackTitle; t: root.t; c: root.c; text: (root.player?.isPlaying ? "now playing · " : "paused · ") + (root.player?.trackTitle ?? "").replace(/\s+/g, " ").toLowerCase() }
+                Mono { t: root.t; visible: !!root.player?.trackTitle; height: 34; verticalAlignment: Text.AlignVCenter; text: "F4 " + (root.player?.isPlaying ? "pause" : "play") + ", F5 next"; color: root.c.muted; font.pixelSize: 15 }
             }
             Row {
+                visible: !root.login
                 x: 3; y: 1280
                 spacing: 17
                 Repeater {
-                    model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "power off", "poweroff"]]
+                    model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "shut down", "poweroff"]]
                     Pill {
                         required property var modelData
                         readonly property bool asks: root.power === modelData[2]

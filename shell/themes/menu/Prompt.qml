@@ -2,14 +2,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import qs.core
 import qs.services
+import "skin.js" as Skin
 
 // A program asks for the password. Above everything else, and notifications wait until it is gone. What is typed goes
 // to polkit and nowhere else, and the field is emptied at once.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: t.dark
+    readonly property var s: Skin.of(t, Look.light)
+    readonly property var c: s.now
     readonly property var flow: Auth.flow
     readonly property real unit: (screen?.height ?? 1440) / 1440
 
@@ -41,10 +44,10 @@ PanelWindow {
         Plate {
             x: 60; y: 40
             width: 700; height: words.height + 80
-            t: root.t
+            t: root.s
             edge: root.c.acc
         }
-        Label { x: 90; y: 20; t: root.t; text: "password"; japanese: "認証" }
+        Label { x: 90; y: 20; t: root.s; text: "password"; japanese: "認証" }
 
         Column {
             id: words
@@ -102,13 +105,13 @@ PanelWindow {
                 text: Notifs.clean(root.flow?.supplementaryMessage || (root.flow?.failed ? "that was not right, try again" : ""), 200) || " "
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: root.c.acc
+                color: root.c.accText
                 font { family: root.t.fonts.mono; pixelSize: 14 }
             }
             Row {
                 spacing: 24
-                Chip { t: root.t; key: "enter"; label: "allow"; button: true; onClicked: input.accepted() }
-                Chip { t: root.t; key: "esc"; label: "cancel"; button: true; onClicked: root.cancel() }
+                Chip { t: root.s; key: "enter"; label: "allow"; button: true; onClicked: input.accepted() }
+                Chip { t: root.s; key: "esc"; label: "cancel"; button: true; onClicked: root.cancel() }
             }
         }
     }

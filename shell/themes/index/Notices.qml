@@ -12,9 +12,9 @@ PanelWindow {
     required property var t
     readonly property var s: Skin.of(t, Look.light)
     readonly property real unit: (screen?.height ?? 1440) / 1440
-    readonly property var notes: Notifs.shown.slice(0, 3)
+    readonly property var notes: Notifs.now
     // Not over the prompt for the password, and not over what the owner has just opened there.
-    readonly property bool hidden: Busy.on || !!Auth.flow || !!Busy.popout || Busy.looking
+    readonly property bool hidden: Notifs.hidden
     readonly property bool wanted: notes.length > 0 && !hidden
 
     onWantedChanged: {
@@ -27,10 +27,10 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins.top: 64 * unit
+    margins.top: 66 * unit
     implicitWidth: 554 * unit      // to the edge, so that one thrown away leaves the screen
     implicitHeight: Math.min(list.contentHeight + 10, 1440 - 130) * unit
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
     mask: Region { width: 540 * root.unit; height: root.height }
 

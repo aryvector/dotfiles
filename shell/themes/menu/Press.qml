@@ -6,7 +6,7 @@ Slant {
     required property var t
     property string text
     property bool on: false
-    property var ground: t.dark          // the colours of what it stands on
+    property var ground: t.now          // the colours of what it stands on
     property color edge: ground.fg
     signal clicked
     width: words.implicitWidth + 36
@@ -14,7 +14,7 @@ Slant {
     Rectangle {
         anchors.fill: parent
         antialiasing: true
-        color: root.on ? root.t.dark.acc : over.containsMouse ? root.ground.fg : "transparent"
+        color: root.on ? root.t.now.acc : over.containsMouse ? root.ground.fg : "transparent"
         border { width: root.on || over.containsMouse ? 0 : 2; color: root.edge }
     }
     Mono {
@@ -23,7 +23,7 @@ Slant {
         up: true
         anchors.centerIn: parent
         text: root.text
-        color: root.on ? root.t.dark.bg : over.containsMouse ? root.ground.bg : root.ground.fg
+        color: root.on ? root.t.now.black : over.containsMouse ? root.ground.bg : root.ground.fg
         font.bold: root.on
     }
     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: root.clicked() }

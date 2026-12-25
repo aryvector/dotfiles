@@ -9,9 +9,10 @@ import qs.services
 import "pages.js" as Pages
 import "plate.js" as Plate
 import "skin.js" as Skin
+import "sky.js" as Sky
 import "words.js" as Words
 
-// One more page of the site: the day as a sentence, sections with dashed rows, and one picture on a plate. With windows
+// One more page of the site: the day in three signs, sections with dashed rows, and one picture on a plate. With windows
 // it is the page behind them, with the title strip over each tiled one. The strips stand in the gutter, so they cover nothing.
 PanelWindow {
     id: root
@@ -26,7 +27,6 @@ PanelWindow {
     readonly property var letters: Pages.slots(Windows.teams, Windows.current, Windows.front)
 
     readonly property var today: new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())
-    readonly property var english: Qt.locale("en_US")
     function day(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()) }
     function daysTo(date) { return Math.round((day(date) - today) / 86400000) }
     // ISO 8601: the week belongs to the year of its Thursday.
@@ -39,7 +39,7 @@ PanelWindow {
     function until(task) {
         const minutes = Math.round((task.when - clock.date) / 60000), days = daysTo(task.when);
         if (minutes < 0) return "late";
-        if (days > 0) return "due " + (days === 1 ? "tomorrow" : days < 7 ? task.when.toLocaleDateString(english, "ddd") : task.when.toLocaleDateString(english, "d MMM")).toLowerCase();
+        if (days > 0) return "due " + (days === 1 ? "tomorrow" : Settings.date(task.when, days < 7 ? "ddd" : "d MMM")).toLowerCase();
         return !task.time ? "today" : minutes < 1 ? "now" : minutes < 60 ? `in ${minutes} min` : `in ${Math.floor(minutes / 60)} h` + (minutes % 60 ? ` ${minutes % 60} min` : "");
     }
 
@@ -56,7 +56,7 @@ PanelWindow {
         target: "desktop"
         enabled: Quickshell.env("ARYSHELL_BENCH") === "1" && root.modelData === Quickshell.screens[0]
         function state(): string {
-            return JSON.stringify({ shown: root.shown, weather: lede.outside, next: Todo.next?.what ?? "", todo: Todo.rest.map(task => task.what), song: song.text, time: Media.time,
+            return JSON.stringify({ shown: root.shown, weather: Look.shows("weather") ? Weather.text : "", next: Todo.next?.what ?? "", todo: Todo.rest.map(task => task.what), song: song.text, time: Media.time,
                 games: Games.counts, cpu: Stats.cpu, peak: Math.max(...Media.peaks), tabs: strips.model.values.map(w => [Words.LETTERS[root.letters.indexOf(w)] ?? "", w.lastIpcObject.class]) });
         }
     }
@@ -98,7 +98,7 @@ PanelWindow {
                 caret: strip.front
                 most: strip.width - 64
             }
-            Mono { anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } s: root.s; color: strip.front ? root.s.accText : root.s.muted; font.pixelSize: 15; text: strip.letter }
+            Mono { anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } s: root.s; color: strip.front ? root.s.accText : root.s.muted; font.pixelSize: 16; text: strip.letter }
         }
     }
 
@@ -115,40 +115,37 @@ PanelWindow {
             x: 88; y: 122
             s: root.s
             color: root.s.muted
-            font { pixelSize: 15; letterSpacing: 1.2 }
-            text: `// ${clock.date.toLocaleDateString(root.english, "dddd").toLowerCase()} · ${Qt.formatDate(clock.date, "yyyy-MM-dd")} · week ${root.week}`
+            font { pixelSize: 16; letterSpacing: 1.2 }
+            text: `// ${Settings.date(clock.date, "dddd").toLowerCase()} · ${Qt.formatDate(clock.date, "yyyy-MM-dd")} · week ${root.week}`
         }
         Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 88; y: 170; width: 786; height: 272 }
-        Serif {
+        // ---- the day in three signs: the weather, what is to do, the machine
+        Row {
             id: lede
-            readonly property string outside: {
-                if (!Look.shows("weather")) return "";
-                const now = Weather.now?.current, left = Math.round((new Date(root.today.getFullYear() + 1, 0, 1) - root.today) / 86400000);
-                if (now) return `${Weather.name(now.weather_code)} and ${Math.round(now.temperature_2m)}° outside.`;
-                return left === 1 ? "the last day of the year." : `${left < 13 ? Words.number(left) : left} days are left in the year.`;
+            readonly property var now: Look.shows("weather") ? Weather.now?.current ?? null : null
+            readonly property int left_: Math.round((new Date(root.today.getFullYear() + 1, 0, 1) - root.today) / 86400000)
+            readonly property bool night: { const day = Weather.now?.daily; return !!day && (clock.date < new Date(day.sunrise[0]) || clock.date > new Date(day.sunset[0])) }
+            readonly property int load: Stats.cpu > 50 ? 2 : Stats.cpu > 15 ? 1 : 0       // so that it changes when something happens and not every two seconds
+            readonly property var next: Todo.next ?? Todo.tasks[0] ?? null
+            readonly property var signs: [
+                !Look.shows("weather") ? null : now ? { rows: Sky.small(Sky.PICTURES[Sky.kind(now.weather_code, night)]), big: Math.round(now.temperature_2m) + "°", say: Weather.name(now.weather_code), wide: 236 }
+                    : { rows: Sky.year(left_), big: left_ === 1 ? "1 day" : left_ + " days", say: "left in the year", wide: 276, town: true },
+                !Look.shows("todo") ? null : { rows: Sky.tasks(Todo.tasks.length, !!Todo.next), big: Todo.tasks.length ? Todo.tasks.length + " to do" : "all done", say: !next ? "nothing is left" : [Todo.next?.time && Settings.time(next.when), next.what].filter(part => part).join(" "), wide: 0 },
+                !Look.shows("system") || isNaN(Stats.cpu) ? null : { rows: Sky.load(load), big: ["quiet", "at work", "busy"][load], say: !Net.online ? "offline" : Number(Net.rate) > 1 ? "downloading" : "online", wide: 236 }].filter(sign => sign)
+            x: 88; y: 498
+            Repeater {
+                model: lede.signs.length      // a number: a sign stays while its words change
+                Item {
+                    id: sign
+                    required property int index
+                    readonly property var one: lede.signs[index] ?? lede.signs[0]
+                    width: one.wide || 800 - lede.signs.reduce((sum, other) => sum + other.wide, 0); height: 72
+                    Sky { y: 6; s: root.s; rows: sign.one.rows }
+                    Serif { x: 106; width: parent.width - x - 14; height: 44; verticalAlignment: Text.AlignVCenter; s: root.s; font.pixelSize: 34; text: sign.one.big }
+                    Mono { x: 106; y: 46; width: parent.width - x - 14; s: root.s; color: root.s.muted; text: sign.one.say }
+                    MouseArea { anchors.fill: parent; onClicked: if (sign.one.town && !Weather.place) Settings.show("weather"); else Busy.toggle("dashboard") }
+                }
             }
-            readonly property string plan: {
-                if (!Look.shows("todo")) return "";
-                const n = Todo.tasks.length, next = Todo.next, days = next ? root.daysTo(next.when) : 0;
-                if (!n) return "nothing is left to do.";
-                return `${Words.number(n)} ${n === 1 ? "thing is" : "things are"} left to do` + (next ? `; the next is “${next.what.length > 40 ? next.what.slice(0, 39).trim() + "…" : next.what}” ` + (days === 0 ? "" : days === 1 ? "tomorrow" : days < 7 ? "on " + next.when.toLocaleDateString(root.english, "dddd").toLowerCase() : "on " + next.when.toLocaleDateString(root.english, "d MMMM").toLowerCase()) + (next.time ? (days ? " " : "") + "at " + next.time : days ? "" : "today") : "") + ".";
-            }
-            // In words, so that it changes when something happens and not every two seconds.
-            readonly property string machine: {
-                if (!Look.shows("system") || isNaN(Stats.cpu)) return "";
-                const busy = Stats.cpu > 50 ? "the machine is working hard" : Stats.cpu > 15 ? "the machine is at work" : "the machine is quiet";
-                return busy + (!Net.online ? " and offline." : Number(Net.rate) > 1 ? " and downloading." : " and online.");
-            }
-            x: 88; y: 476
-            width: 800; height: 124
-            s: root.s
-            wrapMode: Text.Wrap
-            maximumLineCount: 3
-            lineHeightMode: Text.FixedHeight
-            lineHeight: 40.5
-            font.pixelSize: 27
-            textFormat: Text.StyledText
-            text: Words.escape([outside, plan].filter(part => part).join(" ")) + ` <font color="${root.s.muted}">${machine}</font>`
         }
 
         // ---- the machine
@@ -188,9 +185,9 @@ PanelWindow {
         // ---- what is to do, on five ruled lines
         Item {
             id: jobs
-            readonly property var list: [...(Todo.next ? [Todo.next] : []), ...Todo.rest.filter(task => task.when).sort((a, b) => a.when - b.when), ...Todo.rest.filter(task => !task.when)]
+            readonly property var list: Todo.all.filter(task => !task.done)
             // At most two that are done, and never in the place of an open one.
-            readonly property var done: Todo.done.slice(0, Math.max(0, Math.min(2, 5 - list.length))).map(what => ({ what, done: true }))
+            readonly property var done: Todo.all.filter(task => task.done).slice(0, Math.max(0, Math.min(2, 5 - list.length)))
             readonly property var lines: [...done, ...list]
             x: 88; y: 711
             width: 800
@@ -209,14 +206,16 @@ PanelWindow {
                     width: 800; height: 50
                     Rectangle { anchors.fill: parent; visible: job.next; color: Qt.alpha(root.s.acc, 0.08) }
                     Mono { visible: !!job.task; height: 49; verticalAlignment: Text.AlignVCenter; s: root.s; color: job.done ? root.s.accText : root.s.muted; text: job.more ? " +" : job.done ? "[x]" : "[ ]" }
-                    Mono { visible: !!job.task && !job.more; x: 62; height: 49; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: job.task?.time || "—" }
+                    Mono { visible: !!job.task && !job.more; x: 62; height: 49; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: job.task?.time ? Settings.time(job.task.when) : "—" }
+                    MouseArea { enabled: !!job.task && !job.more; width: 50; height: 50; onClicked: job.done ? Todo.untick(job.task) : Todo.tick(job.task) }
+                    MouseArea { x: 50; width: 750; height: 50; onClicked: Busy.toggle("dashboard") }
                     Serif {
                         x: 142
                         width: 640 - far.implicitWidth; height: 49
                         verticalAlignment: Text.AlignVCenter
                         s: root.s
                         color: job.task && !job.done ? root.s.fg : root.s.muted
-                        text: job.more ? `and ${Words.number(jobs.list.length - 4)} more in todo.txt` : job.task?.what ?? (job.index === 0 ? "nothing. add a line to todo.txt." : "")
+                        text: job.more ? `and ${Words.number(jobs.list.length - 4)} more` : job.task?.what ?? (job.index === 0 ? "nothing. click to write one." : "")
                     }
                     Mono {
                         id: far
@@ -225,7 +224,7 @@ PanelWindow {
                         verticalAlignment: Text.AlignVCenter
                         s: root.s
                         color: job.next ? root.s.accText : root.s.muted
-                        font.pixelSize: 15
+                        font.pixelSize: 16
                         text: !job.task || job.more ? "" : job.done ? "done" : job.task.when ? root.until(job.task) : "todo"
                     }
                     Dash { anchors.bottom: parent.bottom; width: parent.width; ink: root.s.light ? root.s.muted : root.s.line }
@@ -259,7 +258,7 @@ PanelWindow {
                         visible: !!modelData[1]
                         s: root.s
                         color: over.containsMouse ? root.s.accText : root.s.fg
-                        font.pixelSize: 15
+                        font.pixelSize: 16
                         text: modelData[0]
                         MouseArea {
                             id: over
@@ -291,14 +290,14 @@ PanelWindow {
                 s: root.s
                 title: "week " + root.week
                 lit: !!days.free
-                count: { const d = days.free ? root.daysTo(days.free.when) : 99; return d > 6 ? "nothing planned" : d === 0 ? "today is planned" : "free until " + (d === 1 ? "tomorrow" : days.free.when.toLocaleDateString(root.english, "dddd").toLowerCase()) }
+                count: { const d = days.free ? root.daysTo(days.free.when) : 99; return d > 6 ? "nothing planned" : d === 0 ? "today is planned" : "free until " + (d === 1 ? "tomorrow" : Settings.date(days.free.when, "dddd").toLowerCase()) }
             }
             Repeater {
                 model: 7
                 Rectangle {
                     id: box
                     required property int index
-                    readonly property date when: { const d = new Date(root.today); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + index); return d }
+                    readonly property date when: { const d = new Date(root.today); d.setDate(d.getDate() - Settings.column(d) + index); return d }
                     readonly property int off: root.daysTo(when)
                     readonly property var tasks: Todo.tasks.filter(task => task.when && root.day(task.when).getTime() === when.getTime())
                     // The days that the weather service tells about.
@@ -312,13 +311,13 @@ PanelWindow {
                     width: Math.round((index + 1) * 799 / 7) - x + 1; height: 69
                     color: "transparent"
                     border { width: 1; color: off === 0 ? root.s.acc : root.s.line }
-                    Mono { x: 12; y: 11; s: root.s; color: box.off < 0 ? root.s.muted : root.s.fg; text: box.when.toLocaleDateString(root.english, "ddd").slice(0, 2).toLowerCase() + " " + box.when.getDate() }
+                    Mono { x: 12; y: 11; s: root.s; color: box.off < 0 ? root.s.muted : root.s.fg; text: Settings.date(box.when, "ddd").slice(0, 2).toLowerCase() + " " + box.when.getDate() }
                     Mono {
                         x: 12; y: 35
                         width: parent.width - 16
                         s: root.s
                         color: box.off === 0 ? root.s.accText : root.s.muted
-                        font.pixelSize: 15
+                        font.pixelSize: 16
                         text: box.tasks.length > 1 ? box.tasks.length + " things" : box.tasks[0]?.what ?? (box.warm || (box.off === 0 ? "today" : "–"))
                     }
                 }
@@ -348,7 +347,7 @@ PanelWindow {
                 width: parent.width - 2; height: 34
                 color: root.s.strip
                 Crumbs { x: 12; anchors.verticalCenter: parent.verticalCenter; s: root.s; parts: ["plate 01", plate.bare ? "the mark" : plate.file.replace(/\.\w+$/, "")]; most: 900 }
-                Mono { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } s: root.s; color: root.s.accText; font.pixelSize: 15; text: "wallpaper" }
+                Mono { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } s: root.s; color: root.s.accText; font.pixelSize: 16; text: "wallpaper" }
             }
             Rectangle { x: 1; y: 35; width: parent.width - 2; height: 1; color: root.s.line }
             Item {
@@ -382,8 +381,8 @@ PanelWindow {
                 Verse { x: 28; y: 14; width: parent.width - 56; s: root.s }
             }
             Rectangle { x: 1; y: 1166; width: parent.width - 2; height: 1; color: root.s.line }
-            Mono { x: 14; y: 1167; height: 44; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: "fig. 01 · " + (plate.bare ? "halftone" : plate.file) }
-            Mono { anchors { right: parent.right; rightMargin: 14 } y: 1167; height: 44; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: plate.bare ? "a picture of yours: aryshell wallpaper" : "the only picture on this page" }
+            Mono { x: 14; y: 1167; height: 44; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: "fig. 01 · " + (plate.bare ? "halftone" : plate.file) }
+            Mono { anchors { right: parent.right; rightMargin: 14 } y: 1167; height: 44; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: plate.bare ? "a picture of yours: aryshell wallpaper" : "the only picture on this page" }
         }
     }
 }

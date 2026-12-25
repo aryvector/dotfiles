@@ -7,6 +7,7 @@
 #   nest.sh six           open six windows on two workspaces, terminals that pretend to be these apps
 #   nest.sh in <command>  run a command inside it
 #   nest.sh shot <file>   screenshot
+#   nest.sh second [WxH@Hz] [scale]   a second screen at the right of the first; the same again changes it, "off" takes it away
 #   nest.sh down          stop it
 set -euo pipefail
 repo=$(realpath "$(dirname "$0")/..")
@@ -35,10 +36,10 @@ up)
   # Network, Bluetooth and power profiles on the invented system bus.
   for _ in $(seq 20); do [[ -S $nest/system-bus ]] && break; sleep 0.1; done
   env "${buses[@]}" XDG_RUNTIME_DIR="$nest" setsid python3 "$repo/tools/stand-in.py" system >"$nest/system.log" 2>&1 &
-  # Sound: a speaker and a microphone that do not exist. WirePlumber must not look for real ones.
+  # Sound: a speaker, a headset and a microphone that do not exist. WirePlumber must not look for real ones.
   mkdir -p "$nest"/config/{pipewire/pipewire.conf.d,wireplumber/wireplumber.conf.d}
   node() { echo "{ factory = adapter, args = { factory.name = support.null-audio-sink, node.name = $1, node.description = $1, media.class = $2, audio.position = [ FL FR ] } }"; }
-  echo "context.objects = [ $(node test-speaker Audio/Sink) $(node test-microphone Audio/Source) ]" >"$nest/config/pipewire/pipewire.conf.d/test.conf"
+  echo "context.objects = [ $(node test-speaker Audio/Sink) $(node test-headset Audio/Sink) $(node test-microphone Audio/Source) ]" >"$nest/config/pipewire/pipewire.conf.d/test.conf"
   echo 'wireplumber.profiles = { main = { hardware.audio = disabled, hardware.bluetooth = disabled, hardware.video-capture = disabled } }' >"$nest/config/wireplumber/wireplumber.conf.d/test.conf"
   for _ in $(seq 20); do [[ -S $nest/bus && -S $nest/system-bus ]] && break; sleep 0.1; done
   for p in pipewire wireplumber; do
@@ -61,8 +62,8 @@ up)
   [[ -n ${NEST_CONFIG:-} ]] && cp -r "$NEST_CONFIG"/. "$nest/config/hypr/"
   ln -s "$repo/hypr" "$nest/config/hypr/aryshell"
   ln -s "$repo/shell" "$nest/config/quickshell/aryshell"
-  # The window Hyprland opens on the real desktop: small, in a corner, never focused.
-  hyprctl -q eval 'hl.window_rule({ match = { class = "^aquamarine$" }, float = true, no_initial_focus = true, no_focus = true, size = { 480, 270 }, move = { "monitor_w-500", "monitor_h-290" } })'
+  # The window Hyprland opens on the real desktop: small, never focused, on a hidden workspace.
+  hyprctl -q eval 'hl.window_rule({ match = { class = "^aquamarine$" }, float = true, no_initial_focus = true, no_focus = true, workspace = "special:nests silent", size = { 480, 270 }, move = { "monitor_w-500", "monitor_h-290" } })'
   env -u HYPRLAND_INSTANCE_SIGNATURE -u HYPRLAND_CMD "${buses[@]}" PATH="$nest/bin:$PATH" WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$nest" \
     XDG_CONFIG_HOME="$nest/config" XDG_STATE_HOME="$nest/state" XDG_CACHE_HOME="$nest/cache" XDG_DATA_HOME="$data" \
     ARYSHELL_BENCH=1 HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_TARGET=1 \
@@ -88,6 +89,17 @@ six)
   done
   ;;
 in) shift; inside "$@" ;;
+second)
+  [[ ${2:-} == off ]] && { inside hyprctl -q output remove nest2; exit; }
+  # The first one ends where its own size and scale say.
+  at=$(inside hyprctl monitors -j | jq '.[] | select(.name == "nest") | .width / .scale | floor')
+  # In the file, so that a reload keeps it.
+  sed -i '/-- second$/d' "$nest/config/hypr/hyprland.lua"
+  echo "hl.monitor({ output = 'nest2', mode = '${2:-1920x1080@60}', position = '${at}x0', scale = '${3:-1}' }) -- second" >>"$nest/config/hypr/hyprland.lua"
+  inside hyprctl -q reload
+  inside hyprctl monitors -j | grep -q '"nest2"' || inside hyprctl -q output create headless nest2
+  sleep 0.5; inside hyprctl monitors -j | jq -c '.[] | [.name, .width, .height, .x, .scale]'
+  ;;
 shot) inside grim "$2" ;;
 down)
   kill "$(cat "$nest/pid")" 2>/dev/null || true
@@ -98,5 +110,5 @@ down)
   # The document portal mounts a folder in there, and what is just ending may still write into it.
   for _ in 1 2 3 4 5; do fusermount3 -uz "$nest/doc" 2>/dev/null || true; rm -rf "$nest" 2>/dev/null || true; [[ -e $nest ]] || break; sleep 0.2; done
   ;;
-*) sed -n '2,10s/^# *//p' "$0"; exit 1 ;;
+*) sed -n '2,11s/^# *//p' "$0"; exit 1 ;;
 esac

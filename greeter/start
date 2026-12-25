@@ -1,0 +1,44 @@
+#!/bin/sh
+# What greetd starts before somebody is logged in, as the user "greeter": a Hyprland of its own with the login screen in it.
+# Whatever goes wrong in there, at the end somebody can still log in, as text on this console.
+here=${0%/*}
+# A crash must not write a typed password to the disk.
+ulimit -c 0
+export HOME=/var/lib/aryshell-login/greeter
+[ -w "${XDG_RUNTIME_DIR:-/nowhere}" ] || XDG_RUNTIME_DIR=$(mktemp -d)
+export XDG_RUNTIME_DIR
+run=$XDG_RUNTIME_DIR/aryshell
+rm -f "$run-shown" "$run-launched" "$run-lock-starts"
+
+systemd-cat -t aryshell-login Hyprland -c "$here/hyprland.lua" &
+screen=$!
+trap 'kill $screen; exit' TERM INT HUP
+# The screen has half a minute to come. Then it is ended, whatever it does.
+left=30
+while kill -0 $screen 2>/dev/null && [ ! -e "$run-shown" ]; do
+  left=$((left - 1))
+  [ $left -gt 0 ] || { kill -9 $screen; break; }
+  sleep 1
+done
+wait $screen
+[ ! -e "$run-launched" ] || exit 0
+
+# ---- the text login, in the session of last time
+id=$(sed -n '1s/^[^ ]* //p' "$HOME/last" 2>/dev/null)
+session=$("$here/sessions" | awk -F '\t' -v id="${id:-hyprland}" 'NR == 1 || $1 == id { command = $4 } END { print command }')
+sleep 1
+stty sane 2>/dev/null
+printf '\033c'
+cat <<END
+The login screen of aryshell did not come up. Log in here, and the desktop starts.
+Why it did not:                       journalctl -b -t aryshell-login
+A text console, if that fails too:    Ctrl+Alt+F2
+The login screen from before aryshell, from there:
+
+    sudo $here/off
+
+END
+[ ! -x /usr/bin/agreety ] || exec agreety --cmd "${session:-/bin/sh}"
+[ ! -x /usr/bin/tuigreet ] || exec tuigreet --cmd "${session:-/bin/sh}"
+# Then greetd gives up after a few tries, and its unit starts the login of the console, see greeter/root.
+exit 1

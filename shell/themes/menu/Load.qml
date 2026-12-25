@@ -5,8 +5,7 @@ import qs.services
 Item {
     id: root
     required property var t
-    required property var g
-    readonly property var c: t.dark
+    readonly property var c: t.now
     readonly property var parts: [
         { name: "processor", big: Math.round(Stats.cpu || 0), small: "%", part: (Stats.cpu || 0) / 100, note: isNaN(Stats.cpuHeat) ? "" : Math.round(Stats.cpuHeat) + "°", past: Stats.past.cpu },
         { name: "graphics", big: Math.round(Stats.gpu), small: "%", part: Stats.gpu / 100, note: isNaN(Stats.gpuHeat) ? "" : Math.round(Stats.gpuHeat) + "°", past: Stats.past.gpu },
@@ -36,8 +35,8 @@ Item {
                     lean: 0
                     y: 24
                     width: heat.implicitWidth + 32; height: 64
-                    Rectangle { anchors.fill: parent; antialiasing: true; color: card.on ? root.c.bg : root.c.deep }
-                    Display { id: heat; t: root.t; anchors.centerIn: parent; text: card.one.note; color: root.c.fg; font.pixelSize: 44 }
+                    Rectangle { anchors.fill: parent; antialiasing: true; color: card.on ? root.c.black : root.c.deep }
+                    Display { id: heat; t: root.t; anchors.centerIn: parent; text: card.one.note; color: root.c.white; font.pixelSize: 44 }
                 }
                 // the last two minutes, or how full it is
                 Row {
@@ -51,11 +50,11 @@ Item {
                         Item {
                             required property int index
                             width: bars.pitch; height: 210
-                            Rectangle { anchors.bottom: parent.bottom; width: parent.width - 4; height: 4 + 2.06 * (card.one.past?.[parent.index] ?? 0); antialiasing: true; color: card.on ? root.c.bg : parent.index === 59 ? root.c.acc : root.c.fg }
+                            Rectangle { anchors.bottom: parent.bottom; width: parent.width - 4; height: 4 + 2.06 * (card.one.past?.[parent.index] ?? 0); antialiasing: true; color: card.on ? root.c.black : parent.index === 59 ? root.c.full : root.c.fg }
                         }
                     }
                 }
-                Track { visible: !card.one.past; lean: 0; t: root.t; x: 32; anchors { bottom: parent.bottom; bottomMargin: 30 } width: parent.width - 60; height: 110; count: 24; fixed: true; value: card.one.part; full: card.on ? root.c.bg : root.c.acc }
+                Track { visible: !card.one.past; lean: 0; t: root.t; x: 32; anchors { bottom: parent.bottom; bottomMargin: 30 } width: parent.width - 60; height: 110; count: 24; fixed: true; value: card.one.part; full: card.on ? root.c.black : root.c.full }
             }
         }
     }

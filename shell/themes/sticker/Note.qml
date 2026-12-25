@@ -4,16 +4,17 @@ import qs.core
 import qs.services
 
 // A notification: a card under a strip of tape, and blink with eyes wide open. A click does what it offers, or else opens
-// a long one; to the right is away. A critical one is pink. `plain` is the one in the list: no tape, no blink.
+// a long one, and it stays in the list; the x or a pull to the right is away. A critical one is pink. `plain` is the one in the list: no tape, no blink.
 Item {
     id: root
     required property var t
     required property var note
     property bool open: false
     property bool plain: false
+    property bool chosen: false      // by the keys, in the list
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property bool longer: open || body.truncated || title.truncated
-    readonly property real over: plain ? 0 : 50      // blink and the tape stand above the card
+    readonly property real over: plain ? 0 : 32      // blink and the tape stand above the card
     readonly property real wide: plain ? 528 : 520
 
     width: plain ? 540 : 580
@@ -23,9 +24,9 @@ Item {
         id: card
         x: root.plain ? 0 : 46; y: root.over
         width: root.wide
-        height: Math.max(94, words.y + words.height + (buttons.visible ? 58 : 0) + 20)
+        height: Math.max(root.plain ? 94 : 114, words.y + words.height + (buttons.visible ? 58 : 0) + 20)
 
-        Rectangle { x: 8; y: 8; width: parent.width; height: parent.height; radius: 18; color: root.note.critical ? root.t.dark.pink : root.plain ? root.c.shade : root.t.dark.blue }
+        Rectangle { x: 8; y: 8; width: parent.width; height: parent.height; radius: 18; color: root.chosen ? root.t.dark.acc : root.note.critical ? root.t.dark.pink : root.plain ? root.c.shade : root.t.dark.blue }
         Rectangle { anchors.fill: parent; radius: 18; color: root.c.card; border { width: 3; color: root.note.critical ? root.t.dark.pink : root.c.edge } }
 
         MouseArea {
@@ -41,28 +42,35 @@ Item {
             onClicked: event => {
                 if (swiped) return;
                 if (event.button === Qt.RightButton) return root.note.drop();
-                if (root.note.answers) return root.note.run("default");
-                if (root.longer) root.open = !root.open; else root.note.drop();
+                if (root.note.answers) return root.note.click();
+                if (!root.note.answers && root.longer) root.open = !root.open; else root.note.click();
             }
 
-            Sticker {
-                visible: root.plain
-                x: 18; y: 16
-                width: 44; height: 44
-                t: root.t
-                app: { const found = Apps.known.find(k => k[0].test(root.note.app)); return { emblem: found?.[1] ?? "", name: root.note.app } }
+            // The program, or what was sent along with the program on its corner. Under blink's feet.
+            Sticker { visible: !picture.visible; x: 18; y: root.plain ? 20 : 50; width: 48; height: 48; t: root.t; app: root.note.who }
+            Image {
+                id: picture
+                visible: status === Image.Ready
+                x: 18; y: root.plain ? 20 : 50
+                width: 54; height: 54
+                source: root.note.picture
+                sourceSize.width: 120
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                Rectangle { anchors { fill: parent; margins: -3 } radius: 5; color: "transparent"; border { width: 3; color: root.c.edge } }
+                Sticker { x: 32; y: 32; width: 30; height: 30; t: root.t; app: root.note.who }
             }
+            Mono { t: root.t; x: words.x; y: 18; width: side.x - x - 12; text: "// " + root.note.app.toLowerCase(); color: root.c.muted; font { pixelSize: 14; letterSpacing: 1.1 } }
             Column {
                 id: words
-                x: root.plain ? 76 : 22; y: 16
+                x: 88; y: 42
                 width: root.wide - x - 22
                 spacing: 4
                 Mono {
                     id: title
                     t: root.t
-                    // Room for blink's feet on the left, and for the time.
-                    leftPadding: root.plain ? 0 : 44
-                    width: parent.width - side.width - 14
+                    width: parent.width
                     text: root.note.title
                     color: root.c.fg
                     maximumLineCount: root.open ? 6 : 1
@@ -93,7 +101,6 @@ Item {
                         font.pixelSize: 18
                     }
                 }
-                Mono { t: root.t; visible: root.plain; width: parent.width; text: root.note.app.toLowerCase(); color: root.c.muted; font.pixelSize: 14 }
             }
         }
         Row {
@@ -109,10 +116,10 @@ Item {
         }
         Row {
             id: side
-            anchors { right: parent.right; rightMargin: 20; top: parent.top; topMargin: 18 }
+            anchors { right: parent.right; rightMargin: 60; top: parent.top; topMargin: 18 }
             spacing: 12
             Repeater {
-                model: [root.longer ? root.open ? "less" : "more" : "", (root.plain ? "" : root.note.app.toLowerCase().slice(0, 16) + " · ") + Qt.formatTime(root.note.at, "hh:mm"), "×"]
+                model: [root.longer ? root.open ? "less" : "more" : "", root.note.when]
                 Mono {
                     id: button
                     required property string modelData
@@ -122,19 +129,27 @@ Item {
                     text: modelData
                     height: 20
                     color: index === 1 ? root.c.muted : root.c.fg
-                    font { pixelSize: index === 2 ? 18 : 14; underline: at.containsMouse; bold: index !== 1 }
+                    font { pixelSize: 14; underline: at.containsMouse; bold: !index }
                     MouseArea {
                         id: at
                         anchors { fill: parent; margins: -6 }
-                        enabled: button.index !== 1
+                        enabled: !button.index
                         hoverEnabled: true
-                        onClicked: if (button.index === 2) root.note.drop(); else root.open = !root.open
+                        onClicked: root.open = !root.open
                     }
                 }
             }
         }
-        Tape { visible: !root.plain; x: root.wide - 160; y: -18; width: 120; rotation: 4; color: root.note.critical ? root.t.dark.acc : root.t.dark.pink }
-        Blink { visible: !root.plain; t: root.t; light: Look.light; x: -46; y: -50; width: 92; mood: root.note.critical ? "sad" : "alert" }
+        Rectangle {
+            x: root.wide - 50; y: 10
+            width: 36; height: 36; radius: 18
+            color: away.containsMouse ? root.t.dark.pink : root.c.card
+            border { width: 3; color: root.c.edge }
+            Picto { anchors.centerIn: parent; width: 16; height: 16; path: "M4 4l14 14M18 4l-14 14"; color: away.containsMouse ? root.c.ink : root.c.fg }
+            MouseArea { id: away; anchors { fill: parent; margins: -5 } hoverEnabled: true; onClicked: root.note.drop() }
+        }
+        Tape { visible: !root.plain; x: root.wide - 214; y: -18; width: 120; rotation: 4; color: root.note.critical ? root.t.dark.acc : root.t.dark.pink }
+        Blink { visible: !root.plain; t: root.t; light: Look.light; x: -46; y: -32; width: 92; mood: root.note.critical ? "sad" : "alert" }
         NumberAnimation { id: back; target: card; property: "x"; to: root.plain ? 0 : 46; duration: 120; easing.type: Easing.OutQuad }
     }
 }

@@ -17,6 +17,7 @@
     "bg": "#e8e6df", "card": "#f2f0ea", "fg": "#0b0b0b", "muted": "#55534e", "line": "#a5a299", "ghost": "#dad7cd",
     "accText": "#4a6000", "slab": "#0b0b0b", "onSlab": "#e8e6df"
   },
+  "settings": { "head": "line", "mark": "deep", "on": ["slab", "onSlab"], "size": 50 },
   "fonts": { "mono": "JetBrains Mono", "display": "Zen Antique", "files": ["fonts/ZenAntique-Regular.ttf"] },
   "picture": "her.png",
   "pictures": { "her.png": { "eye": 0.27 } },

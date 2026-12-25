@@ -26,6 +26,7 @@
     "dark": ["#191c16", "#151712", "#11130f", "#0d0e0b", "#0d0e0b", "#0a0b09", "#0a0b09"],
     "light": ["#c5cab7", "#cdd2bf", "#d2d7c4", "#d7dbc9", "#d7dbc9", "#dde1ce", "#dde1ce"]
   },
+  "settings": { "head": "wedge", "edge": "edge", "on": ["slab", "onSlab"], "size": 58, "names": "display", "nameSize": 26, "caps": true },
   "fonts": { "mono": "JetBrains Mono", "display": "Anton", "files": ["fonts/Anton-Regular.ttf"] },
   "picture": "eye.jpg",
   "pictures": { "eye.jpg": { "eye": 0.5 } },

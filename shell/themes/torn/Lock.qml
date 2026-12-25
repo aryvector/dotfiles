@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import "../../services/when.js" as When
 
 // Draws the lock screen; ../../lock.qml takes the keys. The same pair of eyes in every band, nearer in each; the last one
 // is one eye. The wound between them holds the time and sixteen cells for the word. The picture is somebody's, see
@@ -17,6 +18,7 @@ Item {
     required property string power
     required property int notices
     required property var player    // MprisPlayer or null
+    property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property real unit: Math.min(width / 2560, height / 1440)
     readonly property var c: t.dark
@@ -45,20 +47,20 @@ Item {
             x: 1310; y: 24
             Burnt { height: 64; font.pixelSize: 48; text: root.user + "/index" }
             Burnt { height: 64; font.pixelSize: 48; text: "_"; color: root.c.acid }
-            Dim { height: 64; font.pixelSize: 48; text: " · locked" }
+            Dim { height: 64; font.pixelSize: 48; text: root.login ? " · log in" : " · locked" }
         }
-        Burnt { x: 56; y: 168; text: clock.date.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM") + " " + "日月火水木金土"[clock.date.getDay()] + "曜日" }
+        Burnt { x: 56; y: 168; text: When.date(clock.date, "ddd d MMM", root.t.monthFirst).toLowerCase() + " " + "日月火水木金土"[clock.date.getDay()] + "曜日" }
         Column {
-            x: 2110; y: 296
-            spacing: 2
-            Row { visible: !!root.layout; Dim { width: 90; text: "keys" } Burnt { text: root.layout; width: Math.min(implicitWidth, 330) } }
+            x: 2110; y: 278
+            Row { visible: !!root.layout; Dim { width: 90; text: "keys" } Burnt { text: root.layout.toLowerCase(); width: Math.min(implicitWidth, 330) } }
             Row { Dim { width: 90; text: "caps" } Burnt { text: root.caps ? "on" : "off" } }
-            Burnt { text: root.notices === 0 ? "nothing new" : root.notices === 1 ? "1 waiting" : root.notices + " waiting" }
-            Row { visible: !!root.player?.trackTitle; Dim { width: 90; text: "music" } Burnt { width: Math.min(implicitWidth, 330); text: root.player?.isPlaying ? (root.player.trackTitle ?? "").replace(/\s+/g, " ") : "paused" } }
+            Burnt { visible: !root.login; text: root.notices === 0 ? "nothing new" : root.notices === 1 ? "1 waiting" : root.notices + " waiting" }
+            Row { visible: !!root.player?.trackTitle; Dim { width: 90; text: "music" } Burnt { width: Math.min(implicitWidth, 330); text: (root.player?.trackTitle ?? "").replace(/\s+/g, " ") } }
+            Row { visible: !!root.player?.trackTitle; Dim { width: 90; text: "f4" } Burnt { text: root.player?.isPlaying ? "pause" : "play" } Dim { text: "  f5 " } Burnt { text: "next" } }
         }
 
         // ---- the counter
-        Counter { x: 97; y: 508; t: root.t; size: 288; ink: root.c.ink; cut: "#000000"; digits: [Qt.formatTime(clock.date, "hh"), Qt.formatTime(clock.date, "mm")] }
+        Counter { x: 97; y: 508; t: root.t; size: 288; ink: root.c.ink; cut: "#000000"; digits: [When.hour(clock.date, root.t.twelve), Qt.formatTime(clock.date, "mm")]; half: When.half(clock.date, root.t.twelve) }
 
         // ---- the word: sixteen cells. Nobody can count a longer one.
         Item {
@@ -82,7 +84,7 @@ Item {
             // What went wrong stands on a plate of light, so that nobody misses it.
             Rectangle {
                 id: said
-                readonly property string text: [root.caps ? "caps lock is on" : "", root.message].filter(x => x).join(" · ")
+                readonly property string text: [root.caps ? "caps lock is on" : "", root.message.toLowerCase()].filter(x => x).join(" · ")
                 visible: text
                 y: 166
                 width: Math.min(words.implicitWidth, 1180) + 24; height: 44
@@ -92,16 +94,17 @@ Item {
             Row {
                 visible: !said.visible
                 y: 166
-                Burnt { text: "type the word" } Dim { text: " · " } Burnt { text: "enter" } Dim { text: " unlocks · " } Burnt { text: "esc" } Dim { text: " clears" }
+                Burnt { text: "type the word" } Dim { text: " · " } Burnt { text: "enter" } Dim { text: root.login ? " logs in · " : " unlocks · " } Burnt { text: "esc" } Dim { text: " clears" }
             }
         }
 
         // ---- the void at the left
         Column {
+            visible: !root.login
             x: 40; y: 792
             spacing: 2
             Repeater {
-                model: [["f1", "suspend", "suspend"], ["f2", "reboot", "reboot"], ["f3", "power off", "poweroff"]]
+                model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "shut down", "poweroff"]]
                 Item {
                     id: key
                     required property var modelData

@@ -30,7 +30,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.bottom: 40 * unit
+    margins.bottom: bar.exclusiveZone
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"
@@ -79,12 +79,13 @@ PanelWindow {
 
             Strip { t: root.t; c: root.c; light: Look.light; x: 40; width: 620; on: true; mark: "≡"; name: "config"; title: "設定"; note: "super + x" }
 
+            Cap { x: 630 - width; y: 54; size: 17; text: "all settings"; onClicked: { root.leave(); Settings.show() } }
             // what the last press did
             Anton { id: big; t: root.t; x: 70; y: 54; text: "config"; color: root.c.fg; font { pixelSize: 76; capitalization: Font.AllUppercase; letterSpacing: 1 } }
             Rectangle {
                 visible: !!Switches.said
-                x: 630 - width; y: 78
-                width: Math.min(560 - big.width - 24, told.implicitWidth + 28); height: 38
+                x: 630 - width; y: 92
+                width: Math.min(560 - big.width - 24, told.implicitWidth + 28); height: 34
                 color: root.c.acc
                 Mono { id: told; t: root.t; x: 14; width: parent.width - 28; height: parent.height; text: Switches.said; color: "#0a0a08"; font { pixelSize: 17; bold: true } }
             }
@@ -124,6 +125,19 @@ PanelWindow {
                     }
                 }
 
+                Item {
+                    visible: !!Media.player
+                    width: parent.width; height: 42
+                    Small { text: Media.title + (Media.artist ? " · " + Media.artist : ""); width: parent.width - keys.width - 16; height: 42; color: root.c.fg }
+                    Row {
+                        id: keys
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: -2
+                        Cap { text: Media.playing ? "pause" : "play"; size: 17; onClicked: Media.toggle() }
+                        Cap { text: "next"; size: 17; opacity: Media.canNext ? 1 : 0.45; onClicked: Media.next() }
+                    }
+                }
+
                 Head { text: "switches"; note: Switches.here.filter(s => s.on).length + " on" }
                 Grid {
                     columns: 2
@@ -158,14 +172,14 @@ PanelWindow {
                 Head { text: "focus"; note: Pomodoro.today + " today" }
                 Item {
                     width: parent.width; height: 78
-                    Anton { t: root.t; text: Pomodoro.time; color: Pomodoro.running ? root.c.accText : root.c.fg; font.pixelSize: 78 }
+                    Anton { id: left; t: root.t; text: Pomodoro.time; color: Pomodoro.running ? root.c.accText : root.c.fg; font.pixelSize: 78 }
                     Row {
-                        x: 224; y: 6
+                        x: Math.max(208, left.width + 18); y: 8
                         spacing: 10
-                        Cap { on: Pomodoro.running; text: Pomodoro.running ? "space · pause" : "space · start"; onClicked: Pomodoro.toggle() }
-                        Cap { visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; text: "r · from the start"; onClicked: Pomodoro.reset() }
+                        Cap { size: 16; on: Pomodoro.running; text: Pomodoro.running ? "space · pause" : "space · start"; onClicked: Pomodoro.toggle() }
+                        Cap { size: 16; visible: Pomodoro.begun; text: "r · start over"; onClicked: Pomodoro.reset() }
                     }
-                    Small { x: 224; y: 42; text: Pomodoro.resting ? "a break of 5 min" : "then a 5 min break" }
+                    Small { x: Math.max(208, left.width + 18); y: 42; text: Pomodoro.about }
                 }
 
                 Head { visible: Updates.here; text: "updates"; note: Updates.busy ? "looking…" : Updates.state === "failed" ? "could not look" : Updates.list.length ? Updates.list.length + " waiting" : Updates.state ? "all up to date" : ""; opens: Updates.list.length > 0; onClicked: root.more("Pending", this) }
@@ -184,8 +198,8 @@ PanelWindow {
                 Row {
                     spacing: -2
                     Repeater {
-                        model: [["lock", ""], ["suspend", "suspend"], ["reboot", "reboot"], ["power off", "poweroff"]]
-                        Cap { required property var modelData; width: 141.5; height: 40; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
+                        model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
+                        Cap { required property var modelData; width: 113.6; height: 40; size: 17; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
                     }
                 }
             }
@@ -194,7 +208,7 @@ PanelWindow {
         // what is behind a line
         Item {
             visible: root.drawer
-            x: root.wide - 660 - width - 24
+            x: Math.max(8, root.wide - 660 - width - 24)
             y: Math.max(16, Math.min(1380 - height, root.drawerY - 16))
             width: 512
             height: inside.height + 74
@@ -212,6 +226,6 @@ PanelWindow {
         }
 
         MouseArea { visible: !!Switches.ask; anchors.fill: parent; onClicked: Switches.answer(false) }
-        Ask { t: root.t; x: (root.wide - 660 - width) / 2 - 40; y: 720 - height / 2 }
+        Ask { t: root.t; x: root.wide < 1400 ? (root.wide - width) / 2 : (root.wide - 660 - width) / 2 - 40; y: 720 - height / 2 }
     }
 }

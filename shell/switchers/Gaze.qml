@@ -25,7 +25,7 @@ Item {
             text: Switch.note || (Switch.level === "pictures" ? `${Switch.pictures.length - 1} in this set`
                 : Switch.level === "mix" ? Switch.borrowed : Choice.data.sun ? Sun.text : "")
         }
-        Mono { id: time; anchors { right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter } text: Qt.formatTime(clock.date, "hh:mm"); color: "#e8e6df"; font { pixelSize: 22; bold: true } }
+        Mono { id: time; anchors { right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter } text: Settings.time(clock.date); color: "#e8e6df"; font { pixelSize: 22; bold: true } }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 

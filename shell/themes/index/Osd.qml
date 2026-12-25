@@ -12,29 +12,29 @@ PanelWindow {
     id: root
     required property var t
     readonly property var s: Skin.of(t, Look.light)
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: (screen?.height ?? 1440) / 1440 * (Busy.on ? 0.7 : 1)       // small over a film
     property bool microphone: false
     readonly property bool off: microphone ? Audio.deaf : Audio.muted
 
     Connections {
         target: Audio
         function onChanged(ofMicrophone) {
-            if (Busy.on) return;
+            if (!Audio.shows) return;
             root.microphone = ofMicrophone;
             if (!root.visible) root.screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
             stay.restart();
         }
     }
-    Timer { id: stay; interval: 1000 }
+    Timer { id: stay; interval: Audio.stay }
 
-    visible: stay.running && !Busy.on
+    visible: stay.running && Audio.shows
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: 70 * unit; right: 14 * unit }
+    margins { bottom: (Busy.on ? 14 : 70) * unit; right: 14 * unit }
     implicitWidth: 540 * unit
     implicitHeight: 196 * unit
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-osd"
     mask: Region {}
 

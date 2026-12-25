@@ -13,8 +13,8 @@ Rectangle {
     id: root
     required property var t
     property var bar: null                // its window, for what it opens; without one it is only a picture
-    property int shown: Windows.current
-    readonly property var front: Windows.front
+    property int shown: Windows.currentOn(bar?.screen?.name)
+    readonly property var front: Windows.frontOn(bar?.screen?.name)
     property var way: front ? Words.crumbs(Apps.of(front), front.title) : Windows.teams[shown]?.windows.length ? [] : ["desk"]
     readonly property var s: Skin.of(t, Look.light)
 
@@ -44,7 +44,7 @@ Rectangle {
         s: root.s
         size: 16
         most: spaces.x - x - 30
-        parts: ["", Words.space(Windows.teams[root.shown]), ...root.way].filter((part, i, all) => i === 0 || part && !(part === "desk" && all.length > 3))
+        parts: ["", Windows.teams[root.shown] ? Windows.called(Windows.teams[root.shown]) : "desk", ...root.way].filter((part, i, all) => i === 0 || part && !(part === "desk" && all.length > 3))
     }
     Row {
         id: spaces
@@ -65,17 +65,18 @@ Rectangle {
                     anchors.centerIn: parent
                     s: root.s
                     color: space.on ? root.s.accText : space.modelData.windows.length ? root.s.fg : root.s.muted
-                    text: Words.space(space.modelData)
+                    text: Windows.called(space.modelData)
                 }
                 MouseArea {
                     anchors { fill: parent; topMargin: -10; bottomMargin: -10; leftMargin: -3; rightMargin: -3 }
                     onClicked: root.enter(space.modelData)
-                    onWheel: event => root.enter(Windows.teams[Windows.current + (event.angleDelta.y < 0 ? 1 : -1)])
                 }
             }
         }
     }
     Status {
+        id: status
+        room: status.parent.width - 24 - spaces.x - spaces.width - 40
         anchors { right: parent.right; rightMargin: 24; verticalCenter: brand.verticalCenter }
         s: root.s
         bar: root.bar
@@ -85,7 +86,7 @@ Rectangle {
         active: !!root.bar
         PanelWindow {
             id: below
-            readonly property real unit: screen.height / 1440
+            readonly property real unit: Math.min(screen.height / 1440, screen.width / 2000)
             screen: root.bar.screen
             visible: root.visible
             anchors { left: true; right: true; bottom: true }

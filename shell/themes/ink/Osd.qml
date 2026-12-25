@@ -5,35 +5,36 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 
-// The volume after it changed: a slip of paper at the top right for a second. The thin line is the full scale, the
-// heavy one what you hear. The mouse goes through it.
+// The volume after it changed: a slip of paper at the bottom right for a second, a smaller one over a film. The thin line is
+// the full scale, the heavy one what you hear. The mouse goes through it.
 PanelWindow {
     id: root
     required property var t
     readonly property var k: Object.assign({}, t, { c: Object.assign({}, t.dark, t.light) })
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real edge: 24 * (screen?.height ?? 1440) / 1440
+    readonly property real unit: (screen?.height ?? 1440) / 1440 * (Busy.on ? 0.7 : 1)
     property bool microphone: false
     readonly property bool off: microphone ? Audio.deaf : Audio.muted
 
     Connections {
         target: Audio
         function onChanged(ofMicrophone) {
-            if (Busy.on) return;
+            if (!Audio.shows) return;
             root.microphone = ofMicrophone;
             if (!root.visible) root.screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
             stay.restart();
         }
     }
-    Timer { id: stay; interval: 1000 }
+    Timer { id: stay; interval: Audio.stay }
 
-    visible: stay.running && !Busy.on
+    visible: stay.running && Audio.shows
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; right: true }
-    margins { top: 56 * unit; right: (Notifs.shown.length ? 456 : 16) * unit }      // beside the notifications
+    anchors { bottom: true; right: true }
+    margins { bottom: edge; right: edge }
     implicitWidth: 300 * unit
     implicitHeight: 64 * unit
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-osd"
     mask: Region {}
 

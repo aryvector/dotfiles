@@ -14,7 +14,7 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     property bool over: false       // opened on purpose over a fullscreen window
     property real openedAt          // when the key was pressed, for the frame log
     property var still: null        // where the pointer was when it opened: only a mouse that moves chooses
@@ -104,7 +104,7 @@ PanelWindow {
     }
 
     component Head: Mono { t: root.t; color: root.c.muted; font { pixelSize: 14; letterSpacing: 1.1 } }
-    readonly property var letters: Words.letters(Binds.list, Apps.known)
+    readonly property var letters: Words.letters(Binds.list)
 
     Item {
         id: sheet
@@ -116,9 +116,9 @@ PanelWindow {
         // Its own mat, as on a clean table: from the bar down to the dock, where the desktop goes on with it.
         Item {
             visible: !root.over && Themes.sourceOf("Bar", Themes.now) === "sticker"
-            y: 80; width: parent.width; height: 1248
+            y: 80; width: parent.width; height: parent.height - 192
             clip: true
-            Mat { y: -80; width: parent.width; height: 1440; c: root.c; from: [book.x + 580, 700, 760] }
+            Mat { y: -80; width: parent.width; height: sheet.height; c: root.c; from: [book.x + 580, 700, 760] }
         }
         MouseArea { anchors.fill: parent; onClicked: root.visible = false }
 
@@ -158,7 +158,11 @@ PanelWindow {
                     cursorDelegate: Item { Rectangle { x: 3; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 44; radius: 3; color: root.c.accText } }
                     Keys.onPressed: event => {
                         const ctrl = event.modifiers & Qt.ControlModifier;
+                        if (Command.pick(event, root.first, root.shown)) return;
                         event.accepted = true;
+                        const clip = Command.rows[root.row]?.clip;
+                        if (clip && event.key === Qt.Key_Delete && input.cursorPosition === input.length) return Clipboard.remove(clip);
+                        if (clip && event.key === Qt.Key_P && ctrl) return Clipboard.pin(clip);
                         switch (event.key) {
                         case Qt.Key_Escape: if (Command.armed) Command.armed = ""; else root.visible = false; break;
                         case Qt.Key_Return: case Qt.Key_Enter: if (!event.isAutoRepeat) Command.go(); break;
@@ -186,6 +190,8 @@ PanelWindow {
             Row {
                 x: 15; y: 126
                 spacing: 13
+                transformOrigin: Item.Left
+                scale: Math.min(1, 930 / implicitWidth)
                 Repeater {
                     model: Command.tabs
                     Pill { required property string modelData; t: root.t; c: root.c; text: modelData; button: true; on: modelData === Command.tab; onClicked: Command.tab = modelData }
@@ -197,6 +203,7 @@ PanelWindow {
                 spacing: 10
                 component Cap: Key { t: root.t }
                 component Says: Mono { t: root.t; height: 30; verticalAlignment: Text.AlignVCenter; color: root.c.muted; font.pixelSize: 15 }
+                Pill { visible: Command.tab === "clipboard" && Clipboard.items.some(item => !item.pinned); y: -2; t: root.t; c: root.c; text: "clear"; button: true; onClicked: Clipboard.forget() }
                 Cap { text: "tab" } Says { text: "next" }
             }
 
@@ -252,11 +259,12 @@ PanelWindow {
                     // What was typed, underlined where it stands in the name.
                     TextMetrics { id: before; font: name.font; text: name.text.slice(0, line.found) }
                     TextMetrics { id: match; font: name.font; text: name.text.slice(Math.max(0, line.found), Math.max(0, line.found) + line.looked.length) }
-                    Rectangle { visible: line.found >= 0; x: name.x + before.advanceWidth; y: 46; width: Math.min(match.advanceWidth, name.width - before.advanceWidth); height: 3; radius: 1.5; color: line.on ? root.c.ink : root.t.dark.pink }
+                    Rectangle { visible: line.found >= 0; x: name.x + before.advanceWidth; y: name.y + 29; width: Math.min(match.advanceWidth, name.width - before.advanceWidth); height: 3; radius: 1.5; color: line.on ? root.c.ink : root.t.dark.pink }
                     Mono {
                         id: name
                         t: root.t
-                        x: line.pictured ? 106 : 30; y: 17
+                        visible: !shot.visible
+                        x: line.pictured ? 106 : 30; y: group.visible ? 28 : 17
                         width: line.width - x - caps.width - 40
                         text: (line.entry?.name ?? "") + (line.asks ? "?" : "")
                         color: line.ink
@@ -264,12 +272,17 @@ PanelWindow {
                     }
                     Mono {
                         t: root.t
-                        x: name.x; y: 51; width: name.width
+                        visible: !shot.visible
+                        x: name.x; y: name.y + 32; width: name.width
                         elide: Text.ElideMiddle
-                        text: line.asks ? "enter again: yes · esc: no" : line.entry?.note ?? ""
+                        text: line.asks ? "enter again: yes · esc: no" : [Command.tab === "all" ? Words.kind(line.entry?.id ?? "") : "", line.entry?.note ?? ""].filter(part => part).join(" · ")
                         color: line.on ? "#1f2800" : root.c.muted
                         font.pixelSize: 15
                     }
+                    // A copied picture, as high as the line.
+                    Image { id: shot; visible: status === Image.Ready; x: 30; y: 9; height: 72; width: Math.min(300, height * implicitWidth / Math.max(1, implicitHeight)); fillMode: Image.PreserveAspectCrop; source: line.entry?.clip?.picture ?? ""; sourceSize.height: 144; asynchronous: true; cache: false; Rectangle { anchors { fill: parent; margins: -3 } radius: 5; color: "transparent"; border { width: 3; color: line.on ? root.c.ink : root.c.edge } } }
+                    // A new group of shortcuts begins, or goes on from above the first line.
+                    Mono { id: group; t: root.t; visible: Command.tab === "keys" && !!line.entry?.group && (!line.index || Command.rows[line.place - 1]?.group !== line.entry.group); x: 30; y: 10; text: "// " + (line.entry?.group ?? ""); color: line.on ? root.c.ink : root.c.pinkText; font { pixelSize: 14; bold: true; letterSpacing: 1.1 } }
                     Row {
                         id: caps
                         anchors { right: parent.right; rightMargin: 22 }
@@ -280,7 +293,10 @@ PanelWindow {
                         readonly property string letter: alone ? root.letters[line.entry.app.emblem] ?? "" : ""
                         Key { visible: caps.letter; t: root.t; text: "super" }
                         Key { visible: caps.letter; t: root.t; text: caps.letter }
+                        Pill { visible: !!line.entry?.clip; y: -2; t: root.t; c: root.c; button: true; text: line.entry?.clip?.pinned ? "pinned" : "pin"; on: line.entry?.clip?.pinned ?? false; tone: root.t.dark.pink; onClicked: Clipboard.pin(line.entry.clip) }
+                        Pill { visible: !!line.entry?.clip; y: -2; width: 40; t: root.t; c: root.c; button: true; text: "×"; size: 17; onClicked: Clipboard.remove(line.entry.clip) }
                         Key { visible: line.on && !!line.entry?.run; t: root.t; on: true; text: "enter" }
+                        Mono { t: root.t; visible: !line.on && !!line.entry?.run; width: 50; height: 30; horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter; text: "alt " + (line.index + 1); color: root.c.muted; font.pixelSize: 14 }
                     }
                 }
             }
@@ -309,7 +325,9 @@ PanelWindow {
                     onClicked: Command.sel = Command.tiles.length + (below > 0 ? Math.min(Command.rows.length - 1, root.first + 2 * root.shown - 1) : 0)
                 }
                 Head { y: 20; text: shelf.same ? "// play" : shelf.swapped ? "// open" + (shelf.count > 4 ? ` · 4 of ${shelf.count}, type a name for the others` : "") : "// play" }
+                Mono { t: root.t; visible: Command.tab === "clipboard"; anchors.right: parent.right; y: 20; width: Math.min(implicitWidth, 640); text: Clipboard.rule; color: root.c.muted; font.pixelSize: 14 }
                 Row {
+                    visible: Command.tab !== "clipboard"
                     anchors.right: parent.right
                     y: 13
                     spacing: 9

@@ -13,12 +13,13 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     property bool over: false       // opened on purpose over a fullscreen window
     property real openedAt          // when the key was pressed, for the frame log
     property var still: null        // where the pointer was when it opened: only a mouse that moves chooses
     // What is typed shows its four best, with everything else at hand below. Going further down makes room for the whole list.
-    readonly property int shown: Command.home ? 5 : Command.tab === "all" && !Command.sum && !Command.order && row < 4 ? 4 : 14
+    readonly property int shown: Command.home ? 5 : Command.tab === "all" && !Command.sum && !Command.order && row < 4 ? 4 : Command.tab === "clipboard" ? 13 : 14
+    readonly property bool heads: Command.tab === "keys" && !Command.text      // the shortcuts stand in their groups
     readonly property int list: Command.home ? 480 : 102      // where the rows begin
     readonly property int row: Command.sel - Command.tiles.length
     property int first: 0           // the entry in the first row on the screen
@@ -149,6 +150,7 @@ PanelWindow {
                 // Does not blink: an open launcher that nobody uses draws nothing.
                 cursorDelegate: Item { Rectangle { x: 2; y: input.height - 14; width: input.cursorPosition === input.length ? 24 : 3; height: input.cursorPosition === input.length ? 6 : 0; color: root.c.cursor } Rectangle { visible: input.cursorPosition < input.length; width: 3; height: input.height; color: root.c.cursor } }
                 Keys.onPressed: event => {
+                    if (Command.pick(event, root.first, root.shown)) return;
                     const ctrl = event.modifiers & Qt.ControlModifier;
                     event.accepted = true;
                     switch (event.key) {
@@ -162,6 +164,11 @@ PanelWindow {
                     case Qt.Key_Backtab: Command.nextTab(-1); break;
                     case Qt.Key_Left: event.accepted = Command.moveTile(-1); break;
                     case Qt.Key_Right: event.accepted = Command.moveTile(1); break;
+                    case Qt.Key_P: case Qt.Key_D: {
+                        const clip = ctrl && Command.rows[root.row]?.clip;
+                        if (clip) event.key === Qt.Key_P ? Clipboard.pin(clip) : Clipboard.remove(clip); else event.accepted = false;
+                        break;
+                    }
                     case Qt.Key_K: if (ctrl) Command.show("keys"); else event.accepted = false; break;
                     default: event.accepted = false;
                     }
@@ -242,18 +249,26 @@ PanelWindow {
                     readonly property var entry: index < root.shown ? Command.rows[place] ?? null : null
                     readonly property bool on: place === root.row
                     readonly property bool asks: !!entry && Command.armed === entry.id
+                    readonly property var clip: entry?.clip ?? null
+                    readonly property string group: root.heads && entry && (!index || Command.rows[place - 1]?.group !== entry.group) ? entry.group : ""
+                    readonly property string kind: Command.tab !== "all" || Command.home || !entry ? "" : ({ app: "program", window: "window", game: "game", file: "file", project: "project", do: "action", key: "shortcut", web: "web" })[entry.id.split(":")[0]] ?? ""
                     visible: !!entry
-                    width: 696; height: 74
-                    color: on ? root.c.fg : "transparent"
-                    Rectangle { visible: line.on; width: 8; height: parent.height; color: root.c.acc }
-                    Dashes { visible: !line.on; y: 73; width: parent.width; height: 1; color: root.c.line }
-                    Emblem { visible: !!line.entry?.app; x: 28; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48; t: root.t; app: line.entry?.app ?? ({ emblem: "", name: " " }) }
+                    width: 696; height: (root.heads ? 60 : 74) + above
+                    readonly property int above: group ? 40 : 0
+                    color: "transparent"
+                    Mono { t: root.t; visible: line.group; x: 28; y: 14; text: "// " + line.group; color: root.c.acc; font { pixelSize: 15; letterSpacing: 1.2 } }
+                    Rectangle { visible: line.on; y: line.above; width: parent.width; height: parent.height - y; color: root.c.fg }
+                    Rectangle { visible: line.on; y: line.above; width: 8; height: parent.height - y; color: root.c.acc }
+                    Mono { t: root.t; visible: line.index < 9; x: 11; y: line.above + 5; text: line.index + 1; color: line.on ? root.c.back : root.c.muted; font.pixelSize: 13 }
+                    Image { id: shot; visible: status === Image.Ready; x: 30; y: 6; width: 150; height: 62; source: line.clip?.picture ?? ""; sourceSize.height: 124; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
+                    Dashes { visible: !line.on; y: line.height - 1; width: parent.width; height: 1; color: root.c.line }
+                    Emblem { visible: !!line.entry?.app; x: 30; anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: line.above / 2 } width: 48; height: 48; t: root.t; app: line.entry?.app ?? ({ emblem: "", name: " " }) }
                     Mono {
                         id: name
                         t: root.t
-                        x: line.entry?.app ? 94 : 28
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, line.width - x - 28 - Math.min(note.implicitWidth, 230) - 18 - 76)
+                        x: line.entry?.app ? 94 : shot.visible ? 198 : 30
+                        anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: line.above / 2 }
+                        width: Math.min(implicitWidth, line.width - x - 28 - Math.min(note.implicitWidth, line.kind ? 150 : 230) - 18 - (line.clip ? 150 : 76) - (line.kind && !line.on ? 20 : 0))
                         text: !line.entry ? "" : (/^(app|do)/.test(line.entry.id) ? line.entry.name.toLowerCase() : line.entry.name) + (line.asks ? "?" : "")
                         color: line.on ? root.c.bg : root.c.fg
                         font { pixelSize: line.entry?.plain ? 19 : 22; bold: !line.entry?.plain }
@@ -261,7 +276,7 @@ PanelWindow {
                     Serif {
                         id: note
                         t: root.t
-                        anchors { left: name.right; leftMargin: 18; right: enter.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                        anchors { left: name.right; leftMargin: 18; right: enter.left; rightMargin: 14; verticalCenter: name.verticalCenter }
                         elide: Text.ElideMiddle
                         horizontalAlignment: line.entry?.app ? Text.AlignLeft : Text.AlignRight
                         text: line.asks ? "enter again: yes · esc: no" : line.entry?.note ?? ""
@@ -269,9 +284,10 @@ PanelWindow {
                     }
                     Item {
                         id: enter
-                        anchors { right: parent.right; rightMargin: 28; verticalCenter: parent.verticalCenter }
-                        width: line.on ? 58 : 0; height: 26
-                        Rectangle { visible: line.on; anchors.fill: parent; color: "transparent"; border { width: 1; color: root.c.bg } Mono { t: root.t; anchors.centerIn: parent; text: "enter"; color: root.c.bg; font { pixelSize: 14; bold: true } } }
+                        anchors { right: parent.right; rightMargin: 28; verticalCenter: name.verticalCenter }
+                        width: line.clip ? (line.on ? 132 : 0) : line.on ? 58 : line.kind ? what.implicitWidth : 0; height: 26
+                        Mono { id: what; t: root.t; visible: !line.on; anchors.verticalCenter: parent.verticalCenter; text: line.kind; color: root.c.muted; font.pixelSize: 14 }
+                        Rectangle { visible: line.on && !line.clip; anchors.fill: parent; color: "transparent"; border { width: 1; color: root.c.bg } Mono { t: root.t; anchors.centerIn: parent; text: "enter"; color: root.c.bg; font { pixelSize: 14; bold: true } } }
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -280,10 +296,24 @@ PanelWindow {
                         onClicked: { Command.sel = Command.tiles.length + line.place; Command.run(line.entry) }
                         onWheel: event => Command.move(event.angleDelta.y < 0 ? 1 : -1)
                     }
+                    Row {       // of the clipboard
+                        visible: line.on && !!line.clip
+                        anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
+                        spacing: 8
+                        Press { t: root.t; c: root.c; height: 34; text: line.clip?.pinned ? "let go" : "pin"; onClicked: Clipboard.pin(line.clip) }
+                        Press { t: root.t; c: root.c; height: 34; width: 34; text: "×"; onClicked: Clipboard.remove(line.clip) }
+                    }
                 }
             }
         }
 
+        Item {
+            visible: Command.tab === "clipboard" && !Command.sum && !Command.order
+            x: 30; y: 1106
+            width: 640; height: 60
+            Said { anchors.verticalCenter: parent.verticalCenter; text: Clipboard.rule }
+            Press { visible: Clipboard.items.length > 0; t: root.t; c: root.c; anchors { right: parent.right; verticalCenter: parent.verticalCenter } height: 34; text: "clear"; onClicked: Clipboard.forget() }
+        }
         // ---- what else is at hand. Each stands where it always stands, and leaves when the list above needs its place.
         component Shelf: Column {
             property bool some: true
@@ -346,11 +376,13 @@ PanelWindow {
 
         Row {
             x: 30; y: 1248
-            spacing: 20
+            spacing: Command.tab === "clipboard" ? 14 : 20
             Key { t: root.t; c: root.c; visible: Command.tab !== "keys" || Command.sum || Command.order; keys: ["enter"]; label: Command.sum || Command.tab === "clipboard" ? "copy" : "run" }
             Key { t: root.t; c: root.c; keys: ["tab"]; label: "next list" }
-            Key { t: root.t; c: root.c; keys: ["ctrl k"]; label: "keys" }
-            Key { t: root.t; c: root.c; keys: [">"]; label: "commands" }
+            Key { t: root.t; c: root.c; visible: Command.tab !== "clipboard"; keys: ["ctrl k"]; label: "keys" }
+            Key { t: root.t; c: root.c; visible: Command.tab === "clipboard"; keys: ["ctrl p"]; label: "pin" }
+            Key { t: root.t; c: root.c; visible: Command.tab === "clipboard"; keys: ["ctrl d"]; label: "delete" }
+            Key { t: root.t; c: root.c; visible: Command.tab !== "clipboard"; keys: ["alt 1"]; label: "to 9" }
             Key { t: root.t; c: root.c; keys: ["esc"]; label: "close" }
         }
     }

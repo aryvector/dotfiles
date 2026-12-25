@@ -14,7 +14,7 @@ PanelWindow {
     required property var bar
     readonly property var k: Object.assign({}, t, { c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark })
     readonly property var c: k.c
-    readonly property real unit: screen.height / 1440
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2000)
     readonly property real wide: screen.width / unit
     readonly property bool guest: Busy.sheet !== "config"
     property string drawer: ""           // network, bluetooth, sound or updates
@@ -65,11 +65,12 @@ PanelWindow {
         property string text
         property string note
         property string opens            // what is behind it
+        property real tail: 0            // room for buttons at the end
         width: parent?.width ?? 0
         height: root.guest ? 40 : 50
         M { y: parent.height - 27; text: "// " + head.text; color: root.c.muted; font { pixelSize: 14; letterSpacing: 1.12 } }
         Row {
-            anchors.right: parent.right
+            anchors { right: parent.right; rightMargin: head.tail }
             y: parent.height - 27
             spacing: 14
             M { width: Math.min(implicitWidth, 300); text: head.note; color: root.c.muted; font.pixelSize: 14 }
@@ -82,7 +83,7 @@ PanelWindow {
         id: sheet
         y: -64 * root.unit
         width: root.wide
-        height: 1440
+        height: root.screen.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
@@ -112,6 +113,7 @@ PanelWindow {
             // What the last press did takes the place of the key.
             strong: Switches.said || "super+x"
             NumberAnimation on opacity { running: Look.motion === "full"; from: 0.3; to: 1; duration: 120 }
+            Btn { parent: frame; k: root.k; x: 128; y: 9; height: 30; text: "settings"; onClicked: { root.leave(); if (root.guest) Command.done(); Settings.show() } }
             MouseArea { parent: frame; anchors.fill: parent; z: -1 }    // a click beside a button is not a click elsewhere
 
             Column {
@@ -171,6 +173,21 @@ PanelWindow {
                     M { visible: !parent.count; anchors.verticalCenter: parent.verticalCenter; text: "no app is playing"; color: root.c.muted }
                 }
 
+                Head { visible: !!Media.player; text: "audio"; note: (Media.playing ? "" : "paused · ") + (Media.artist || "a song").toLowerCase() }
+                Item {
+                    visible: !!Media.player
+                    width: parent.width; height: 34
+                    M { anchors.verticalCenter: parent.verticalCenter; width: parent.width - deck.width - 16; text: Media.title.toLowerCase(); font { pixelSize: 16; bold: true } }
+                    Row {
+                        id: deck
+                        anchors.right: parent.right
+                        spacing: 8
+                        Btn { k: root.k; text: "prev"; visible: Media.canPrevious; onClicked: Media.previous() }
+                        Btn { k: root.k; text: Media.playing ? "pause" : "play"; on: true; onClicked: Media.toggle() }
+                        Btn { k: root.k; text: "next"; visible: Media.canNext; onClicked: Media.next() }
+                    }
+                }
+
                 Head { visible: Switches.profiles.length > 0 && !root.guest; text: "power profile"; note: Switches.profiles.find(p => p.name === Switches.profile)?.text ?? "" }
                 Row {
                     spacing: 8
@@ -181,8 +198,9 @@ PanelWindow {
                     }
                 }
 
-                Head { text: month.name; note: month.plan || "week " + month.week }
-                Month { id: month; k: root.k; width: parent.width }
+                Head { text: month.name; tail: pages.width + 14; note: month.plan || "week " + month.week
+                    Turns { id: pages; anchors.right: parent.right; y: parent.height - 32; k: root.k; month: month } }
+                Month { id: month; k: root.k; width: parent.width; row: 31 }
 
                 Head { visible: Updates.here; text: "updates"; opens: Updates.list.length ? "updates" : ""
                     note: Updates.busy ? "looking" : Updates.state === "failed" ? "could not look" : Updates.list.length ? Updates.list.length + " pending" : Updates.state ? "all up to date" : "" }
@@ -203,35 +221,35 @@ PanelWindow {
                     Btn { id: go; k: root.k; anchors { right: parent.right; bottom: parent.bottom } on: true; text: root.guest ? "update all" : "u · update all"; onClicked: Updates.install() }
                 }
 
-                Head { text: "focus timer"; note: Pomodoro.today + " today" + (root.guest ? "" : " · ") + (root.guest ? "" : Pomodoro.resting ? "a break of 5 min" : "then 5 min of rest") }
+                Head { text: "focus timer"; note: Pomodoro.today + " today" + (root.guest ? "" : " · ") + (root.guest ? "" : Pomodoro.about) }
                 Item {
                     width: parent.width; height: 34
                     M { id: left; anchors.verticalCenter: parent.verticalCenter; text: Pomodoro.time; font { pixelSize: 26; bold: true } }
-                    Seg { k: root.k; anchors.verticalCenter: parent.verticalCenter; x: left.width + 16; cells: 16; value: 1 - Pomodoro.left / (Pomodoro.resting ? Pomodoro.rest : Pomodoro.work) }
+                    Seg { k: root.k; anchors.verticalCenter: parent.verticalCenter; x: left.width + 16; cells: 16; value: 1 - Pomodoro.left / Pomodoro.total }
                     Row {
                         anchors.right: parent.right
                         spacing: 8
-                        Btn { k: root.k; visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; text: root.guest ? "reset" : "r · reset"; onClicked: Pomodoro.reset() }
+                        Btn { k: root.k; visible: Pomodoro.begun; text: root.guest ? "reset" : "r · reset"; onClicked: Pomodoro.reset() }
                         Btn { k: root.k; on: Pomodoro.running; text: (root.guest ? "" : "space · ") + (Pomodoro.running ? "pause" : "start"); onClicked: Pomodoro.toggle() }
                     }
                 }
 
                 // What was copied last; a click copies it again. Not while others may see the screen.
-                Head { visible: copied.count > 0; text: "clipboard"; note: Clipboard.list.length + " kept" }
+                Head { visible: copied.count > 0; text: "clipboard"; note: Clipboard.items.length + " kept" }
                 Repeater {
                     id: copied
-                    model: root.guest && !Busy.on ? Command.clips.slice(0, 3) : []
+                    model: root.guest && !Busy.on ? Command.clips.slice(0, Media.player ? 1 : 3) : []
                     MouseArea {
-                        id: clip
+                        id: kept
                         required property var modelData
                         required property int index
                         width: lines.width; height: 36
                         hoverEnabled: true
                         onClicked: { modelData.run(); root.leave() }
-                        Rectangle { visible: clip.containsMouse; anchors.fill: parent; color: root.c.card }
-                        Key { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: clip.index + 1 }
-                        M { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60 - long.width; text: clip.modelData.name }
-                        M { id: long; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: clip.modelData.note; color: root.c.muted; font.pixelSize: 14 }
+                        Rectangle { visible: kept.containsMouse; anchors.fill: parent; color: root.c.card }
+                        Key { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: kept.index + 1 }
+                        M { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60 - long.width; text: kept.modelData.name }
+                        M { id: long; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: kept.modelData.note; color: root.c.muted; font.pixelSize: 14 }
                         Dash { k: root.k; anchors.bottom: parent.bottom; width: parent.width }
                     }
                 }
@@ -242,8 +260,8 @@ PanelWindow {
                 Row {
                     spacing: 8
                     Repeater {
-                        model: [["lock", ""], ["suspend", "suspend"], ["reboot", "reboot"], ["power off", "poweroff"]]
-                        Btn { required property var modelData; k: root.k; width: 129.5; height: 44; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
+                        model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
+                        Btn { required property var modelData; k: root.k; width: 102; height: 44; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); Switches.lock() } }
                     }
                 }
             }
@@ -322,9 +340,10 @@ PanelWindow {
             id: ask
             readonly property var words: ({
                 vpn: ["vpn off?", "Your real address becomes visible at once.", "turn it off"],
-                suspend: ["suspend?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "suspend"],
-                reboot: ["reboot?", "What is not saved is lost, downloads stop.", "reboot"],
-                poweroff: ["power off?", "What is not saved is lost, downloads stop.", "power off"]
+                suspend: ["sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "sleep"],
+                logout: ["log out?", "Every program closes. What is not saved is lost.", "log out"],
+                reboot: ["restart?", "What is not saved is lost, downloads stop.", "restart"],
+                poweroff: ["shut down?", "What is not saved is lost, downloads stop.", "shut down"]
             })[Switches.ask] ?? ["", "", ""]
             visible: Switches.ask
             k: root.k

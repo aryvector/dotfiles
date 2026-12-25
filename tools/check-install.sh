@@ -90,7 +90,7 @@ is "fresh: the keyboard of the machine" grep -q 'kb_layout = "de", kb_variant = 
 is "fresh: on at the next login" grep -qx on "$HOME/.local/state/aryshell/mode"
 is "fresh: the first theme is on" same closedown "$(jq -r .theme "$HOME/.local/state/aryshell/state.json")"
 is "fresh: no song goes anywhere unasked" same off "$(cat "$HOME/.local/state/aryshell/lyrics")"
-is "fresh: the place" same "59.9 10.7" "$(cat "$HOME/.local/state/aryshell/place")"
+is "fresh: the place" same $'59.9 10.7\nOslo' "$(cat "$HOME/.local/state/aryshell/place")"
 share=$HOME/.local/share/aryshell
 is "fresh: a picture in a folder" cmp "$share/closedown/light/eye.jpg" /home/repo/wallpapers/others/closedown/light/eye.jpg
 is "fresh: the original pictures" same "" "$(cd /home/repo/wallpapers/original/closedown && find . -type f ! -name '*.md' ! -exec test -e "$share/closedown/{}" \; -print)"

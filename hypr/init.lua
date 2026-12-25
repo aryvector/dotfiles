@@ -63,13 +63,14 @@ local function busy()
   local full = space and space.fullscreen_window
   return shares > 0 or full and full.fullscreen == 2 or window and window.content_type == "game"
 end
--- The shell shows no notification and no volume over any of these either. It asks by opening its bar.
+-- The shell is told which: 1 is a fullscreen window or a game, 2 a shared screen. When it starts it asks, see Busy.qml.
 function tell_busy(asked)
-  local now = busy() or false -- nil without a window, which looks like "not told yet" after this config was loaded again
+  local now = not busy() and 0 or shares > 0 and 2 or 1
   if now == was_busy and asked ~= true then return end
   was_busy = now
-  hl.dispatch(tell("busy " .. (now and 1 or 0)))
+  hl.dispatch(tell("busy " .. now))
 end
+function aryshell_busy() tell_busy(true) end
 for _, event in ipairs({ "window.active", "window.fullscreen", "window.close", "window.update_rules", "workspace.active", "monitor.focused" }) do
   hl.on(event, function() tell_busy() end)
 end
@@ -84,7 +85,7 @@ hl.bind("SUPER + Tab", function()
   presses = presses + 1
   hl.dispatch(hl.dsp.submap("party"))
   hl.dispatch(tell(busy() and "quiet" or "open"))
-end, { description = "party select: hold, pick, release" })
+end, { description = "window switcher: hold, pick, release" })
 
 hl.define_submap("party", function()
   hl.bind("SUPER + Tab", tell("next"))
@@ -113,7 +114,6 @@ end)
 
 -- The shell now moves the mouse to its diamond; Esc brings it back.
 hl.on("layer.opened", function(layer)
-  if layer.namespace == "aryshell-bar" then tell_busy(true) end
   if layer.namespace == SCREEN and held() then pointer = hl.get_cursor_pos() end
 end)
 
@@ -132,21 +132,24 @@ if mode == "on" then
   hl.unbind("SUPER + A")
   hl.bind("SUPER + A", tell("notices"), { description = "notifications" })
   hl.unbind("SUPER + Space")
-  hl.bind("SUPER + Space", tell("command"), { description = "command: apps, windows, files, games, sums, settings" })
+  hl.bind("SUPER + Space", tell("command"), { description = "launcher: apps, windows, files, games, sums, settings" })
   hl.unbind("SUPER + V")
   hl.bind("SUPER + V", tell("command clipboard"), { description = "clipboard" })
   hl.unbind("SUPER + X")
   hl.bind("SUPER + X", tell("config"), { description = "config: sound, switches, calendar, focus, updates, power" })
+  hl.unbind("SUPER + comma")
+  hl.bind("SUPER + comma", tell("settings"), { description = "settings: clock, weather, programs, sounds, timer, shortcuts" })
+  hl.bind("SUPER + SHIFT + B", tell("dock"), { description = "sticker shell: hide or show the bar at the bottom" })
   hl.bind("SUPER + SHIFT + X", tell("dashboard"), { description = "dashboard: overview, media, performance, workspaces" })
   hl.unbind("SUPER + SHIFT + N")
   hl.bind("SUPER + SHIFT + N", hl.dsp.window.move({ workspace = "emptynm" }), { description = "take the window along to a new workspace" })
-  -- The owner's own keys for this end at workspace 3.
-  for i = 4, 9 do
-    for keys, follow in pairs({ ["SUPER + SHIFT + CONTROL"] = true, ["SUPER + SHIFT + ALT"] = false }) do
-      hl.unbind(keys .. " + code:" .. 9 + i)
-      hl.bind(keys .. " + code:" .. 9 + i, hl.dsp.window.move({ workspace = i, follow = follow }), { description = (follow and "take" or "send") .. " the window to workspace " .. i })
-    end
+  local function take(keys, i, follow)
+    hl.unbind(keys .. " + code:" .. 9 + i)
+    hl.bind(keys .. " + code:" .. 9 + i, hl.dsp.window.move({ workspace = i, follow = follow }), { description = (follow and "take" or "send") .. " the window to workspace " .. i })
   end
+  for i = 1, 9 do take("SUPER + SHIFT", i, true) end
+  -- The owner's own keys for these two end at workspace 3.
+  for i = 4, 9 do take("SUPER + SHIFT + CONTROL", i, true) take("SUPER + SHIFT + ALT", i, false) end
   -- The keys Windows has for these.
   hl.unbind("SUPER + SHIFT + R")
   hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(bin .. " record"), { description = "record the screen: draw a box or click, the same again stops it" })

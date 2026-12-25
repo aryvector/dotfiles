@@ -14,7 +14,9 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: t.dark         // the lamp is lit in the light look too
-    readonly property real unit: (screen?.height ?? 1440) / 1440     // the window has no size until it is shown
+    readonly property bool upright: !!screen && screen.width < 1.2 * screen.height        // the lamp stands under the columns
+    readonly property real unit: upright ? screen.width / 1300 : (screen?.height ?? 1440) / 1440     // the window has no size until it is shown
+    readonly property real high: (screen?.height ?? 1440) / unit
     readonly property real wide: (screen?.width ?? 2560) / unit
 
     property bool open: false               // Super+Tab is held. Not always visible: see "quiet" in hypr/init.lua
@@ -51,8 +53,11 @@ PanelWindow {
         const lies = s => y >= s.y - 8 && y <= s.y + s.h + 8 && (s.x < wide / 2 ? x < 612 : x > wide - 612);
         const edge = places.edges.find(lies);
         if (edge) return edge.id === Windows.idOf(dragged.workspace) ? null : Windows.teams.find(s => s.id === edge.id) ?? null;
+        const k = card.radius / 660;
+        x = wide / 2 + (x - wide / 2) / k;
+        y = card.centre + (y - card.centre) / k;
         const from = wide / 2 - (spots.length * (spot + 24) - 24) / 2, i = Math.floor((x - from) / (spot + 24));
-        return Math.abs(y - 720) < 150 && x > from && x - from - i * (spot + 24) < spot ? spots[i] ?? null : null;
+        return Math.abs(y - card.centre) < 150 && x > from && x - from - i * (spot + 24) < spot ? spots[i] ?? null : null;
     }
     function drop() {
         if (aim) { Windows.send(dragged, aim.to); settle.restart() }
@@ -102,7 +107,7 @@ PanelWindow {
         space = next.id;
         chosen = order.find(w => next.windows.includes(w)) ?? null;
     }
-    function focus(w) { Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`) }
+    function focus(w) { Windows.go(w) }
     function go() {
         const team = Windows.teams.find(s => s.id === space);        // gone when its last window has just closed
         if (chosen) focus(chosen);
@@ -164,13 +169,13 @@ PanelWindow {
 
     Item {
         width: root.wide
-        height: 1440
+        height: root.high
         scale: root.unit
         transformOrigin: Item.TopLeft
 
-        Card { id: card; t: root.t; c: root.c; width: parent.width; picture: root.t.dir + "art/lamp.jpg" }
+        Card { id: card; t: root.t; c: root.c; width: parent.width; height: parent.height; centre: root.upright ? 1830 : 720; radius: root.upright ? 420 : Math.min(660, middle - 620); picture: root.t.dir + "art/lamp.jpg" }
         Month { t: root.t; c: root.c; width: parent.width }
-        Hours { t: root.t; c: root.c; y: 1396; width: parent.width }
+        Hours { t: root.t; c: root.c; y: parent.height - 44; width: parent.width }
 
         // A workspace owns a stretch of the edge in its colour.
         Repeater {
@@ -218,10 +223,12 @@ PanelWindow {
             readonly property Item member: { members.count; for (let i = 0; i < root.order.length; i++) if (members.itemAt(i)?.w === w && w) return members.itemAt(i); return null }
             readonly property bool pictured: member?.view.hasContent ?? false
             readonly property var size: { const [a = 0, b = 0] = w?.lastIpcObject.size ?? []; return a > 0 && b > 0 ? [a / root.unit, b / root.unit] : [1600, 1000] }
-            readonly property real k: Math.min(1, 2 * (card.radius - 30) / Math.hypot(size[0], size[1]), 620 / size[1])
+            readonly property real k: Math.min(1, 1260 / Math.hypot(size[0], size[1]), 620 / size[1])
             readonly property real tall: w ? size[1] * k : 0
             // Their middle is a little under that of the circle: the name above needs more room than the lines below.
-            x: card.middle; y: 720
+            x: card.middle; y: card.centre
+            scale: card.radius / 660
+            transformOrigin: Item.TopLeft
 
             Row {
                 id: head
@@ -276,7 +283,7 @@ PanelWindow {
                     spacing: 14
                     readonly property string letter: root.letters.find(l => l.w === stage.w)?.letter.toLowerCase() ?? ""
                     Ink { height: 44; width: Math.min(implicitWidth, 560); text: stage.w ? Apps.title(stage.w) || Apps.of(stage.w).name : "nothing open here"; font.pixelSize: 32 }
-                    Ink { height: 44; text: "· workspace " + Windows.label(root.space) + (parent.letter ? " ·" : ""); font.pixelSize: 32 }
+                    Ink { height: 44; text: "· " + Windows.called(root.space) + (parent.letter ? " ·" : ""); font.pixelSize: 32 }
                     Key { visible: parent.letter; t: root.t; anchors.verticalCenter: parent.verticalCenter; ink: "#0a0a08"; size: 26; text: parent.letter }
                 }
                 Row {
@@ -314,27 +321,32 @@ PanelWindow {
             sourceComponent: Item {
                 id: ask
                 readonly property string name: Apps.of(root.dragged).name.toLowerCase()
-                component Line: Mono { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; color: "#0a0a08"; height: 44; font { pixelSize: 26; bold: true } }
-                Anton { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 330; width: 900; height: 200; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 60; text: "move " + ask.name; color: "#0a0a08"; font { pixelSize: 180; letterSpacing: 2 } }
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 24
-                    Repeater {
-                        model: root.spots
-                        Rectangle {
-                            id: spot
-                            required property var modelData
-                            readonly property bool on: root.aim?.to === modelData.to
-                            width: root.spot; height: 280
-                            color: "#0a0a08"
-                            Rectangle { visible: spot.on; anchors { fill: parent; margins: 8 } color: root.c.acc }
-                            Anton { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 26; text: spot.modelData.mark; color: spot.on ? "#0a0a08" : root.c.acc; font.pixelSize: 170 }
-                            Mono { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 218; height: 34; text: spot.on ? "let go" : spot.modelData.id ? "empty" : "new"; color: spot.on ? "#0a0a08" : root.c.fg; font { pixelSize: 26; bold: true } }
+                Item {
+                    x: card.middle - 720; y: card.centre - 720
+                    width: 1440; height: 1440
+                    scale: card.radius / 660
+                    component Line: Mono { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; color: "#0a0a08"; height: 44; font { pixelSize: 26; bold: true } }
+                    Anton { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 330; width: 900; height: 200; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 60; text: "move " + ask.name; color: "#0a0a08"; font { pixelSize: 180; letterSpacing: 2 } }
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 24
+                        Repeater {
+                            model: root.spots
+                            Rectangle {
+                                id: spot
+                                required property var modelData
+                                readonly property bool on: root.aim?.to === modelData.to
+                                width: root.spot; height: 280
+                                color: "#0a0a08"
+                                Rectangle { visible: spot.on; anchors { fill: parent; margins: 8 } color: root.c.acc }
+                                Anton { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 26; text: spot.modelData.mark; color: spot.on ? "#0a0a08" : root.c.acc; font.pixelSize: 170 }
+                                Mono { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 218; height: 34; text: spot.on ? "let go" : spot.modelData.id ? "empty" : "new"; color: spot.on ? "#0a0a08" : root.c.fg; font { pixelSize: 26; bold: true } }
+                            }
                         }
                     }
+                    Line { y: 900; text: root.aim ? `let go: ${ask.name} moves to ${Windows.called(root.aim.id || Number(root.aim.to))}` : "drop it on a workspace at the side" }
+                    Line { y: 944; text: root.aim ? "" : "or here for a new one" }
                 }
-                Line { y: 900; text: root.aim ? `let go: ${ask.name} moves to workspace ${root.aim.mark}` : "drop it on a workspace at the side" }
-                Line { y: 944; text: root.aim ? "" : "or here for a new one" }
 
                 Repeater {
                     model: root.places.edges.filter(edge => edge.id === root.aim?.id)
@@ -356,7 +368,7 @@ PanelWindow {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             property var still: null        // where the pointer was when it opened: only a mouse that moves chooses
-            function at(event) { return root.order.find(w => { const p = root.places.all[w.address]; return p && event.x >= p.x - 3 && event.x <= p.x + p.w + 3 && event.y >= p.y - 35 && event.y <= p.y + p.h + 3 }) ?? null }
+            function at(event) { return root.order.find(w => { const p = root.places.all[w.address]; return p && event.x >= p.x - 3 && event.x <= p.x + p.w + 3 && event.y >= p.y - 63 && event.y <= p.y + p.h + 3 }) ?? null }
             property var held: null         // the window under the left button
             property point began
             property point now

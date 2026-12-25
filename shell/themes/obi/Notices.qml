@@ -9,10 +9,10 @@ import qs.services
 PanelWindow {
     id: root
     required property var t
-    readonly property real unit: (screen?.height ?? 1440) / 1440
-    readonly property var notes: Notifs.shown.slice(0, 3)
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
+    readonly property var notes: Notifs.now
     // Not over the prompt for the password, and not over what the owner has just opened.
-    readonly property bool hidden: Busy.on || !!Auth.flow || !!Busy.popout || Busy.looking
+    readonly property bool hidden: Notifs.hidden
     readonly property bool wanted: notes.length > 0 && !hidden
 
     onWantedChanged: {
@@ -25,10 +25,11 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins.top: 60 * unit
-    implicitWidth: 600 * unit
-    implicitHeight: Math.max(1, Math.min(list.contentHeight, 1440 - 130)) * unit
-    WlrLayershell.layer: WlrLayer.Top
+    margins.top: 24 * unit
+    implicitWidth: 624 * unit          // 24 of them beside the slips: they come from the edge, and the mouse goes through there
+    mask: Region { width: Math.round(600 * root.unit); height: root.height }
+    implicitHeight: Math.max(1, Math.min(list.contentHeight, 1440 - 100)) * unit
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
 
     ListView {
@@ -51,8 +52,8 @@ PanelWindow {
                 onTriggered: Notifs.leave(slip.note)
             }
         }
-        add: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; from: 600; to: 0; duration: 160; easing.type: Easing.OutQuad } }
-        remove: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; to: 600; duration: 120; easing.type: Easing.InQuad } }
+        add: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; from: 624; to: 0; duration: 160; easing.type: Easing.OutQuad } }
+        remove: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; to: 624; duration: 120; easing.type: Easing.InQuad } }
         displaced: Transition { enabled: Look.motion !== "none"; NumberAnimation { properties: "x,y"; duration: 120; easing.type: Easing.OutQuad } }
         HoverHandler { id: hover }
     }

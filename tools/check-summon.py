@@ -71,6 +71,14 @@ for letter, (cls, command) in APPS.items():
     check(f'{letter}: started once', len(started.read_text().split('\n')), 2)
     close(address)
 
+files, film = open_as('org.kde.dolphin')['address'], open_as('mpv')['address']
+def on_top(): return hypr('clients')[-1]['address']      # Hyprland lists them from the bottom to the top
+before = on_top(); press('e'); check('a floating window under another one comes to the front', (before, on_top(), active()), (film, files, 'org.kde.dolphin'))
+keys('at:1280,740', 'by:3,3'); check('and keeps the keys when the mouse moves', active(), 'org.kde.dolphin')
+inside('hyprctl', 'dispatch', f'function() require("aryshell.go").to("{home}") end'); keys('by:3,3', 'by:-3,-3')
+check('a tiled one under both keeps them too', active(), 'home')
+for a in files, film: close(a)
+
 first, second = open_as('kitty')['address'], open_as('kitty')['address']
 inside('hyprctl', 'dispatch', f'hl.dsp.focus({{ window = "address:{first}" }})'); focus('home')
 press('t'); check('two windows: the one used last', hypr('activewindow')['address'], first)

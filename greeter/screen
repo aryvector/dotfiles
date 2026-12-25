@@ -1,0 +1,25 @@
+#!/bin/sh
+# Shows the login screen, inside the Hyprland that greeter/start has started. It comes back after a crash: shell/LockScreen.qml
+# draws less each time. When it does not come at all this ends, and greeter/start asks for the password as text.
+here=${0%/*}
+data=/var/lib/aryshell-login
+ARYSHELL_SESSIONS=$("$here/sessions")
+ARYSHELL_USERS=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 61000 && $7 !~ /(nologin|false)$/ { print $1 }')
+ARYSHELL_LAST=$(cat "$HOME/last" 2>/dev/null)
+export ARYSHELL_SESSIONS ARYSHELL_USERS ARYSHELL_LAST
+
+if [ "$ARYSHELL_SESSIONS" ] && [ "$ARYSHELL_USERS" ]; then
+  user=${ARYSHELL_LAST%% *}
+  printf '%s\n' "$ARYSHELL_USERS" | grep -Fxq -- "${user:- }" || user=$(printf '%s\n' "$ARYSHELL_USERS" | head -1)
+  # The one file here that a user can write. Two words are taken from it, and only if they are what they should be.
+  ARYSHELL_CHOICE=$(head -c 100 "$data/choice/$user" 2>/dev/null | tr -d '\0' | head -1 | grep -xE '[a-z][a-z0-9-]* (dark|light)') || ARYSHELL_CHOICE='menu dark'
+  export ARYSHELL_CHOICE
+  export XDG_DATA_HOME="$here/pictures" QS_DISABLE_CRASH_HANDLER=1
+  tries=0
+  until [ -e "$XDG_RUNTIME_DIR/aryshell-launched" ] || [ $tries = 6 ]; do
+    systemd-cat -t aryshell-login qs -n -p "$here/shell/greeter.qml"
+    tries=$((tries + 1))
+    sleep 0.2
+  done
+fi
+hyprctl dispatch 'hl.dsp.exit()'

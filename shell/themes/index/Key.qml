@@ -7,9 +7,11 @@ Rectangle {
     property string text
     property color ink: s.fg
     property color edge: s.muted
-    width: Math.max(24, label.implicitWidth + 14)
+    property int size: 15
+    implicitWidth: label.implicitWidth + 14
+    width: Math.max(24, implicitWidth)
     height: 24
     color: "transparent"
     border { width: 1; color: edge }
-    Mono { id: label; anchors.centerIn: parent; s: root.s; color: root.ink; font.pixelSize: 14; text: root.text }
+    Mono { id: label; anchors.centerIn: parent; s: root.s; color: root.ink; font.pixelSize: root.size; text: root.text }
 }

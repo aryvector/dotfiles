@@ -17,6 +17,7 @@
     "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#646464", "line": "#1a1a1a", "ghost": "#e7e9d1",
     "acc": "#5a7300", "onAcc": "#f6f4ee", "tone": "#7a9900", "dim": "#7a9900", "wire": "#1a1a1a", "empty": "#d9d5c8", "rec": "#d3271c"
   },
+  "settings": { "edge": "acc", "cast": [14, 14, "dim"], "on": ["acc", "onAcc"], "size": 48 },
   "fonts": { "mono": "JetBrains Mono", "display": "DotGothic16", "files": ["fonts/DotGothic16-Regular.ttf"] },
   "picture": "balcony.png",
   "eye": 475, "cut": 170,

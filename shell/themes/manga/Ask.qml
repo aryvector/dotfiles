@@ -6,9 +6,10 @@ Balloon {
     id: root
     readonly property var words: ({
         vpn: ["vpn off?", "Your real address becomes visible at once.", "yes, turn it off"],
-        suspend: ["suspend?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "yes, suspend"],
-        reboot: ["reboot?", "What is not saved is lost, downloads stop.", "yes, reboot"],
-        poweroff: ["power off?", "What is not saved is lost, downloads stop.", "yes, power off"]
+        suspend: ["sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "Stay awake is on: the computer will refuse." : "The screen locks first.", "yes, sleep"],
+        logout: ["log out?", "Every program is closed. What is not saved is lost.", "yes, log out"],
+        reboot: ["restart?", "What is not saved is lost, downloads stop.", "yes, restart"],
+        poweroff: ["shut down?", "What is not saved is lost, downloads stop.", "yes, shut down"]
     })[Switches.ask] ?? ["", "", ""]
     visible: Switches.ask !== ""
     height: 250

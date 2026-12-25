@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.core
 import qs.services
+import "skin.js" as Skin
 
 // "config": what is changed from day to day. It opens at the right on Super+X or a click in the bar; Esc or a click elsewhere closes it.
 // Beside the launcher it stands without its slab and in a shorter form, see "guest" in themes/README.md.
@@ -12,9 +13,10 @@ PanelWindow {
     id: root
     required property var t
     required property var bar
-    readonly property var c: t.dark
-    readonly property var slab: Look.light ? t.light.slab : c.slab
-    readonly property real unit: screen.height / 1440
+    readonly property var s: Skin.of(t, Look.light)
+    readonly property var c: s.now
+    readonly property var slab: c.slab
+    readonly property real unit: Math.min(screen.height / 1440, guest ? screen.width / 2454 : Infinity)     // as the launcher beside it
     readonly property real wide: screen.width / unit
     readonly property bool guest: Busy.sheet !== "config"
     property string drawer: ""           // Networks, Devices, Outputs or Pending
@@ -27,18 +29,23 @@ PanelWindow {
         drawer = drawer === name ? "" : name;
     }
     function leave() { if (Busy.sheet === "config") Busy.sheet = "" }      // not the one that comes after it
-    Component.onCompleted: if (guest) Busy.guest = root; else { Updates.look(); Brightness.look() }
+    Component.onCompleted: {
+        if (guest) return Busy.guest = root;
+        Updates.look(); Brightness.look();
+        // The bar asks for the list itself.
+        if (Busy.part === "updates" && Updates.list.length) Qt.callLater(() => more("Pending", news));
+    }
     Component.onDestruction: if (Busy.guest === root) Busy.guest = null
     // The answer needs the keyboard.
     Connections { target: Switches; function onAskChanged() { if (Switches.ask && root.guest) Busy.toggle("config") } }
     mask: guest ? column : null
-    Region { id: column; x: (root.wide - 724) * root.unit; y: 40 * root.unit; width: 664 * root.unit; height: (box.height + 110) * root.unit }
+    Region { id: column; x: (root.wide - 724) * root.unit; y: 96 * root.unit - root.margins.top; width: 664 * root.unit; height: (box.height + 110) * root.unit }
 
     screen: bar.screen
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: 56 * unit
+    margins.top: 56 * Math.min(screen.height / 1440, screen.width / 2000)      // the bar
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: guest ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"
@@ -51,7 +58,7 @@ PanelWindow {
 
     Item {
         id: sheet
-        y: -56 * root.unit
+        y: -root.margins.top
         width: root.wide
         height: 1440
         scale: root.unit
@@ -107,16 +114,30 @@ PanelWindow {
                 x: 32; y: 160
                 width: 600
 
-                Heading { t: root.t; text: "sound"; note: Audio.name(Audio.speaker) || "no output"; opens: Audio.speakers.length + Audio.microphones.length > 0; onClicked: root.more("Outputs", this) }
-                Mixer { t: root.t; node: Audio.speaker; label: "vol" }
-                Mixer { t: root.t; node: Audio.microphone; label: "mic" }
+                Heading { visible: Media.here; t: root.s; text: Media.playing ? "now playing" : "paused"; note: Media.time }
+                Item {
+                    visible: Media.here
+                    width: parent.width; height: 44
+                    Display { t: root.s; y: 6; width: keys.x - 20; elide: Text.ElideRight; text: Media.title; color: Media.playing ? root.c.fg : root.c.muted; font.pixelSize: 32 }
+                    Row {
+                        id: keys
+                        anchors { right: parent.right; rightMargin: 8 }
+                        spacing: 10
+                        Press { t: root.s; height: 36; on: true; text: Media.playing ? "pause" : "play"; onClicked: Media.toggle() }
+                        Press { visible: Media.canNext; t: root.s; height: 36; text: "next"; onClicked: Media.next() }
+                    }
+                }
+
+                Heading { t: root.s; text: "sound"; note: Audio.name(Audio.speaker) || "no output"; opens: Audio.speakers.length + Audio.microphones.length > 0; onClicked: root.more("Outputs", this) }
+                Mixer { t: root.s; node: Audio.speaker; label: "vol" }
+                Mixer { t: root.s; node: Audio.microphone; label: "mic" }
                 Item {
                     visible: Switches.tools.includes("ddcutil") && !root.guest
                     width: parent.width; height: 34
-                    Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; text: "light"; color: root.c.muted }
-                    Track { t: root.t; anchors { left: parent.left; leftMargin: 56; right: parent.right; rightMargin: 104; verticalCenter: parent.verticalCenter } visible: Brightness.here; count: 20; value: Brightness.value; onMoved: v => Brightness.put(v) }
-                    Mono { t: root.t; visible: !Brightness.here; x: 56; anchors.verticalCenter: parent.verticalCenter; text: Brightness.note }
-                    Mono { t: root.t; visible: Brightness.here; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Math.round(100 * Brightness.value) + "%" }
+                    Mono { t: root.s; anchors.verticalCenter: parent.verticalCenter; text: "light"; color: root.c.muted }
+                    Track { t: root.s; anchors { left: parent.left; leftMargin: 56; right: parent.right; rightMargin: 104; verticalCenter: parent.verticalCenter } visible: Brightness.here; count: 20; value: Brightness.value; onMoved: v => Brightness.put(v) }
+                    Mono { t: root.s; visible: !Brightness.here; x: 56; anchors.verticalCenter: parent.verticalCenter; text: Brightness.note }
+                    Mono { t: root.s; visible: Brightness.here; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Math.round(100 * Brightness.value) + "%" }
                 }
                 // The programs that play, three at a time. The size is set once: a short sound must not move the switches under the pointer.
                 ListView {
@@ -125,21 +146,21 @@ PanelWindow {
                     width: parent.width
                     height: room * 34
                     visible: !root.guest
-                    Mono { visible: !parent.count; t: root.t; anchors.verticalCenter: parent.verticalCenter; text: "no app is playing"; color: root.c.muted }
+                    Mono { visible: !parent.count; t: root.s; anchors.verticalCenter: parent.verticalCenter; text: "no app is playing"; color: root.c.muted }
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     model: ScriptModel { values: Audio.programs }
                     delegate: Mixer {
                         required property var modelData
                         width: ListView.view.width
-                        t: root.t
+                        t: root.s
                         node: modelData
                         side: 150
                         label: Notifs.clean(modelData.properties["application.name"] || Audio.name(modelData), 30).toLowerCase()
                     }
                 }
 
-                Heading { t: root.t; text: "switches"; note: Switches.here.filter(s => s.on).length + " on" }
+                Heading { t: root.s; text: "switches"; note: Switches.here.filter(s => s.on).length + " on" }
                 Grid {
                     x: 8
                     columns: 2
@@ -151,7 +172,7 @@ PanelWindow {
                             id: tile
                             required property var modelData
                             readonly property string behind: ({ ethernet: "Networks", wifi: "Networks", vpn: "Networks", bluetooth: "Devices" })[modelData.name] ?? ""
-                            t: root.t
+                            t: root.s
                             one: modelData
                             width: 283
                             opens: behind !== ""
@@ -160,40 +181,40 @@ PanelWindow {
                     }
                 }
 
-                Heading { visible: Switches.profiles.length > 0 && !root.guest; t: root.t; text: "power profile"; note: Switches.profiles.find(p => p.name === Switches.profile)?.text ?? "" }
+                Heading { visible: Switches.profiles.length > 0 && !root.guest; t: root.s; text: "power profile"; note: Switches.profiles.find(p => p.name === Switches.profile)?.text ?? "" }
                 Row {
                     visible: !root.guest
                     x: 8
                     spacing: 12
                     Repeater {
                         model: Switches.profiles
-                        Press { required property var modelData; t: root.t; width: (584 + 12) / Switches.profiles.length - 12; height: 36; text: modelData.name; on: modelData.name === Switches.profile; onClicked: Switches.setProfile(modelData.name) }
+                        Press { required property var modelData; t: root.s; width: (584 + 12) / Switches.profiles.length - 12; height: 36; text: modelData.name; on: modelData.name === Switches.profile; onClicked: Switches.setProfile(modelData.name) }
                     }
                 }
 
-                Heading { t: root.t; text: "calendar"; note: month.plan || month.name; opens: month.turn !== 0; onClicked: month.turn = 0 }
-                Month { id: month; t: root.t; width: parent.width; row: 32 }
+                Heading { t: root.s; text: "calendar"; note: month.plan || month.name; opens: month.turn !== 0; onClicked: month.turn = 0 }
+                Month { id: month; t: root.s; width: parent.width; row: 32 }
 
-                Heading { t: root.t; text: "focus"; note: Pomodoro.today + " today" }
+                Heading { t: root.s; text: "focus"; note: Pomodoro.today + " today" }
                 Item {
                     width: parent.width; height: 84
-                    Slant { lean: 0.1405; width: 220; height: 84; Display { t: root.t; text: Pomodoro.time; font.pixelSize: 84; color: Pomodoro.running ? root.c.acc : root.c.fg } }
+                    Slant { lean: 0.1405; width: 220; height: 84; Display { t: root.s; text: Pomodoro.time; font.pixelSize: 84; color: Pomodoro.running ? root.c.accText : root.c.fg } }
                     Row {
                         x: 244; y: 10
                         spacing: 22
-                        Chip { t: root.t; size: 14; key: root.guest ? Pomodoro.running ? "pause" : "start" : "space"; label: root.guest ? "" : Pomodoro.running ? "pause" : "start"; fill: root.c.acc; button: true; onClicked: Pomodoro.toggle() }
-                        Chip { visible: Pomodoro.running || Pomodoro.resting || Pomodoro.left < Pomodoro.work; t: root.t; size: 14; key: root.guest ? "again" : "r"; label: root.guest ? "" : "from the start"; button: true; onClicked: Pomodoro.reset() }
+                        Chip { t: root.s; size: 14; key: root.guest ? Pomodoro.running ? "pause" : "start" : "space"; label: root.guest ? "" : Pomodoro.running ? "pause" : "start"; fill: root.c.acc; button: true; onClicked: Pomodoro.toggle() }
+                        Chip { visible: Pomodoro.begun; t: root.s; size: 14; key: root.guest ? "again" : "r"; label: root.guest ? "" : "from the start"; button: true; onClicked: Pomodoro.reset() }
                     }
-                    Mono { t: root.t; x: 246; y: 48; text: Pomodoro.resting ? "a break of 5 min" : "then a 5 min break"; color: root.c.muted }
+                    Mono { t: root.s; x: 246; y: 48; text: Pomodoro.about; color: root.c.muted }
                 }
 
-                Heading { visible: Updates.here && (!root.guest || Updates.list.length > 0); t: root.t; text: "updates"; note: Updates.busy ? "looking…" : Updates.state === "failed" ? "could not look" : Updates.list.length ? Updates.list.length + " waiting" : Updates.state ? "all up to date" : ""; opens: Updates.list.length > 0; onClicked: root.more("Pending", this) }
+                Heading { id: news; visible: Updates.here && (!root.guest || Updates.list.length > 0); t: root.s; text: "updates"; note: Updates.busy ? "looking…" : Updates.state === "failed" ? "could not look" : Updates.list.length ? Updates.list.length + " waiting" : Updates.state ? "all up to date" : ""; opens: Updates.list.length > 0; onClicked: root.more("Pending", this) }
                 Row {
                     visible: Updates.here && Updates.list.length > 0
                     height: 28
                     spacing: 14
                     Mono {
-                        t: root.t
+                        t: root.s
                         readonly property int more: Updates.list.length - 2
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, 400)
@@ -201,16 +222,16 @@ PanelWindow {
                         color: root.c.muted
                         text: Updates.list.slice(0, 2).map(u => u.name).join(", ") + (more > 0 ? " and " + more + " more" : "")
                     }
-                    Chip { t: root.t; size: 14; key: root.guest ? "update" : "u"; label: root.guest ? "" : "in a terminal"; button: true; onClicked: { Updates.install(); if (root.guest) Command.done() } }
+                    Chip { t: root.s; size: 14; key: root.guest ? "update" : "u"; label: root.guest ? "" : "in a terminal"; button: true; onClicked: { Updates.install(); if (root.guest) Command.done() } }
                 }
 
-                Heading { t: root.t; text: "power"; note: "asks first" }
+                Heading { t: root.s; text: "session"; note: "all settings"; opens: true; onClicked: Settings.show() }
                 Row {
                     x: 8
-                    spacing: 12
+                    spacing: 10
                     Repeater {
-                        model: [["lock", ""], ["suspend", "suspend"], ["reboot", "reboot"], ["power off", "poweroff"]]
-                        Press { required property var modelData; t: root.t; width: 137; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); if (root.guest) Command.done(); Switches.lock() } }
+                        model: [["lock", ""], ["sleep", "suspend"], ["log out", "logout"], ["restart", "reboot"], ["shut down", "poweroff"]]
+                        Press { required property var modelData; t: root.s; width: 108; text: modelData[0]; onClicked: if (modelData[1]) Switches.question(modelData[1]); else { root.leave(); if (root.guest) Command.done(); Switches.lock() } }
                     }
                 }
             }
@@ -224,7 +245,7 @@ PanelWindow {
                     id: title
                     x: 28; y: 6
                     spacing: 14
-                    Display { t: root.t; text: "config"; color: root.c.bg; font.pixelSize: 76 }
+                    Display { t: root.s; text: "config"; color: root.c.bg; font.pixelSize: 76 }
                     Text { y: 26; text: "設定"; color: root.c.bg; font { family: "Noto Sans CJK JP"; weight: Font.Black; pixelSize: 28 } }
                 }
             }
@@ -233,7 +254,7 @@ PanelWindow {
                 x: 640 - width; y: 104
                 width: Math.min(270, told.implicitWidth + 32); height: 44
                 Rectangle { anchors.fill: parent; antialiasing: true; color: root.c.deep; border { width: 3; color: root.c.fg } }
-                Mono { id: told; t: root.t; up: true; anchors.centerIn: parent; width: Math.min(implicitWidth, 238); elide: Text.ElideRight; text: Switches.said; font.bold: true }
+                Mono { id: told; t: root.s; up: true; anchors.centerIn: parent; width: Math.min(implicitWidth, 238); elide: Text.ElideRight; text: Switches.said; font.bold: true }
             }
         }
 
@@ -251,12 +272,12 @@ PanelWindow {
                 id: inside
                 x: 34; y: 44
                 width: 432
-                Connections { target: root; function onDrawerChanged() { if (root.drawer) inside.setSource(root.drawer + ".qml", { t: root.t, width: 432 }); else inside.source = "" } }
+                Connections { target: root; function onDrawerChanged() { if (root.drawer) inside.setSource(root.drawer + ".qml", { t: root.s, width: 432 }); else inside.source = "" } }
             }
-            Label { x: 20; y: -20; t: root.t; text: ({ Networks: "network", Devices: "bluetooth", Outputs: "sound", Pending: "updates" })[root.drawer] ?? ""; japanese: ({ Networks: "回線", Devices: "無線", Outputs: "音", Pending: "更新" })[root.drawer] ?? "" }
+            Label { x: 20; y: -20; t: root.s; text: ({ Networks: "network", Devices: "bluetooth", Outputs: "sound", Pending: "updates" })[root.drawer] ?? ""; japanese: ({ Networks: "回線", Devices: "無線", Outputs: "音", Pending: "更新" })[root.drawer] ?? "" }
         }
 
         MouseArea { visible: Switches.ask; anchors.fill: parent; onClicked: Switches.answer(false) }
-        Ask { t: root.t; x: root.wide - 800; y: 800; width: 700 }
+        Ask { t: root.s; x: root.wide - 800; y: 800; width: 700 }
     }
 }

@@ -13,9 +13,9 @@ PanelWindow {
     required property var t
     readonly property var s: Skin.of(t, Look.light)
     readonly property real unit: (screen?.height ?? 1440) / 1440
-    readonly property var notes: Notifs.shown.slice(0, 3)
+    readonly property var notes: Notifs.now
     // Not over the prompt for the password, and not over what the owner has just opened there.
-    readonly property bool hidden: Busy.on || !!Auth.flow || !!Busy.popout || Busy.looking
+    readonly property bool hidden: Notifs.hidden
     readonly property bool wanted: notes.length > 0 && !hidden
 
     onWantedChanged: {
@@ -28,19 +28,20 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins.top: 62 * unit
-    implicitWidth: 620 * unit
+    margins.top: 57 * unit
+    implicitWidth: 623 * unit
     implicitHeight: Math.min(list.contentHeight + 10, 1440 - 72) * unit
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
-    mask: Region { y: 36 * root.unit; width: root.width; height: root.height - y }
+    mask: Region { y: 41 * root.unit; width: root.width; height: root.height - y }
 
     Item {
-        width: 620
+        width: 623
         height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
 
+        Hour { id: hour; visible: false; s: root.s }
         ListView {
             id: list
             width: 600
@@ -54,7 +55,7 @@ PanelWindow {
                 width: 600
                 s: root.s
                 note: modelData
-                tail: index === 0
+                tail: index === 0 ? hour.width + 65 : 0
                 Timer {
                     interval: notice.note.time
                     running: root.wanted && !notice.note.critical && !hover.hovered

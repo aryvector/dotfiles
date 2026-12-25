@@ -7,7 +7,7 @@ Row {
     property int size: 16
     property string key
     property string label
-    property color fill: t.dark.fg
+    property color fill: t.now.fg
     property bool button: false
     signal clicked
     spacing: size < 16 ? 7 : 12
@@ -21,7 +21,7 @@ Row {
                 required property string modelData
                 width: text.implicitWidth + 18
                 height: 24
-                Rectangle { anchors.fill: parent; antialiasing: true; color: press.containsMouse ? root.t.dark.acc : root.fill }
+                Rectangle { anchors.fill: parent; antialiasing: true; color: press.containsMouse ? root.t.now.acc : root.fill }
                 Slant {
                     lean: -parent.lean
                     anchors.fill: parent
@@ -30,7 +30,7 @@ Row {
                         anchors.centerIn: parent
                         text: one.modelData
                         textFormat: Text.PlainText
-                        color: root.t.dark.bg
+                        color: press.containsMouse || Qt.colorEqual(root.fill, root.t.now.acc) ? root.t.now.black : root.t.now.bg
                         font { family: root.t.fonts.mono; pixelSize: root.size; bold: true }
                     }
                 }
@@ -42,7 +42,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         text: root.label
         textFormat: Text.PlainText
-        color: root.t.dark.muted
+        color: root.t.now.muted
         font { family: root.t.fonts.mono; pixelSize: root.size }
     }
 }

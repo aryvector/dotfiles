@@ -10,8 +10,9 @@ Item {
     readonly property var words: ({
         vpn: ["vpn off?", "your real address becomes visible at once.", "yes, turn it off"],
         suspend: ["sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "stay awake is on: the computer will refuse." : "the screen locks first.", "yes, sleep"],
+        logout: ["log out?", "every program closes, what is not saved is lost.", "yes, log out"],
         reboot: ["restart?", "what is not saved is lost, downloads stop.", "yes, restart"],
-        poweroff: ["power off?", "what is not saved is lost, downloads stop.", "yes, power off"]
+        poweroff: ["shut down?", "what is not saved is lost, downloads stop.", "yes, shut down"]
     })[Switches.ask] ?? ["", "", ""]
     visible: Switches.ask !== ""
     height: 170

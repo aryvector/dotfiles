@@ -10,37 +10,38 @@ PanelWindow {
     id: root
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
+    readonly property real size: unit * (Busy.on ? 0.7 : 1)      // small over a film
     property bool microphone: false
     readonly property bool off: microphone ? Audio.deaf : Audio.muted
 
     Connections {
         target: Audio
         function onChanged(ofMicrophone) {
-            if (Busy.on) return;
+            if (!Audio.shows) return;
             root.microphone = ofMicrophone;
             if (!root.visible) root.screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
             stay.restart();
         }
     }
-    Timer { id: stay; interval: 1000 }
+    Timer { id: stay; interval: Audio.stay }
 
-    visible: stay.running && !Busy.on
+    visible: stay.running && Audio.shows
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    // On an empty page under the tall band, else on top of the strip.
-    margins { bottom: (Windows.bare.includes(screen?.name) ? 16 : 64) * unit; right: 20 * unit }
-    implicitWidth: 400 * unit
-    implicitHeight: 60 * unit
-    WlrLayershell.layer: WlrLayer.Top
+    // Over a film in the corner, on an empty page under the tall band, else on top of the strip.
+    margins { bottom: (Busy.on || Windows.bare.includes(screen?.name) ? 24 : 76) * unit; right: 24 * unit }
+    implicitWidth: 400 * size
+    implicitHeight: 60 * size
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-osd"
     mask: Region {}
 
     Rectangle {
         width: 400
         height: 60
-        scale: root.unit
+        scale: root.size
         transformOrigin: Item.TopLeft
         color: root.c.card
         border { width: 2; color: root.c.rule }

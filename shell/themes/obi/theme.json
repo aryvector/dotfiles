@@ -16,6 +16,7 @@
     "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#6b6b6b", "line": "#cfcbbf", "rule": "#1a1a1a", "tab": "#cfcbbf", "ghost": "#e9e6db",
     "acc": "#5a7300", "slip": "#1a1a1a", "onSlip": "#f6f4ee", "dots": "#a9a597", "veil": "#faf6f4ee"
   },
+  "settings": { "head": "rule", "line": 1, "on": ["obi", "onObi"], "size": 52, "words": "display", "nameSize": 26 },
   "fonts": { "mono": "JetBrains Mono", "display": "Gelasio", "files": ["fonts/Gelasio.ttf", "fonts/Gelasio-Italic.ttf"] },
   "apps": {
     "dark": { "edge": "#e8e6df", "soft": "#b9b7b0", "win": "#151515", "list": "#151515", "select": "#0c0c0c" },

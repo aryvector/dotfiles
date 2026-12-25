@@ -16,6 +16,7 @@ Shape {
         bell: "M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4",
         quiet: "M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4M3 3l18 18",
         clock: "M12 3a9 9 0 1 0 0.010 0zM12 7v5.500l4 2.500",
+        power: "M2 8h17v9H2zM22 11v3M5 12.500h6",
         update: "M12 4v12M6.500 11l5.500 5.500 5.500-5.500M4 21h16",
         previous: "M4 4h3v17H4zM21 4v17L9 12.500z",
         next: "M17 4h3v17h-3zM3 4v17l12-8.500z",

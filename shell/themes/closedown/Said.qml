@@ -11,6 +11,7 @@ PanelWindow {
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real edge: 24 * unit + 40 * Math.min(unit, (screen?.width ?? 2560) / 2000)      // above the bar
     readonly property var word: Command.word
 
     onWordChanged: {
@@ -24,7 +25,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: 60 * unit; right: 24 * unit }
+    margins { bottom: edge; right: 24 * unit }
     implicitWidth: (plate.width + 12) * unit
     implicitHeight: 82 * unit
     WlrLayershell.layer: WlrLayer.Overlay

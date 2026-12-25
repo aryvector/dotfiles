@@ -15,8 +15,9 @@ PanelWindow {
     id: root
     required property var t
     readonly property var s: Skin.of(t, Look.light)
-    readonly property real unit: (screen?.height ?? 1440) / 1440   // the window has no size until it is shown
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)   // the window has no size until it is shown
     readonly property real wide: (screen?.width ?? 2560) / unit
+    readonly property real rise: ((screen?.height ?? 1440) / unit - 1440) / 2      // the room above and below on a screen that stands upright
 
     property int page: 0            // index in Windows.teams of the workspace on the stage
     property int space: 0           // its id: the index moves when another workspace comes or goes
@@ -40,7 +41,7 @@ PanelWindow {
     readonly property var chosen: slots[sel] ?? null
 
     // ---- the letters over the real windows. Not while a special workspace lies over them.
-    readonly property bool near: page === Windows.current && !!Windows.teams[page]?.windows.length
+    readonly property bool near: rise < 1 && page === Windows.current && !!Windows.teams[page]?.windows.length
         && !(Windows.special[Hyprland.focusedMonitor?.name] ?? Hyprland.focusedMonitor?.lastIpcObject.specialWorkspace?.name)
     readonly property real strip: Themes.sourceOf("Desktop", Themes.now) === "index" ? 35 : 0      // Desktop.qml draws it over a tiled window
 
@@ -76,7 +77,7 @@ PanelWindow {
     }
     function go() {
         const w = slots[sel], space = Windows.teams[page];
-        if (w) Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${w.address}" })`);
+        if (w) Windows.go(w);
         else if (space && page !== Windows.current) Windows.enter(space);
         leave();
     }
@@ -140,7 +141,7 @@ PanelWindow {
             running: root.visible
             // The windows on the stage: address, place and size, and the size of the picture in them.
             state: JSON.stringify(root.slots.map(w => root.cells.find(c => c.window === w)).filter(c => c).map(c =>
-                [c.window.address, ...[stage.x + c.x, stage.y + c.y, c.w, c.h, c.w, c.h].map(v => Math.round(v * root.unit))]))
+                [c.window.address, ...[stage.x + c.x, root.rise + stage.y + c.y, c.w, c.h, c.w, c.h].map(v => Math.round(v * root.unit))]))
         }
     }
 
@@ -163,12 +164,13 @@ PanelWindow {
 
     Item {
         id: sheet_
+        y: root.rise * root.unit
         width: root.wide
         height: 1440
         scale: root.unit
         transformOrigin: Item.TopLeft
 
-        Rectangle { anchors.fill: parent; color: root.s.bg; opacity: !root.near ? 1 : root.s.light ? 0.8 : 0.65 }
+        Rectangle { y: -root.rise; width: parent.width; height: 1440 + 2 * root.rise; color: root.s.bg; opacity: !root.near ? 1 : root.s.light ? 0.8 : 0.65 }
         MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: root.moved(null, this, Qt.point(mouseX, mouseY)); onWheel: event => root.step(event.angleDelta.y < 0 ? 1 : -1) }
 
         Item {
@@ -235,14 +237,14 @@ PanelWindow {
             Crumbs { visible: !!entry.w; topPadding: 8; s: root.s; size: 16; most: parent.width; parts: entry.w ? Words.crumbs(entry.app, entry.w.title).slice(0, -1).concat([""]) : [] }
             Item { width: 1; height: 26 }
             Repeater {
-                model: [["workspace", Words.space(entry.team)], ["size", entry.w?.lastIpcObject.size ? entry.w.lastIpcObject.size.join(" × ") : ""],
+                model: [["workspace", entry.team ? Windows.called(entry.team) : ""], ["size", entry.w?.lastIpcObject.size ? entry.w.lastIpcObject.size.join(" × ") : ""],
                     ["stands", !entry.w ? "" : entry.w.lastIpcObject.fullscreen ? "over the whole screen" : entry.w.lastIpcObject.floating ? "floating" : "tiled"],
                     ["now", !entry.w ? "" : entry.w === root.here ? "in front" : entry.team === Windows.teams[Windows.current] ? "on this workspace" : "elsewhere"]].filter(row => row[1])
                 Item {
                     id: row
                     required property var modelData
                     width: entry.width; height: 44
-                    Mono { height: 43; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: row.modelData[0] }
+                    Mono { height: 43; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: row.modelData[0] }
                     Mono { anchors.right: parent.right; height: 43; verticalAlignment: Text.AlignVCenter; s: root.s; text: row.modelData[1] }
                     Dash { anchors.bottom: parent.bottom; width: parent.width; ink: root.s.light ? root.s.muted : root.s.line }
                 }
@@ -261,10 +263,10 @@ PanelWindow {
                     required property var modelData
                     spacing: 8
                     Repeater { model: hint.modelData[0]; Key { required property string modelData; s: root.s; text: modelData } }
-                    Mono { height: 24; leftPadding: 6; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 15; text: hint.modelData[1] }
+                    Mono { height: 24; leftPadding: 6; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: hint.modelData[1] }
                 }
             }
-            Mono { s: root.s; color: root.s.accText; font.pixelSize: 15; text: "let go of super to go there" }
+            Mono { s: root.s; color: root.s.accText; font.pixelSize: 16; text: "let go of super to go there" }
         }
 
         // ---- the shelf
@@ -287,12 +289,12 @@ PanelWindow {
             slots: root.slots
             sel: root.sel
             capture: root.visible
-            hint: !root.dragged ? root.near ? "press the letter, let go of super → you are there  ·  tab → the next one  ·  ↑ ↓ → another workspace  ·  drag → move it  ·  esc → stay" : "press a letter to go there" : root.aim < 0 ? "drop it on a workspace here" : `${Apps.of(root.dragged).name.toLowerCase()} moves to ${Windows.teams[root.aim] ? Words.space(Windows.teams[root.aim]) : "a new workspace"}`
+            hint: !root.dragged ? root.near ? "press the letter, let go of super → you are there  ·  tab → the next one  ·  ↑ ↓ → another workspace  ·  drag → move it  ·  esc → stay" : "press a letter to go there" : root.aim < 0 ? "drop it on a workspace here" : `${Apps.of(root.dragged).name.toLowerCase()} moves to ${Windows.teams[root.aim] ? Windows.called(Windows.teams[root.aim]) : "a new workspace"}`
             onPicked: w => root.jump(w)
             onEntered: index => root.jump(null, index)
             onMoved: (w, area, event) => root.moved(w, area, event)
         }
-        Dock { y: 1384; width: parent.width; height: 56; s: root.s }
-        Bar { t: root.t; width: parent.width; height: 52; shown: root.page; way: ["hop"] }
+        Dock { y: 1384 + root.rise; width: parent.width; height: 56; s: root.s }
+        Bar { t: root.t; y: -root.rise; width: parent.width; height: 52; shown: root.page; way: ["hop"] }
     }
 }

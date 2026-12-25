@@ -1,5 +1,5 @@
--- Windows are frames of the tape. Tiled: a thin rule, paper on the one in use. Floating: a heavy paper edge, and under
--- it a hard shadow, 14 px aside.
+-- Windows are frames of the tape. Tiled: a thin rule, paper on the one in use. Floating: a heavy paper edge with the caption
+-- of a koma above it, and under it a hard shadow, 14 px aside.
 local state = os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state"
 local file = io.open(state .. "/aryshell/state.json")
 local light = file and file:read("a"):match('"look"%s*:%s*"light"')
@@ -23,5 +23,15 @@ hl.config({
 hl.window_rule({ match = { float = false }, no_shadow = true })
 hl.window_rule({ match = { float = true }, border_size = 4, border_color = paper .. " " .. paper })
 
--- No title strip: a floating window is a frame of paper and nothing else.
-if hl.plugin and hl.plugin.hyprbars then hl.window_rule({ match = { class = ".*" }, ["hyprbars:no_bar"] = true }) end
+-- The caption of a floating window, drawn by the plugin hyprbars: ink on paper, and × in red at its end. Its names are errors
+-- while it is not loaded.
+if hl.plugin and hl.plugin.hyprbars then
+  hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
+  hl.config({ plugin = { hyprbars = {
+    bar_height = 34, bar_color = paper, ["col.text"] = ink, bar_text_font = "JetBrains Mono Bold", bar_text_size = 14,
+    bar_text_align = "left", bar_padding = 8, bar_button_padding = 10, bar_part_of_window = true, bar_precedence_over_border = true,
+  } } })
+  dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return name .. (title ~= "" and "  " .. title or "") end)
+  hl.plugin.hyprbars.add_button({ bg_color = red, fg_color = "rgb(ffffff)", size = 24, icon = "×", action = [[hyprctl dispatch "hl.dsp.window.close()"]] })
+  hl.plugin.hyprbars.add_button({ bg_color = paper, fg_color = ink, size = 24, icon = "□", action = [[hyprctl dispatch "hl.dsp.window.fullscreen({ mode = 'maximized' })"]] })
+end

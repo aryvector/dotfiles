@@ -16,6 +16,7 @@ PanelWindow {
     property string mark: "≡"
     property string name
     default property alias content: inside.data
+    signal pressed(var event)          // a key that is not Esc
     readonly property real unit: (screen?.height ?? 1440) / 1440
     readonly property real room: (screen?.width ?? 2560) / unit
 
@@ -25,8 +26,6 @@ PanelWindow {
             Busy.popout = root;
         } else if (Busy.popout === root) Busy.popout = null;
     }
-    // Under a fullscreen window it would hold the keys unseen.
-    Connections { target: Busy; function onOnChanged() { if (Busy.on) root.visible = false } }
     function toggle(item) {
         if (visible) return visible = false;
         middle = item.mapToItem(null, item.width / 2, 0).x / unit;
@@ -38,7 +37,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; left: true }
-    margins { bottom: 40 * unit; left: Math.max(0, Math.min(room - wide - 24, middle - wide / 2)) * unit }
+    margins { bottom: bar?.exclusiveZone ?? 40 * unit; left: Math.max(0, Math.min(room - wide - 24, middle - wide / 2)) * unit }
     implicitWidth: (wide + 24) * unit
     implicitHeight: Math.min(inside.childrenRect.height + 66, 1440 - 50) * unit
     WlrLayershell.layer: WlrLayer.Top
@@ -53,7 +52,7 @@ PanelWindow {
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
-        Keys.onEscapePressed: root.visible = false
+        Keys.onPressed: event => { if (event.key === Qt.Key_Escape) root.visible = false; else root.pressed(event) }
 
         Rectangle { x: 12; y: 12; width: root.wide; height: parent.height - 20; color: root.c.lifted }
         Rectangle { width: root.wide; height: parent.height - 20; color: root.c.slab }

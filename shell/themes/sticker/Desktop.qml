@@ -46,8 +46,10 @@ PanelWindow {
     Item {
         id: sheet
         width: root.width / scale
-        height: 1440
-        scale: root.height / 1440
+        height: root.height / scale
+        // On a screen that stands upright the figure lies under the papers.
+        readonly property bool upright: root.height > root.width
+        scale: upright ? root.width / 1256 : root.height / 1440
         transformOrigin: Item.TopLeft
         readonly property real extra: width - 2560     // the figure stands at the right edge
 
@@ -55,20 +57,26 @@ PanelWindow {
         Item {
             anchors.fill: parent
             visible: root.shown
-            Mat { anchors.fill: parent; c: root.c; from: [1840 + sheet.extra, 700, 560] }
+            Mat { anchors.fill: parent; c: root.c; from: sheet.upright ? [660, 1660, 560] : [1840 + sheet.extra, 700, 560] }
 
-            Figure {
-                id: figure
-                t: root.t
-                light: Look.light
-                picture: Look.picture("sticker")
-                x: 1236 + sheet.extra; y: 232
+            Item {
+                id: stage
+                x: sheet.upright ? -990 : sheet.extra; y: sheet.upright ? 1020 : 0
+                scale: sheet.upright ? 0.9 : 1
+                transformOrigin: Item.TopLeft
+                Figure {
+                    id: figure
+                    t: root.t
+                    light: Look.light
+                    picture: Look.picture("sticker")
+                    x: 1236; y: 232
+                }
+                // With a song whose words are known the figure sings them.
+                Bubble { id: song; visible: Lyrics.here && Look.shows("music"); sings: true; fades: Look.motion !== "none"; x: 1150 - (wide - 342); y: 206; rotation: -3; t: root.t; text: Lyrics.line || "♪"; says: Lyrics.next || (Lyrics.line ? "" : "only the music") }
+                Bubble { visible: !song.visible; x: 1150; y: 206; rotation: -5; t: root.t; text: "おかえり"; says: "welcome back, " + Quickshell.env("USER") }
+                Spark { x: 2330; y: 250; t: root.t; color: root.c.pink }
+                Spark { x: 1270; y: 1130; width: 84; t: root.t; color: root.c.blue }
             }
-            // With a song whose words are known the figure sings them.
-            Bubble { id: song; visible: Lyrics.here && Look.shows("music"); sings: true; fades: Look.motion !== "none"; x: 1150 - (wide - 342) + sheet.extra; y: 206; rotation: -3; t: root.t; text: Lyrics.line || "♪"; says: Lyrics.next || (Lyrics.line ? "" : "only the music") }
-            Bubble { visible: !song.visible; x: 1150 + sheet.extra; y: 206; rotation: -5; t: root.t; text: "おかえり"; says: "welcome back, " + Quickshell.env("USER") }
-            Spark { x: 2330 + sheet.extra; y: 250; t: root.t; color: root.c.pink }
-            Spark { x: 1270 + sheet.extra; y: 1130; width: 84; t: root.t; color: root.c.blue }
 
             Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 72; y: 74; width: 960; height: 236 }
             Tape {
@@ -76,7 +84,7 @@ PanelWindow {
                 x: 86; y: 372; width: Math.max(470, date.implicitWidth + 120); height: 48
                 rotation: -2
                 color: root.c.pink
-                Mono { id: date; t: root.t; anchors.centerIn: parent; text: Words.date(clock.date); color: root.c.ink; font { pixelSize: 20; bold: true } }
+                Mono { id: date; t: root.t; anchors.centerIn: parent; text: Settings.date(clock.date, "dddd d MMM").toLowerCase() + " · week " + Words.week(clock.date); color: root.c.ink; font { pixelSize: 20; bold: true } }
             }
 
             Paper { visible: Look.shows("todo"); x: 84; y: 478; t: root.t; c: root.c; now: clock.date }
@@ -93,7 +101,7 @@ PanelWindow {
                 shadow: root.t.dark.acc
                 readonly property var dates: Todo.tasks.filter(task => task.when)
                 readonly property int coming: dates.filter(task => task.when >= clock.date && task.when.getMonth() === clock.date.getMonth() && task.when.getFullYear() === clock.date.getFullYear()).length
-                head: Words.name(clock.date, "MMMM")
+                head: Settings.date(clock.date, "MMMM").toLowerCase()
                 fact: coming ? `<font color="${root.c.accText}"><b>${coming}</b></font> ${coming === 1 ? "event" : "events"} left` : ""
                 Days { width: 262; t: root.t; c: root.c; today: clock.date; dates: month.dates }
                 Mono {
@@ -101,7 +109,7 @@ PanelWindow {
                     y: 230; width: parent.width
                     textFormat: Text.StyledText
                     readonly property var next: Todo.next
-                    text: next ? `<font color="${root.c.pinkText}"><b>${Words.daysTo(next.when, clock.date) ? Words.due(next, clock.date) : next.time || "today"}</b></font> ` + next.what.replace(/[&<]/g, "") : "no plans with a date"
+                    text: next ? `<font color="${root.c.pinkText}"><b>${Words.daysTo(next.when, clock.date) ? Words.due(next, clock.date, Settings.date) : next.time && Settings.time(next.when) || "today"}</b></font> ` + next.what.replace(/[&<]/g, "") : "no plans with a date"
                     color: next ? root.c.fg : root.c.muted
                     font.pixelSize: 15
                 }
@@ -139,9 +147,9 @@ PanelWindow {
                         Mono { t: root.t; visible: !knob.on; anchors.centerIn: parent; text: knob.sign; color: root.c.fg; font { pixelSize: 14; bold: true } }
                         MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; enabled: knob.can; onClicked: knob.clicked() }
                     }
-                    Knob { sign: "prev"; can: Media.player?.canGoPrevious ?? false; onClicked: Media.player.previous() }
-                    Knob { on: true; sign: Media.playing ? "M5 4h3.5v12H5zM11.500 4H15v12h-3.5z" : "M6 3.500v13l10.500-6.500z"; onClicked: Media.player.togglePlaying() }
-                    Knob { sign: "next"; can: Media.player?.canGoNext ?? false; onClicked: Media.player.next() }
+                    Knob { sign: "prev"; can: Media.canPrevious; onClicked: Media.previous() }
+                    Knob { on: true; sign: Media.playing ? "M5 4h3.5v12H5zM11.500 4H15v12h-3.5z" : "M6 3.500v13l10.500-6.500z"; onClicked: Media.toggle() }
+                    Knob { sign: "next"; can: Media.canNext; onClicked: Media.next() }
                 }
                 Row {
                     id: wave
@@ -178,7 +186,7 @@ PanelWindow {
                 t: root.t; light: Look.light
                 x: play.visible ? 622 : 110; y: 808 + (play.visible ? 0 : 60); width: 118
                 property bool shut: false
-                mood: Notifs.shown.length ? "alert" : Stats.cpu > 60 ? "busy" : Media.playing ? "music" : shut ? "shut" : "idle"
+                mood: Notifs.now.length ? "alert" : Stats.cpu > 60 ? "busy" : Media.playing ? "music" : shut ? "shut" : "idle"
                 // It blinks. Only on an empty screen, and for two frames.
                 Timer { interval: 5200; repeat: true; running: blink.visible && root.shown && Look.motion === "full" && ["idle", "shut"].includes(blink.mood); onTriggered: { blink.shut = true; open.restart() } }
                 Timer { id: open; interval: 140; onTriggered: blink.shut = false }
@@ -285,6 +293,8 @@ PanelWindow {
                     if (["activewindowv2", "openwindow", "closewindow", "movewindowv2", "changefloatingmode", "fullscreen", "workspacev2", "configreloaded"].includes(event.name)) refresh.restart();
                 }
             }
+            Connections { target: Themes; function onNowChanged() { settled.restart() } }     // the dock went or came: the windows have another size
+            Timer { id: settled; interval: 400; onTriggered: refresh.restart() }
             Timer { id: refresh; interval: 30; onTriggered: Hyprland.refreshToplevels() }
         }
     }

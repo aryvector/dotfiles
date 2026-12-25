@@ -21,6 +21,7 @@
     "warn": "#a84a00", "onWarn": "#ffffff", "track": "#d9d5c8", "ghost": "#e9e6db", "panel": "#edf6f4ee",
     "feed": "#00ffffff"
   },
+  "settings": { "head": "bracket", "edge": "edge", "line": 1, "on": ["acc", "onAcc"], "size": 36, "bold": true },
   "fonts": { "mono": "JetBrains Mono", "display": "JetBrains Mono", "serif": "Gelasio", "files": ["fonts/Gelasio.ttf"] },
   "picture": "pilot.jpg", "pictures": { "pilot.jpg": { "eye": 0.44 } },
   "eye": 614,

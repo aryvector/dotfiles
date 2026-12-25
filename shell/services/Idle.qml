@@ -17,6 +17,7 @@ Singleton {
     readonly property int lockAfter: full && !awake && times[0] || 0
     readonly property int darkAfter: full && !awake && times[1] || 0
 
+    function setTimes(lock: int, dark: int) { idleFile.setText(lock + " " + dark + "\n") }
     function setAwake(on: bool) { awakeFile.setText(on ? "on\n" : "off\n") }
 
     FileView {

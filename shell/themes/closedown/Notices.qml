@@ -11,9 +11,9 @@ PanelWindow {
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property real unit: (screen?.height ?? 1440) / 1440
-    readonly property var notes: Notifs.shown.slice(0, 3)
+    readonly property var notes: Notifs.now
     // Not over the prompt for the password, and not over what the owner has just opened.
-    readonly property bool hidden: Busy.on || !!Auth.flow || !!Busy.popout || Busy.looking
+    readonly property bool hidden: Notifs.hidden
     readonly property bool wanted: notes.length > 0 && !hidden
 
     onWantedChanged: if (wanted) screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
@@ -21,10 +21,10 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins { top: 48 * unit; right: 24 * unit }
+    margins { top: 24 * unit; right: 10 * unit }      // the card is 14 narrower
     implicitWidth: 520 * unit
-    implicitHeight: Math.max(1, Math.min(list.contentHeight, 1440 - 100) * unit)
-    WlrLayershell.layer: WlrLayer.Top
+    implicitHeight: Math.max(1, Math.min(list.contentHeight, 1440 - 110) * unit)
+    WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
 
     ListView {

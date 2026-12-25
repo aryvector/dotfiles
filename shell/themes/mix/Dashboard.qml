@@ -14,8 +14,9 @@ PanelWindow {
     required property var t
     required property var bar
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: screen.height / 1440
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2000)
     readonly property real wide: screen.width / unit
+    readonly property real high: screen.height / unit - 64      // more than 1376 on a screen that stands upright
     readonly property bool low: t.bar.edge === "bottom"
     readonly property real top_: low ? 0 : 64
     readonly property int gap: 32
@@ -44,14 +45,15 @@ PanelWindow {
     component Quiet: Mono { t: root.t; color: root.c.muted; font.pixelSize: 14 }
 
     Item {
-        width: root.wide; height: 1376
+        width: root.wide; height: root.high
         scale: root.unit
         transformOrigin: Item.TopLeft
+        id: ground
         focus: true
         Keys.onPressed: event => {
             event.accepted = true;
             if (event.key === Qt.Key_Escape) root.leave();
-            else if (event.key === Qt.Key_Space && Media.player?.canTogglePlaying) Media.player.togglePlaying();
+            else if (event.key === Qt.Key_Space && Media.player?.canTogglePlaying) Media.toggle();
             else event.accepted = false;
         }
         Ground { c: root.c; anchors.fill: parent }
@@ -69,8 +71,6 @@ PanelWindow {
                 Frame {
                     id: song
                     readonly property var player: Media.player
-                    // Only a picture on this machine is shown: one from elsewhere would tell a stranger what plays.
-                    readonly property string art: /^(file:|data:image\/)/.test(player?.trackArtUrl ?? "") ? player.trackArtUrl : ""
                     t: root.t; c: root.c
                     flat: true;
                     width: parent.width
@@ -82,23 +82,23 @@ PanelWindow {
                         color: root.c.card
                         border { width: 1; color: root.c.muted }
                         Figure { t: root.t; anchors.centerIn: parent; text: "♪"; color: root.c.muted; font.pixelSize: 128 }
-                        Image { anchors { fill: parent; margins: 1 } source: song.art; sourceSize: Qt.size(560, 560); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                        Image { anchors { fill: parent; margins: 1 } source: Media.cover; sourceSize: Qt.size(560, 560); fillMode: Image.PreserveAspectCrop; asynchronous: true }
                     }
                     Column {
                         x: 312; y: 60
                         width: parent.width - x
                         spacing: 10
-                        Serif { t: root.t; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; text: Notifs.clean(Media.title, 90) || "nothing is playing"; color: root.c.fg; font.pixelSize: 48 }
-                        Mono { visible: text; t: root.t; width: parent.width; text: Notifs.clean(song.player?.trackArtist ?? "", 90); color: root.c.fg }
-                        Mono { visible: text; t: root.t; width: parent.width; text: Notifs.clean(song.player?.trackAlbum ?? "", 90); color: root.c.muted }
+                        Serif { t: root.t; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; text: Media.title || "nothing is playing"; color: root.c.fg; font.pixelSize: 48 }
+                        Mono { visible: text; t: root.t; width: parent.width; text: Media.artist; color: root.c.fg }
+                        Mono { visible: text; t: root.t; width: parent.width; text: Media.album; color: root.c.muted }
                         Quiet { visible: !song.player; text: "play a song and it shows here" }
                         Row {
                             visible: !!song.player
                             topPadding: 10
                             spacing: 10
-                            Press { t: root.t; c: root.c; visible: song.player?.canGoPrevious ?? false; text: "|<"; onClicked: song.player.previous() }
-                            Press { t: root.t; c: root.c; visible: song.player?.canTogglePlaying ?? false; text: Media.playing ? "pause" : "play"; on: true; onClicked: song.player.togglePlaying() }
-                            Press { t: root.t; c: root.c; visible: song.player?.canGoNext ?? false; text: ">|"; onClicked: song.player.next() }
+                            Press { t: root.t; c: root.c; visible: Media.canPrevious; text: "|<"; onClicked: Media.previous() }
+                            Press { t: root.t; c: root.c; visible: song.player?.canTogglePlaying ?? false; text: Media.playing ? "pause" : "play"; on: true; onClicked: Media.toggle() }
+                            Press { t: root.t; c: root.c; visible: Media.canNext; text: ">|"; onClicked: Media.next() }
                         }
                         Row {
                             visible: Mpris.players.values.length > 1
@@ -158,7 +158,7 @@ PanelWindow {
                                 width: parent.width; height: 60
                                 color: near.containsMouse ? root.c.ghost : "transparent"
                                 Figure { t: root.t; x: 8; anchors.verticalCenter: parent.verticalCenter; text: team.modelData.mark; color: team.here ? root.c.fg : root.c.muted; font.pixelSize: 32 }
-                                Quiet { x: 52; anchors.verticalCenter: parent.verticalCenter; width: 70; text: team.modelData.name; color: team.here ? root.c.fg : root.c.muted }
+                                Quiet { x: 52; anchors.verticalCenter: parent.verticalCenter; width: 70; text: Windows.called(team.modelData).replace(/^\d+ ?/, ""); color: team.here ? root.c.fg : root.c.muted }
                                 Rectangle { visible: team.here; width: 4; height: parent.height; color: root.c.acc }
                                 Quiet { visible: !team.modelData.windows.length; x: 136; anchors.verticalCenter: parent.verticalCenter; text: "empty" }
                                 Row {
@@ -243,38 +243,23 @@ PanelWindow {
                 flat: true;
                 width: 5.5 * all.part; height: root.tall
                 Column {
+                    id: day
                     width: parent.width
                     Head { t: root.t; c: root.c; text: "sky"; more: Weather.now ? "open-meteo" : ""; calm: true }
-                    Item {
-                        width: parent.width; height: 140
-                        Figure { visible: !!Weather.now; t: root.t; y: 6; text: Weather.text.split(" ")[0] + "c"; color: root.c.fg }
-                        Mono { t: root.t; y: Weather.now ? 94 : 24; width: parent.width; wrapMode: Text.Wrap; color: root.c.muted
-                            text: Weather.now ? Weather.text.replace(/^\S+ /, "") : Weather.place ? "no answer from open-meteo yet" : "no town is set. to set one:\naryshell weather <town>" }
-                    }
-                    Head { t: root.t; c: root.c; text: "calendar"; more: month.plan || month.name; opens: month.turn !== 0; onClicked: month.turn = 0 }
-                    Item { width: 1; height: 10 }
-                    Month { id: month; t: root.t; c: root.c; width: parent.width; row: 52 }
+                    Sky { t: root.t; c: root.c; width: parent.width }
+                    Head { t: root.t; c: root.c; z: -1; text: "calendar"; more: month.plan || month.name; opens: month.turn !== 0; onClicked: month.turn = 0; turns: true; onTurned: by => month.turn += by }
+                    Item { width: 1; height: 8 }
+                    Month { id: month; z: -1; t: root.t; c: root.c; width: parent.width; row: 46 }
                     Item { width: 1; height: 14 }
-                    Head { t: root.t; c: root.c; text: "to do"; more: Todo.rest.length ? Todo.rest.length + " left" : "nothing left"; calm: !Todo.rest.length }
+                    Head { id: todo; t: root.t; c: root.c; text: "to do"; more: Todo.tasks.length ? Todo.tasks.length + " left" : "nothing left"; calm: !Todo.tasks.length }
                     Item { width: 1; height: 10 }
-                    Repeater {
-                        model: Todo.rest.slice(0, 13)
-                        Item {
-                            id: task
-                            required property var modelData
-                            width: parent.width; height: 34
-                            Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; text: "[ ]"; color: root.c.muted }
-                            Mono { t: root.t; x: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - due.width - 16; text: task.modelData.what; color: root.c.fg }
-                            Quiet { id: due; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: [task.modelData.when ? task.modelData.when.toLocaleDateString(Qt.locale("en_US"), "ddd d MMM").toLowerCase() : "", task.modelData.time].filter(part => part).join(" ") }
-                        }
-                    }
-                    Quiet { visible: !Todo.rest.length; text: "nothing to do." }
                 }
+                Tasks { t: root.t; c: root.c; home: ground; y: day.height; width: parent.width; height: root.tall - 40 - y }
             }
         }
         Row {
             anchors { right: parent.right; rightMargin: 48 }
-            y: 1376 - 44
+            y: root.high - 44
             spacing: 24
             Key { t: root.t; c: root.c; visible: Media.player?.canTogglePlaying ?? false; keys: ["space"]; label: Media.playing ? "pause" : "play" }
             Key { t: root.t; c: root.c; keys: ["esc"]; label: "close" }

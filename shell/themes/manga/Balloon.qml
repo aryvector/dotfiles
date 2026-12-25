@@ -9,6 +9,8 @@ Shape {
     property var tip: null         // where the tail points, null for no tail
     property var from: null        // where the tail leaves the balloon: on the way to this point, or else to the tip
     property real edge: 5
+    property color fill: s.paper
+    property color ink: s.black
     preferredRendererType: Shape.CurveRenderer
 
     readonly property var line: {
@@ -24,14 +26,14 @@ Shape {
         return out;
     }
     ShapePath {
-        fillColor: root.s.paper
-        strokeColor: root.s.black
+        fillColor: root.fill
+        strokeColor: root.ink
         strokeWidth: 2 * root.edge
         joinStyle: ShapePath.RoundJoin
         PathPolyline { path: root.line }
     }
     ShapePath {
-        fillColor: root.s.paper
+        fillColor: root.fill
         strokeColor: "transparent"
         strokeWidth: -1
         PathPolyline { path: root.line }

@@ -14,14 +14,15 @@ PanelWindow {
     id: root
     required property var t
     readonly property var s: Skin.of(t, Look.light)
-    readonly property real unit: (screen?.height ?? 1440) / 1440
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 946)
     readonly property real wide: (screen?.width ?? 2560) / unit
     property bool over: false       // opened on purpose over a fullscreen window
     property real openedAt          // when the key was pressed, for the frame log
     property var still: null        // where the pointer was when it opened: only a mouse that moves chooses
     readonly property bool volumes: Command.home && Command.about === "play"        // the rows are games: they stand on the shelf
     readonly property bool shelf: Command.tab === "all" && Games.all > 0 && !Command.sum && !Command.order
-    readonly property int shown: Command.home ? 6 : shelf ? 5 : 8
+    readonly property int shown: Command.home ? 6 : shelf ? 5 : keys && !Command.home ? 9 : 8
+    readonly property bool keys: Command.tab === "keys" && !Command.order
     readonly property int row: Command.sel - Command.tiles.length
     property int first: 0           // the entry in the first row on the screen
     onRowChanged: first = Math.max(0, Math.min(Math.max(first, row - shown + 1), row))
@@ -114,7 +115,7 @@ PanelWindow {
 
     Item {
         width: root.wide
-        height: 1440
+        height: (root.screen?.height ?? 1440) / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
 
@@ -124,8 +125,8 @@ PanelWindow {
         Rectangle { x: page.x + 16; y: page.y + 16; width: page.width; height: page.height; color: root.s.acc }
         Rectangle {
             id: page
-            // On a narrow screen it moves left, so that all of it shows.
-            x: Math.min(1090, root.wide - width - 56); y: 106
+            // On a narrow screen it moves left, so that all of it shows, and config beside it.
+            x: Math.max(40, Math.min(1090, root.wide - width - (Busy.guest ? 620 : 56))); y: 106
             width: 850; height: 1246
             color: root.s.bg
             border { width: 5; color: root.s.fg }
@@ -151,16 +152,6 @@ PanelWindow {
                         MouseArea { anchors.fill: parent; onClicked: Command.tab = tab.modelData }
                     }
                 }
-            }
-            Mono {
-                anchors { right: parent.right; rightMargin: 39 }
-                y: 201
-                height: 42
-                verticalAlignment: Text.AlignVCenter
-                s: root.s
-                color: root.s.muted
-                font.pixelSize: 16
-                text: !Command.home && Command.rows.length > root.shown ? `${root.row + 1} of ${Command.rows.length}` : "tab switches"
             }
 
             // ---- the apps used most, a sheet of stickers
@@ -212,13 +203,13 @@ PanelWindow {
             Item {
                 id: rows
                 // Without games the open windows stand under the stickers, closer together, so that six leave room for the keys at the bottom.
-                readonly property real step: Command.home ? 73 : 104
+                readonly property real step: Command.home ? 73 : root.keys ? 82 : 104
                 visible: !root.volumes
                 x: 39; y: Command.home ? 750 : 261
                 width: 772
                 Tag { visible: Command.home && Command.rows.length; y: -44; s: root.s; text: Command.about }
                 Repeater {
-                    model: 8
+                    model: 9
                     Rectangle {
                         id: line
                         required property int index
@@ -228,14 +219,28 @@ PanelWindow {
                         readonly property bool asks: !!entry && Command.armed === entry.id
                         readonly property color ink: on ? root.s.black : root.s.fg
                         readonly property real half: rows.step / 2
+                        readonly property var clip: entry?.clip ?? null
+                        readonly property string sort: Command.tab === "all" && !Command.home ? ({ app: "program", window: "window", do: "action", key: "key", game: "game", file: "file", project: "project", web: "web" })[entry?.id.split(":")[0] ?? ""] ?? "" : ""
+                        // In "keys" a heading where the group changes; every one above pushes the row down.
+                        readonly property bool head: root.keys && !!entry && (index === 0 || entry.group !== Command.rows[place - 1]?.group)
+                        readonly property int heads: { if (!root.keys) return 0; let n = 0; for (let i = root.first; i <= place; i++) if (i === root.first || Command.rows[i]?.group !== Command.rows[i - 1]?.group) n++; return n }
                         visible: entry
-                        y: rows.step * index
+                        y: rows.step * index + 34 * heads
                         width: 772; height: rows.step
                         color: on ? root.s.acc : "transparent"
+                        Mono { visible: line.head; y: -27; s: root.s; color: root.s.accText; font { pixelSize: 16; bold: true } text: "// " + (line.entry?.group ?? "") }
                         Poly { visible: !line.on; y: line.height - 1; points: [[0, 0], [line.width, 0]]; stroke: root.s.muted; thick: 2; dashed: true }
                         Sticker { visible: !!line.entry?.app; x: 14; y: 14; width: height; height: parent.height - 28; s: root.s; on: line.on; app: line.entry?.app ?? ({ emblem: "", name: " " }) }
                         Rectangle {
-                            visible: !!line.entry && !line.entry.app
+                            visible: !!line.clip?.picture
+                            x: 14; y: 10
+                            width: 150; height: parent.height - 20
+                            color: root.s.card
+                            border { width: 3; color: line.ink }
+                            Image { anchors { fill: parent; margins: 3 } source: line.clip?.picture ?? ""; sourceSize.height: 200; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
+                        }
+                        Rectangle {
+                            visible: !!line.entry && !line.entry.app && !line.clip?.picture
                             x: 14; y: 14
                             width: height; height: parent.height - 28
                             color: "transparent"
@@ -256,7 +261,7 @@ PanelWindow {
                         // A text to read, not a name.
                         Mono {
                             visible: !!line.entry?.plain
-                            x: rows.step + 8; y: line.half - (note.text ? 32 : 14)
+                            x: line.clip?.picture ? 182 : rows.step + 8; y: line.half - (note.text ? 32 : 14)
                             width: key.x - x - 20
                             s: root.s
                             color: line.ink
@@ -265,18 +270,18 @@ PanelWindow {
                         }
                         Mono {
                             id: note
-                            x: rows.step + 8; y: line.half + 8
+                            x: line.clip?.picture ? 182 : rows.step + 8; y: line.half + 8
                             width: key.x - x - 20
                             elide: Text.ElideMiddle
                             s: root.s
                             color: line.on ? root.s.black : root.s.muted
                             font { pixelSize: 17; bold: line.asks }
-                            text: line.asks ? "enter again: yes · esc: no" : line.entry?.note ?? ""
+                            text: line.asks ? "enter again: yes · esc: no" : [line.sort, line.entry?.note ?? ""].filter(part => part).join(" · ")
                         }
                         Rectangle {
                             id: key
-                            visible: !!line.entry?.run && (line.on || !Command.home)      // at home alt and a number open the tiles
-                            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                            visible: !!line.entry?.run
+                            anchors { right: parent.right; rightMargin: line.clip ? hold.width + 24 : 14; verticalCenter: parent.verticalCenter }
                             width: label.implicitWidth + 24; height: 34
                             color: "transparent"
                             border { width: 2; color: line.on ? root.s.black : root.s.muted }
@@ -288,6 +293,14 @@ PanelWindow {
                             onPositionChanged: event => { if (root.hover(this, event)) Command.sel = Command.tiles.length + line.place }
                             onClicked: { Command.sel = Command.tiles.length + line.place; Command.run(line.entry) }
                             onWheel: event => Command.move(event.angleDelta.y < 0 ? 1 : -1)
+                        }
+                        Row {
+                            id: hold
+                            visible: !!line.clip
+                            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                            spacing: 8
+                            Key { s: root.s; ink: line.ink; button: true; size: 14; height: 34; on: line.clip?.pinned ?? false; text: line.clip?.pinned ? "pinned" : "pin"; onClicked: Clipboard.pin(line.clip) }
+                            Key { s: root.s; ink: line.ink; button: true; size: 14; height: 34; text: "delete"; onClicked: Clipboard.remove(line.clip) }
                         }
                     }
                 }
@@ -322,11 +335,20 @@ PanelWindow {
             Mono {
                 visible: !root.shelf
                 x: 34; y: 1202
-                width: 782
+                width: 782 - count.width - 20
                 s: root.s
                 color: root.s.muted
                 font.pixelSize: 16
-                text: "↑ ↓ move · tab next list · ctrl k every key · > commands · esc close"
+                text: Command.tab === "clipboard" ? "enter copies · ctrl p pins · del deletes · tab next list" : "↑ ↓ move · tab next list · ctrl k every key · > commands"
+            }
+            Mono { id: count; anchors { right: parent.right; rightMargin: 34 } y: 1202; s: root.s; color: root.s.muted; font.pixelSize: 16; text: !Command.home && Command.rows.length > root.shown ? `${root.row + 1} of ${Command.rows.length}` : "" }
+            Rectangle {
+                visible: Command.tab === "clipboard" && !Command.order
+                x: 34; y: 1140
+                width: 782; height: 50
+                color: root.s.bg
+                Mono { height: parent.height; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: 16; text: Clipboard.rule }
+                Key { visible: Clipboard.items.some(item => !item.pinned); anchors { right: parent.right; verticalCenter: parent.verticalCenter } s: root.s; button: true; text: "clear"; onClicked: Clipboard.forget() }
             }
         }
 
@@ -358,12 +380,9 @@ PanelWindow {
                     Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: input.text.length > 13 ? 5 : 8; height: input.text.length > 13 ? 32 : 54; color: root.s.black }
                 }
                 Keys.onPressed: event => {
-                    const ctrl = event.modifiers & Qt.ControlModifier, digit = event.key - Qt.Key_0;
+                    if (Command.pick(event, root.first, root.shown)) return;
+                    const ctrl = event.modifiers & Qt.ControlModifier, clip = Command.rows[root.row]?.clip;
                     event.accepted = true;
-                    if (event.modifiers & Qt.AltModifier && digit > 0 && digit <= root.shown && !Command.home) {
-                        if (Command.rows[root.first + digit - 1]) { Command.sel = root.first + digit - 1; Command.go() }
-                        return;
-                    }
                     switch (event.key) {
                     case Qt.Key_Escape: if (Command.armed) Command.armed = ""; else root.visible = false; break;
                     case Qt.Key_Return: case Qt.Key_Enter: if (!event.isAutoRepeat) Command.go(); break;
@@ -376,6 +395,8 @@ PanelWindow {
                     case Qt.Key_Left: event.accepted = root.beside(-1); break;
                     case Qt.Key_Right: event.accepted = root.beside(1); break;
                     case Qt.Key_K: if (ctrl) Command.show("keys"); else event.accepted = false; break;
+                    case Qt.Key_P: if (ctrl && clip) Clipboard.pin(clip); else event.accepted = false; break;
+                    case Qt.Key_Delete: if (clip && !input.selectedText && input.cursorPosition === input.length) Clipboard.remove(clip); else event.accepted = false; break;
                     default: event.accepted = false;
                     }
                 }

@@ -16,7 +16,7 @@ Rectangle {
     implicitWidth: 40
     implicitHeight: 40
     color: s.light ? s.card : s.tile
-    border { width: bare ? 0 : 1; color: on ? s.acc : s.line }
+    border { width: bare && !on ? 0 : 1; color: on ? s.acc : s.line }
 
     Image {
         anchors { fill: parent; margins: root.bare ? 0 : 1 }

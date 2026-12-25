@@ -5,14 +5,14 @@ usage: keys.py <step>...   e.g. keys.py +super tab wait:300 k -super
   tab       press and release        +super    press           -super      release
   wait:300  milliseconds             at:x,y    move pointer    by:dx,dy    move it relatively
   click     left button              wheel:1   one notch down
-  code:59   any other key by its Linux number, here F1
+  area:5120x1440   the size of all screens together, for at: after it (2560x1440)
   click:right, click:middle          drag:dx[,dy]   hold the left button and move that far
   code:59   any other key by its Linux number, here F1
 Each step prints its name and the time in ms, to compare with the shell's own log.
 """
 import glob, os, socket, struct, sys, time
 
-KEYS = {'esc': 1, 'tab': 15, 'super': 125, 'shift': 42, 'up': 103, 'down': 108, 'left': 105, 'right': 106, 'delete': 111, 'grave': 41, '0': 11, 'minus': 12, 'equal': 13, 'semicolon': 39, 'enter': 28,
+KEYS = {'esc': 1, 'tab': 15, 'super': 125, 'shift': 42, 'up': 103, 'down': 108, 'left': 105, 'right': 106, 'delete': 111, 'grave': 41, '0': 11, 'minus': 12, 'equal': 13, 'semicolon': 39, 'comma': 51, 'enter': 28,
         'ctrl': 29, 'alt': 56, 'backspace': 14, 'space': 57, 'volumeup': 115, 'volumedown': 114, 'mute': 113, 'micmute': 190,
         **{c: 16 + i for i, c in enumerate('qwertyuiop')}, **{c: 30 + i for i, c in enumerate('asdfghjkl')},
         **{c: 44 + i for i, c in enumerate('zxcvbnm')}, **{str(d): 1 + d for d in range(1, 10)}, **{f'f{d}': 58 + d for d in range(1, 5)}}
@@ -64,7 +64,7 @@ send(KMAN, 0, u32(SEAT) + u32(VKBD)); send(VKBD, 0, fmt[0], [keymap])
 send(PMAN, 0, u32(SEAT) + u32(VPTR))
 
 now = lambda: u32(int(time.monotonic() * 1000))
-held = 0
+held, area = 0, (2560, 1440)
 def key(name, down):
     global held
     send(VKBD, 1, now() + u32(KEYS[name]) + u32(down))
@@ -77,9 +77,10 @@ for step in sys.argv[1:]:
     verb, _, arg = step.partition(':')
     if verb == 'wait': time.sleep(float(arg) / 1000)
     elif verb == 'code': KEYS[step] = int(arg); key(step, 1); time.sleep(.03); key(step, 0)
+    elif verb == 'area': area = tuple(map(int, arg.split('x')))
     elif verb == 'at':
         x, y = map(int, arg.split(','))
-        send(VPTR, 1, now() + u32(x) + u32(y) + u32(2560) + u32(1440)); send(VPTR, 4)
+        send(VPTR, 1, now() + u32(x) + u32(y) + u32(area[0]) + u32(area[1])); send(VPTR, 4)
     elif verb == 'by':
         x, y = map(float, arg.split(','))
         send(VPTR, 0, now() + fixed(x) + fixed(y)); send(VPTR, 4)

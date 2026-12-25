@@ -16,7 +16,7 @@ Singleton {
     }
     readonly property bool up: { const now = clock.date.getHours() * 60 + clock.date.getMinutes(); return now >= day[0] && now < day[1] }
     readonly property string text: {
-        const time = m => String(Math.floor((m + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String((m + 1440) % 60).padStart(2, "0");
+        const time = m => Settings.time(new Date(2000, 0, 1, 0, m));
         return (Weather.place ? "by the sun" : "by the clock") + `: light ${time(day[0])} to ${time(day[1])}`;
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }

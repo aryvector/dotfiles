@@ -45,6 +45,20 @@ Then it lists every package, every file and every line it will touch, and waits 
 
 </details>
 
+<details>
+<summary>Login screen</summary>
+
+`./install.sh --login` makes the login screen after a restart look like the lock screen of the theme that was on last, dark or light. It is a step of its own: it needs your password, lists what it will do and waits for a yes. You see it after the next restart.
+
+- It uses [greetd](https://sr.ht/~kennylevinsen/greetd/). If that is there, it gets another screen to start. If you have no login screen, it is installed and switched on. If you use another one, such as SDDM or GDM, nothing is touched and it says what to do.
+- <kbd>F1</kbd> sleep, <kbd>F2</kbd> restart, <kbd>F3</kbd> shut down, <kbd>F4</kbd> another user, <kbd>F5</kbd> another session. They can be clicked too.
+- **When something in it breaks**, a text login comes instead, after half a minute at most.
+- **The way back:** `./install.sh --login-off`. If the screen stays black: <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F2</kbd>, log in, `sudo /usr/share/aryshell-login/off`, `sudo reboot`.
+- **After an update of this folder** run `./install.sh --login` again. What runs before the login is a copy that only root can change, so it does not follow by itself. `aryshell doctor` says when it is out of date.
+- Another user of the computer who wants their own theme there runs `./install.sh --login` too.
+
+</details>
+
 <a name="party"></a>
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-party-dark.webp"><img src="pics/head-party-light.webp" alt="Party: eleven members, each a whole desktop" width="838"></picture></p>
 
@@ -183,12 +197,17 @@ Super is the Windows key.
 <tr><td><kbd>Super</kbd> + <kbd>V</kbd></td><td>clipboard</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>X</kbd></td><td>config: sound, switches, calendar, focus, updates, power</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd></td><td>dashboard: overview, media, performance, workspaces</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>,</kbd></td><td>settings: clock, weather, programs, notifications, timer, theme, shortcuts</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>A</kbd></td><td>notifications</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>L</kbd></td><td>lock the screen</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd></td><td>stay awake</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>record the screen</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></td><td>copy the words in a part of the screen</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd> to <kbd>9</kbd></td><td>take the window along to that workspace</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd></td><td>take the window along to a new workspace</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>sticker shell: hide or show the bar at the bottom</td></tr>
+<tr><td>scroll on the bar</td><td>the next workspace, or the one before; on the sound sign: louder, quieter</td></tr>
+<tr><td><kbd>Alt</kbd> + <kbd>1</kbd> to <kbd>9</kbd></td><td>in the launcher: take that result</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Backspace</kbd></td><td>back to the shell from before</td></tr>
 </table>
 
@@ -208,6 +227,7 @@ Super and a letter goes to one app: it starts it, jumps to it, or goes back to t
 
 | Command | What it does |
 |---|---|
+| `aryshell settings` | open the settings window |
 | `aryshell theme` | open the theme switcher |
 | `aryshell theme <name>` | go to a theme; `theme next` and `theme list` work too |
 | `aryshell light`, `aryshell dark` | the look of the desktop |
@@ -216,6 +236,7 @@ Super and a letter goes to one app: it starts it, jumps to it, or goes back to t
 | `aryshell apps on`, `apps off` | terminal, editor, files and the other programs follow the theme, or are as before |
 | `aryshell lock` | lock the screen |
 | `aryshell awake on\|off\|toggle` | no sleep, no lock and no dark screen until switched off |
+| `aryshell screenshot` | a picture of a part of the screen, or all of it with a click: in the clipboard and in `Pictures/screenshots` |
 | `aryshell record` | film a part of the screen; the same again stops it |
 | `aryshell text` | copy the words in a part of the screen, Japanese too |
 | `aryshell weather <town>` | the weather on the desktop |

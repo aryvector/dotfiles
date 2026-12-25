@@ -19,12 +19,12 @@ function left(ms, of) {
     return say[0].toUpperCase() + say.slice(1) + ` of ${of} ${h && m || h > 1 || m > 1 ? "are" : "is"} left.`;
 }
 
-// How long until a task: "in 7 h 46", "in 23 min", "fri 10:00", "2 jan".
-function until(task, at) {
+// How long until a task: "in 7 h 46", "in 23 min", "fri 10:00", "2 jan". `settings` is the service: it writes dates and times.
+function until(task, at, settings) {
     const ms = task.when - at;
     if (ms < 0) return "late";
     const min = Math.max(1, Math.ceil(ms / 60000));
     if (task.time && ms < 86400000) return min < 60 ? `in ${min} min` : `in ${Math.floor(min / 60)} h` + (min % 60 ? " " + min % 60 : "");
     if (task.when.toDateString() === at.toDateString()) return "today";
-    return (task.when.toLocaleDateString(Qt.locale("en_US"), ms < 6 * 86400000 ? "ddd" : "d MMM").toLowerCase() + " " + task.time).trim();
+    return (settings.date(task.when, ms < 6 * 86400000 ? "ddd" : "d MMM").toLowerCase() + " " + (task.time ? settings.time(task.when) : "")).trim();
 }
