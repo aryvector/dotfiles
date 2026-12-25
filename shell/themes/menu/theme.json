@@ -1,0 +1,40 @@
+{
+  "id": "menu",
+  "order": 1,
+  "name": "main menu", "kanji": "メニュー",
+  "line": "the menu of a stylish rpg",
+  "say": "Your computer is the main menu of a game: five huge words, and your windows are a party.",
+  "eye": 565, "cut": 340, "face": "gaze",
+  "prints": "A figure cut out of a flat ground, standing on the slab. Paper white and ink, nothing between.",
+  "hangs": "the figure stands on the right, over the slab",
+  "dark": {
+    "bg": "#0e0e0e", "card": "#151515", "fg": "#e8e6df", "muted": "#8a8a8a", "line": "#2a2a2a",
+    "acc": "#c6ff00", "deep": "#3122e0", "ghost": "#1b1b1b",
+    "accText": "#c6ff00", "slab": "#c6ff00", "onSlab": "#0e0e0e"
+  },
+  "light": {
+    "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#6b6b6b", "line": "#1a1a1a", "ghost": "#e9e6db",
+    "accText": "#5a7300", "slab": "#1a1a1a", "onSlab": "#f6f4ee"
+  },
+  "fonts": { "mono": "JetBrains Mono", "display": "Anton", "files": ["fonts/Anton-Regular.ttf"] },
+  "picture": "hero.png", "pictures": { "hero.png": { "eye": 0.34 } },
+  "widgets": ["clock", "date", "weather", "party", "play", "listen", "plan", "system"],
+  "bar": { "edge": "top", "size": 56 },
+  "hypr": true,
+  "parts": {
+    "window": ["party", "your windows are a party, pick a member"],
+    "icons": ["tiles", "leaning black and white tiles"],
+    "clock": ["the big one", "leaning numerals of a game menu"],
+    "cursor": ["selector", "a blade that throws a hard blue slab"],
+    "fetch": ["status", "your computer as the status screen of a game"]
+  },
+  "apps": {
+    "syntax": {"keyword": "accText bold", "string": "#b3a8ff", "number": "#ffb000", "function": "#7fe0ff", "type": "#ff7ab8 bold", "comment": "muted italic"},
+    "dark": { "head": "#e8e6df", "onHead": "#0e0e0e", "edge": "#e8e6df", "soft": "#b9b5a3", "4": "#6f63ff", "5": "#b3a8ff", "12": "#3122e0", "boxCpu": "#c6ff00" },
+    "light": { "head": "#1a1a1a", "onHead": "#f6f4ee", "edge": "#1a1a1a", "line": "#cfcabb", "soft": "#5c5849", "0": "#f6f4ee", "4": "#3122e0", "5": "#5b45c9", "10": "#1a1a1a", "12": "#3122e0", "boxCpu": "#5a7300" },
+    "lean": 12, "caps": true, "tabs": "powerline",
+    "prompt": "{#94}◢{#92}◢{#1;30;102} {path} {#0;92}◤{#}{git}{err} {#1;32}>{#} ",
+    "git": " {#32}({branch}){#}", "error": " {#1;31}{status}{#}",
+    "files": { "view": "icons", "icon": 80, "size": 10 }
+  }
+}

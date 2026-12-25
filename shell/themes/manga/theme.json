@@ -1,0 +1,44 @@
+{
+  "id": "manga",
+  "order": 2,
+  "name": "manga page", "kanji": "漫画",
+  "line": "ink panels on a printed page",
+  "say": "The desktop is one page of a magazine, printed in black and one spot colour.",
+  "changes": "page for a desktop, running head, sticker icons, balloons that talk, heavy clock",
+  "prints": "A manga page in black and paper white, one figure large in its panel. The spot colour is added by the page.",
+  "hangs": "in the largest panel, behind a slanted gutter",
+  "dark": {
+    "bg": "#0e0e0e", "card": "#151515", "fg": "#e8e6df", "muted": "#8a8a8a", "line": "#2a2a2a", "ghost": "#1e1e1e",
+    "acc": "#c6ff00", "accText": "#c6ff00", "slab": "#c6ff00", "onSlab": "#0e0e0e",
+    "print": "#e8e6df", "spot": "#b4e600", "rest": "#7d7b76"
+  },
+  "light": {
+    "bg": "#f6f4ee", "card": "#fffdf8", "fg": "#1a1a1a", "muted": "#6b6b6b", "line": "#d6d2c6", "ghost": "#e9e6db",
+    "accText": "#5a7300", "print": "#fffdf8", "spot": "#c6ff00", "rest": "#8a877e"
+  },
+  "fonts": {
+    "mono": "JetBrains Mono", "display": "Dela Gothic One", "serif": "Gelasio",
+    "files": ["fonts/DelaGothicOne-Regular.ttf", "fonts/Gelasio.ttf"]
+  },
+  "picture": "hero.png",
+  "eye": 365, "cut": 0,
+  "bar": { "edge": "top", "size": 72 },
+  "hypr": true,
+  "widgets": ["clock", "weather", "week", "todo", "music", "system", "games"],
+  "parts": {
+    "window": ["overview", "every workspace is a page, every window a panel on it"],
+    "icons": ["stickers", "die-cut, with a halftone shadow"],
+    "clock": ["impact", "heavy numerals with focus lines around them"],
+    "cursor": ["balloon tail", "the thing it touches is the one speaking"],
+    "fetch": ["one panel", "the machine speaks in a balloon"]
+  },
+  "apps": {
+    "dark": { "edge": "#e8e6df", "soft": "#b9b7b0" },
+    "light": { "edge": "#1a1a1a", "soft": "#3a3a3a", "select": "#c6ff00", "onSelect": "#0e0e0e" },
+    "border": 3, "tabs": "separator",
+    "prompt": "{#7} {user} {#0;1;30;102} {path} {#}{git}{err} {#1}>{#} ",
+    "git": " ({branch})", "error": " {#1;7} {status}! {#}",
+    "syntax": {"keyword": "accText bold", "string": "#ffd35c", "number": "#ff7a5c", "function": "#7fd6ff", "type": "#ff9ecb bold", "comment": "muted italic"},
+    "files": { "view": "icons", "icon": 80, "size": 10 }
+  }
+}

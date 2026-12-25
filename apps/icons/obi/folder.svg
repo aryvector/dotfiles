@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M4 8l15-.4 4 5.400 21-.3.3 9.500-.8 1.200.8 1 -.2 16.800-22-.2-1.500-.9-1 1-15.400.2z" fill="{{fg}}"/><g fill="{{list}}" stroke="none" transform="translate(0 -1.500)"><!-- sign --></g><!-- plain --><path d="M6 18h36v1.600H6z" fill="{{list}}"/><!-- /plain --></svg>

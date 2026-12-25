@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M43 14c4-4 6 1 3 3-2 1-3-1-1.500-2.500" fill="none" stroke="{{fg}}" stroke-width="1.400" stroke-linecap="round"/>
+<path d="M4 7h14l5 7h20v26a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="{{fg}}"/><path d="M4 18.500h40" stroke="{{list}}" stroke-width="2.600"/><g fill="{{list}}" stroke="none" transform="translate(0 1)"><!-- sign --></g><!-- plain --><path d="M14 37c3-8 8-12 16-12-3 3-3.500 7-2.500 12z" fill="{{list}}"/><!-- /plain --></svg>

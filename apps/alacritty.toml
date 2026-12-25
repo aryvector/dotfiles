@@ -1,0 +1,33 @@
+# {{name}}, {{look}}. Made by aryshell from theme.json: change it there.
+[colors.primary]
+background = "{{bg}}"
+foreground = "{{fg}}"
+[colors.cursor]
+cursor = "{{accText}}"
+text = "{{bg}}"
+[colors.selection]
+background = "{{slab}}"
+text = "{{onSlab}}"
+[colors.normal]
+black = "{{c0}}"
+red = "{{c1}}"
+green = "{{c2}}"
+yellow = "{{c3}}"
+blue = "{{c4}}"
+magenta = "{{c5}}"
+cyan = "{{c6}}"
+white = "{{c7}}"
+[colors.bright]
+black = "{{c8}}"
+red = "{{c9}}"
+green = "{{c10}}"
+yellow = "{{c11}}"
+blue = "{{c12}}"
+magenta = "{{c13}}"
+cyan = "{{c14}}"
+white = "{{c15}}"
+[colors]
+indexed_colors = [
+  { index = 17, color = "{{f17}}" }, { index = 22, color = "{{f22}}" }, { index = 23, color = "{{f23}}" }, { index = 52, color = "{{f52}}" },
+  { index = 53, color = "{{f53}}" }, { index = 58, color = "{{f58}}" }, { index = 59, color = "{{f59}}" },
+]

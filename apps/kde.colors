@@ -1,0 +1,66 @@
+[General]
+ColorScheme=aryshell
+Name=aryshell
+
+[KDE]
+contrast=4
+
+[Colors:Button]
+BackgroundAlternate={{ghost|rgb}}
+BackgroundNormal={{card|rgb}}
+ForegroundNormal={{fg|rgb}}
+{{> kde-group.colors}}
+
+[Colors:Complementary]
+BackgroundAlternate={{ghost|rgb}}
+BackgroundNormal={{win|rgb}}
+ForegroundNormal={{fg|rgb}}
+{{> kde-group.colors}}
+
+[Colors:Header]
+BackgroundAlternate={{ghost|rgb}}
+BackgroundNormal={{win|rgb}}
+ForegroundNormal={{fg|rgb}}
+{{> kde-group.colors}}
+[Colors:Header][Inactive]
+BackgroundAlternate={{ghost|rgb}}
+BackgroundNormal={{win|rgb}}
+ForegroundNormal={{fg|rgb}}
+{{> kde-group.colors}}
+[Colors:Selection]
+BackgroundAlternate={{select|rgb}}
+BackgroundNormal={{select|rgb}}
+DecorationFocus={{accText|rgb}}
+DecorationHover={{accText|rgb}}
+ForegroundActive={{onSelect|rgb}}
+ForegroundInactive={{onSelect|rgb}}
+ForegroundLink={{onSelect|rgb}}
+ForegroundNegative={{onSelect|rgb}}
+ForegroundNeutral={{onSelect|rgb}}
+ForegroundNormal={{onSelect|rgb}}
+ForegroundPositive={{onSelect|rgb}}
+ForegroundVisited={{onSelect|rgb}}
+
+[Colors:Tooltip]
+BackgroundAlternate={{head|rgb}}
+BackgroundNormal={{head|rgb}}
+ForegroundNormal={{onHead|rgb}}
+{{> kde-group.colors}}
+
+[Colors:View]
+BackgroundAlternate={{alt|rgb}}
+BackgroundNormal={{list|rgb}}
+ForegroundNormal={{fg|rgb}}
+{{> kde-group.colors}}
+
+[Colors:Window]
+BackgroundAlternate={{ghost|rgb}}
+BackgroundNormal={{win|rgb}}
+ForegroundNormal={{fg|rgb}}
+{{> kde-group.colors}}
+
+[WM]
+activeBackground={{head|rgb}}
+activeForeground={{onHead|rgb}}
+inactiveBackground={{bg|rgb}}
+inactiveForeground={{muted|rgb}}

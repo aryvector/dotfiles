@@ -1,0 +1,35 @@
+// command deck: a readout. Tick rulers, segment gauges on one scale, a status line at the bottom.
+// Colours are palette slots only (see ../palette.json). A gauge turns amber (33) past 70 % and red (31) past 90 %.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 2 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "90", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num", "bar"], "color": { "green": "32", "yellow": "33", "red": "31" } },
+    "bar": { "width": 20, "char": { "elapsed": "▖", "total": "▖" }, "border": null, "color": { "elapsed": "auto", "total": "90" } },
+    "constants": ["├┬┬┬┬┼┬┬┬┬┼┬┬┬┬┼┬┬┬┬┼┬┬┬┬┼┬┬┬┬┼┬┬┬┬┼┬┬┬┬┼┬┬┬┬┼┬┬┬┬┤"]
+  },
+  "modules": [
+    { "type": "title", "format": "{#1}{user-name}@{host-name}{#}  {#90}// command deck{#}" },
+    { "type": "custom", "format": "{#90}{$1}{#}" },
+    { "type": "os", "key": "os      ", "format": "{pretty-name} · {arch}" },
+    { "type": "kernel", "key": "kernel  ", "format": "{release}" },
+    { "type": "wm", "key": "wm      ", "format": "{pretty-name} {version}" },
+    { "type": "shell", "key": "shell   ", "format": "{pretty-name} {version}" },
+    { "type": "display", "key": "view    ", "format": "{width} × {height} · {refresh-rate} hz" },
+    { "type": "cpu", "key": "cpu     ", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature} · {temperature}{?}" },
+    { "type": "gpu", "key": "gpu     ", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature} · {temperature}{?}" },
+    { "type": "custom", "format": "{#90}use %   0    25   50   75 100{#}" },
+    { "type": "gpu", "key": "gpu     ", "hideType": "integrated", "driverSpecific": true, "percent": { "type": ["num", "bar", "bar-monochrome"], "green": 70, "yellow": 90 }, "format": "{core-usage-bar} {core-usage-num>4}" },
+    { "type": "memory", "key": "mem     ", "percent": { "type": ["num", "bar", "bar-monochrome"], "green": 70, "yellow": 90 }, "format": "{percentage-bar} {percentage>4} {used} / {total}" },
+    { "type": "swap", "key": "swap    ", "percent": { "type": ["num", "bar", "bar-monochrome"], "green": 70, "yellow": 90 }, "format": "{percentage-bar} {percentage>4} {used} / {total}" },
+    { "type": "disk", "key": "disk    ", "folders": "/", "percent": { "type": ["num", "bar", "bar-monochrome"], "green": 70, "yellow": 90 }, "format": "{size-percentage-bar} {size-percentage>4} {size-used} / {size-total}" },
+    { "type": "custom", "format": "{#90}{$1}{#}" },
+    { "type": "uptime", "key": " ", "format": "{#32}■{#} {#1}online{#}  {#90}up{#} {formatted}" }
+  ]
+}

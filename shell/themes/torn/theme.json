@@ -1,0 +1,54 @@
+{
+  "id": "torn",
+  "order": 11,
+  "name": "torn", "kanji": "裂け目",
+  "line": "a cursed tape on pause",
+  "say": "A face on a paused tape, ripped into bands. Where one was, the desktop says what it knows. She stays where she is.",
+  "dark": {
+    "bg": "#0a0a0b", "card": "#151516", "fg": "#e6dfcc", "muted": "#a4a4a4", "line": "#2c2c2e", "acc": "#ff1a38", "deep": "#8f0a16", "accText": "#c6ff00", "slab": "#ffffff", "onSlab": "#000000", "ghost": "#1d1d1f",
+    "void": "#8f0a16", "ink": "#ffffff", "dim": "#ffb3b8", "cut": "#000000", "cast": "#000000", "acid": "#c6ff00", "hot": "#ff1a38",
+    "tape": "#0a0a0b", "onTape": "#ffffff", "grey": "#a4a4a4", "faint": "#8c8c8c", "rim": "#3a3a3a",
+    "plate": "#ffffff", "onPlate": "#000000", "onPlateSub": "#555555", "onPlateAcid": "#5a7300", "alarm": "#ff5b70"
+  },
+  "light": {
+    "bg": "#e9e4d6", "card": "#f1ede2", "fg": "#141414", "muted": "#5d584a", "line": "#b8b19e", "acc": "#b0101c", "deep": "#b0101c", "accText": "#4d6400", "slab": "#141414", "onSlab": "#ffffff", "ghost": "#d9d3c2",
+    "void": "#e9e4d6", "ink": "#141414", "dim": "#5d584a", "cut": "#a39c89", "cast": "#b0101c", "acid": "#4d6400", "hot": "#b0101c",
+    "tape": "#d3ccba", "onTape": "#141414", "grey": "#4f4b3f", "faint": "#554f42", "rim": "#a39c89",
+    "plate": "#141414", "onPlate": "#ffffff", "onPlateSub": "#b8b3a4", "onPlateAcid": "#c6ff00", "alarm": "#94000c"
+  },
+  "fonts": { "mono": "JetBrains Mono", "display": "DotGothic16", "files": ["fonts/DotGothic16-Regular.ttf"] },
+  "picture": "wall.jpg",
+  "pictures": { "wall.jpg": { "eye": 0.486 } },
+  "prints": "A face on tape: grain, lines and grey, and one red that bled over the edges.",
+  "hangs": "over the whole screen, ripped into bands that slid",
+  "eye": 700, "cut": 170,
+  "hypr": true,
+  "bar": { "edge": "bottom", "size": 64, "zone": 56 },
+  "widgets": ["clock", "weather", "todo", "workspaces", "music", "system"],
+  "parts": {
+    "window": ["between her eyes", "the bands draw apart, the chosen window comes between"],
+    "icons": ["two rows slid", "sixteen signs of 16 by 16 cells, each with a torn row"],
+    "clock": ["burnt in", "the counter of the tape, as tall as her face"],
+    "cursor": ["sixteen cells", "a white arrow with a black edge, on the same grid"],
+    "fetch": ["three bands", "your computer, written where a band slid away"]
+  },
+  "apps": {
+    "dark": {
+      "head": "#0a0a0b", "onHead": "#ffffff", "edge": "#8f0a16", "soft": "#ffb3b8", "sand": "#e6dfcc", "bar": "#8f0a16", "onBar": "#ffffff",
+      "0": "#0a0a0b", "1": "#ff1a38", "3": "#ffb3b8", "4": "#c8c8c8", "5": "#ffb3b8", "7": "#e6dfcc", "8": "#a4a4a4", "13": "#8f0a16", "14": "#6f6c66",
+      "graphLow": "#8c8c8c", "graphMid": "#e6dfcc", "graphHigh": "#ff1a38", "cyan": "#c8c8c8",
+      "win": "#070708", "list": "#0e0e0f", "select": "#8f0a16", "onSelect": "#ffffff"
+    },
+    "light": {
+      "head": "#d3ccba", "onHead": "#141414", "edge": "#b0101c", "soft": "#5d584a", "sand": "#141414", "bar": "#b0101c", "onBar": "#ffffff",
+      "0": "#141414", "1": "#b0101c", "2": "#4d6400", "3": "#7a3a10", "4": "#3a372e", "5": "#5d584a", "7": "#e9e4d6", "8": "#5d584a", "13": "#e9e4d6", "14": "#6f6c66",
+      "graphLow": "#8d897e", "graphMid": "#141414", "graphHigh": "#b0101c", "cyan": "#3a372e",
+      "win": "#e0dac9", "list": "#f1ede2", "select": "#e8b9b3", "onSelect": "#141414"
+    },
+    "border": 2, "caps": false, "tabs": "separator",
+    "prompt": "{#1;31}{path}{#}{git}{err} {#1;32}_{#} ",
+    "git": " {#90}{branch}{#}", "error": " {#1;31}{status}{#}",
+    "syntax": {"keyword": "#ff5b70 bold", "string": "#e6c79a", "number": "#ff9a5c", "function": "accText", "type": "#a8b8ff bold", "comment": "muted italic"},
+    "files": { "view": "details", "row": 30, "glyph": 20, "font": "Adwaita Sans", "size": 11, "words": "Adwaita Sans" }
+  }
+}

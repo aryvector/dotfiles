@@ -1,0 +1,44 @@
+// sticker shell: blink the mascot says hello, and its face follows the load.
+// Colours are palette slots only (see ../palette.json): 34 blue, 35 pink, 30;102 ink on chartreuse, 30;105 ink on pink.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 1 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "90", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num", "bar"] },
+    "bar": { "width": 10, "char": { "elapsed": "●", "total": "○" }, "border": null, "color": { "elapsed": null, "total": null } },
+    "constants": [
+      // {$1}: one line of the speech bubble, then back inside it
+      " │                                    │\u001b[36D",
+      // {$2}: one line of the card with its pink shadow, then back inside it
+      " │                                            │\u001b[35m▌\u001b[m\u001b[45D"
+    ]
+  },
+  "modules": [
+    { "type": "custom", "format": " ╭────────────────────────────────────╮" },
+    { "type": "title", "format": "{$1}{#1}welcome back, {user-name}.{#}" },
+    // The face. One sh, no other process: reads the 1-minute load, divides by the number of cores, draws the
+    // face on the logo (ESC 7 save, ESC[5G column 5, ESC 8 restore) and says how blink feels.
+    { "type": "command", "key": " ", "shell": "/bin/sh",
+      "text": "read l _ < /proc/loadavg; set -- /sys/devices/system/cpu/cpu[0-9]*; n=${l%.*}${l#*.}; n=${n#0}; n=${n#0}; p=$(( ${n:-0} / $# )); if [ $p -lt 15 ]; then f='^  ‿‿  ^'; m=calm; elif [ $p -lt 50 ]; then f='•  ‿‿  •'; m=busy; elif [ $p -lt 90 ]; then f='>  ~~  <'; m='working hard'; else f='x  __  x'; m=overloaded; fi; printf '\\0337\\033[5G\\033[1;30;102m   %s   \\033[m\\0338blink is %s · load %s' \"$f\" \"$m\" \"$l\"",
+      "format": "{#35}◀{#}│                                    │\u001b[36D{result}" },
+    { "type": "custom", "format": " ╰────────────────────────────────────╯" },
+    "break",
+    { "type": "uptime", "key": " ", "format": " {#35}▞▞{#30;105} awake {formatted} {#0;35}▞▞▞{#}" },
+    { "type": "custom", "format": " ╭─ {#90}// machine{#} ───────────────────────────────╮" },
+    { "type": "os", "key": " ", "format": "{$2}{#90}os    {#}{pretty-name} · linux {kernel-release}" },
+    { "type": "wm", "key": " ", "format": "{$2}{#90}desk  {#}{pretty-name} {version}" },
+    { "type": "shell", "key": " ", "format": "{$2}{#90}shell {#}{pretty-name} {version}" },
+    { "type": "cpu", "key": " ", "temp": { "green": 80, "yellow": 92 }, "format": "{$2}{#90}cpu   {#}{name}{?temperature} · {temperature}{?}" },
+    { "type": "gpu", "key": " ", "hideType": "integrated", "driverSpecific": true, "format": "{$2}{#90}gpu   {#34}{core-usage-bar}{#}  {name}" },
+    { "type": "memory", "key": " ", "format": "{$2}{#90}mem   {#35}{percentage-bar}{#}  {used} / {total}" },
+    { "type": "disk", "key": " ", "folders": "/", "format": "{$2}{#90}disk  {#32}{size-percentage-bar}{#}  {size-used} / {size-total}" },
+    { "type": "custom", "format": " ╰────────────────────────────────────────────╯{#35}▌{#}" },
+    { "type": "custom", "format": "  {#35}▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘{#}" }
+  ]
+}

@@ -1,0 +1,4 @@
+name = rice-obi
+description = A printed book: each cursor is cut from paper with an ink edge and wears the chartreuse band, the obi, wrapped round its narrowest part.
+version = 0.1
+cursors_directory = hyprcursors

@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><pattern id="d" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="{{bg}}"/><circle cx="1.500" cy="1.500" r=".9" fill="{{fg}}"/></pattern></defs><g transform="translate(24 24) skewX(-8) translate(-24 -24)">
+<path d="M9 4h21l9 9v31H9z" fill="{{fg}}"/><path d="M30 4v9h9z" fill="url(#d)"/><g fill="{{bg}}" stroke="none"><!-- sign --></g></g></svg>

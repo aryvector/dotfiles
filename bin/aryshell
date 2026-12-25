@@ -1,0 +1,310 @@
+#!/usr/bin/env bash
+# aryshell shell on       the whole shell: bar, notifications, tray, volume display, password prompt, and all of "beside"
+# aryshell shell beside   party select on Super+Tab, apps on Super+letter, small apps float; the rest stays with the desktop's own shell
+# aryshell shell off      stop all of it: the keys and window rules from before are back
+# aryshell light, aryshell dark   the look of the desktop
+# aryshell theme                  the theme switcher; "theme <name>", "theme next", "theme list" go without it
+# aryshell wallpaper              the pictures of the theme that is on; "wallpaper <name>" takes one, "wallpaper none" takes it away
+# aryshell mix <part> <theme>     take the window, icons, clock, sounds, cursor or fetch from another theme; "own" gives it back
+# aryshell weather <town>         the weather on the desktop; "weather off" asks nobody anything any more
+# aryshell lyrics on|off          the words of the song that plays; they come from lrclib.net, which gets title and artist
+# aryshell record                 film a part of the screen, or all of it with a click; the same again stops it
+# aryshell text                   copy the words in a part of the screen, Japanese too
+# aryshell lock           lock the screen; comes back once it is locked, or says that it is not
+# aryshell awake on|off|toggle|status   no sleep, no lock by itself and no dark screen until switched off
+# aryshell apps on, apps off      terminal, editor, files and the other programs follow the theme, or are as before
+# aryshell doctor         what is missing
+set -uo pipefail
+self=$(realpath "$0")
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/aryshell
+run=$XDG_RUNTIME_DIR/aryshell
+yielded=$config/noctalia/zz-aryshell.toml
+mkdir -p "$state" "$run"
+
+apps() { python3 "$(dirname "$self")/../tools/apps.py" "$@"; }
+need() { for c in "$@"; do command -v "$c" >/dev/null || { echo "$c is not installed" >&2; notify-send -a aryshell "$c is not installed" 2>/dev/null; exit 1; }; done; }
+exec_in_session() { hyprctl -q dispatch "hl.dsp.exec_cmd([[$1]])"; }
+# With a locale that is not UTF-8, qs writes a warning in front of what it answers.
+answer() { LC_ALL=C.UTF-8 qs "$@"; }
+ours() { answer -c aryshell list -j 2>/dev/null | jq -r '.[].pid' 2>/dev/null; }
+notifier() { busctl --user status org.freedesktop.Notifications 2>/dev/null | sed -n 's/^PID=//p'; }
+wait_for() { for _ in $(seq 50); do "$@" && return; sleep 0.1; done; return 1; }
+
+# Noctalia keeps running for the launcher, the lock and the rest. It gives up the parts named in this extra config file
+# and takes them back when the file goes. The file is a link into the runtime folder, which is empty after a logout:
+# whatever happens, the next login finds Noctalia whole. Its own settings are never touched.
+noctalia_runs() {
+  local p
+  for p in $(pgrep -x noctalia); do grep -qsxz "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" "/proc/$p/environ" && return; done
+  return 1
+}
+yield() {
+  [[ -d $config/noctalia ]] || return 0
+  {
+    printf '[notification]\nenable_daemon = false\n[shell]\npolkit_agent = false\n[osd.kinds]\nvolume = false\n[lockscreen]\nlock_before_suspend = false\n'
+    noctalia config export 2>/dev/null | grep -oE '^\[bar\.[^].]+\]' | sed 's/$/\nenabled = false/'
+  } >"$run/noctalia.toml"
+  ln -sfn "$run/noctalia.toml" "$yielded"
+  wait_for nobody_notifies
+}
+nobody_notifies() { [[ -z $(notifier) ]]; }
+somebody_notifies() { [[ -n $(notifier) ]]; }
+# Only once our shell is gone: Noctalia asks for the notifications one time.
+give_back() {
+  [[ -d $config/noctalia ]] || return 0
+  rm -f "$yielded"
+  for _ in $(seq 10); do noctalia_runs && break; sleep 0.1; done   # at a login it is just starting
+  noctalia_runs || exec_in_session noctalia
+  wait_for somebody_notifies
+}
+
+# The owner's choice: shell/core/Choice.qml reads it, and changes the desktop when it changes.
+put() {
+  local old new=$state/.state.$$
+  old=$(jq -e 'objects' "$state/state.json" 2>/dev/null) || old='{}'
+  jq "$@" <<<"$old" >"$new" && mv "$new" "$state/state.json"
+  apps apps follow
+}
+on() { jq -r ".theme // \"menu\"" "$state/state.json" 2>/dev/null || echo menu; }
+themes=$(dirname "$self")/../shell/themes
+built() { [[ $1 =~ ^[a-z][a-z0-9-]*$ ]] && jq -e '.status != "coming"' "$themes/$1/theme.json" >/dev/null 2>&1; }
+known() { built "$1" || { echo "$1 is not a theme that is built; aryshell theme list shows them" >&2; exit 1; }; }
+opened() { [[ $(answer -c aryshell ipc call switcher open "$1" 2>/dev/null) == true ]] || { echo "the shell is not on" >&2; exit 1; }; }
+
+gone() { [[ -z $(ours) ]]; }
+stop() {
+  local keeper
+  keeper=$(cat "$run/keeper" 2>/dev/null) && grep -qsz '^keep$' "/proc/$keeper/cmdline" && kill "$keeper"
+  rm -f "$run/keeper"
+  gone && return
+  timeout 1 qs -c aryshell kill >/dev/null 2>&1
+  for _ in $(seq 20); do gone && return; sleep 0.1; done
+  kill -9 $(ours) 2>/dev/null
+  wait_for gone
+}
+ready() { [[ $(answer -c aryshell ipc call shell ready 2>/dev/null) == true ]] && [[ $1 != on || $(notifier) == "$(ours)" ]]; }
+prompts() { [[ $(answer -c aryshell ipc call shell prompt 2>/dev/null) == true ]]; }
+start() {
+  echo "$1" >"$state/mode"
+  exec_in_session "'$self' keep"
+  wait_for ready "$1" && { hyprctl -q reload config-only; apps apps resume; return; }
+  stop
+  off
+  echo "the shell did not start, everything is as it was without it:" >&2
+  tail -20 "$run/log" >&2
+  exit 1
+}
+off() {
+  echo off >"$state/mode"
+  apps apps pause
+  give_back
+  hyprctl -q reload config-only
+}
+
+# Two pools of memory instead of four per processor core: a third less in use. What is freed goes back after a second.
+export MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0
+
+# One switch at a time, and whoever gets the turn does what was asked for last.
+if [[ "${1:-} ${2:-}" =~ ^shell\ (on|beside|off)$ ]]; then
+  echo "$2" >"$run/wanted"
+  exec 9>"$run/lock"
+  flock 9
+  set -- shell "$(cat "$run/wanted")"
+fi
+
+case "${1:-} ${2:-}" in
+"shell on")
+  stop
+  yield
+  start on
+  ! busctl status org.freedesktop.PolicyKit1 >/dev/null 2>&1 || wait_for prompts || echo "warning: another program still answers password prompts" >&2
+  echo "on. The way back: Super+Ctrl+Alt+Backspace, or: aryshell shell off"
+  ;;
+"shell beside")
+  stop
+  give_back
+  start beside
+  echo "party select is on Super+Tab, apps are on Super+letter"
+  ;;
+"shell off")
+  stop
+  off
+  echo "off"
+  ;;
+# Runs the shell, once more after a crash, and gives everything back after a second one within a minute.
+"keep ")
+  echo $$ >"$run/keeper"
+  : >"$run/log"
+  # A picture of the memory after a crash could hold a password.
+  ulimit -c 0
+  export QS_DISABLE_CRASH_HANDLER=1
+  last=-60
+  while ! qs -c aryshell -n >>"$run/log" 2>&1; do
+    hyprctl version >/dev/null 2>&1 || exit   # the session has ended
+    if ((SECONDS - last < 60)); then
+      rm -f "$run/keeper"
+      hyprctl -q notify 3 10000 0 "aryshell crashed twice and is off now"
+      exec "$self" shell off
+    fi
+    last=$SECONDS
+  done
+  ;;
+"apps "* | "gen ") apps "$@" ;;
+"light " | "dark ")
+  put --arg v "$1" '.look = $v | .sun = false'
+  echo "$1"
+  ;;
+"theme " | "wallpaper ") opened "$1" ;;
+"theme list")
+  on=$(on)
+  for f in "$themes"/*/theme.json; do jq -r '"\(.order)\t\(.id)\t\(.name)\t\(.status // "")"' "$f"; done | sort -n |
+    while IFS=$'\t' read -r _ id name status; do printf '%s %-10s %s%s\n' "$([[ $id == "$on" ]] && echo '*' || echo ' ')" "$id" "$name" "${status:+, $status}"; done
+  ;;
+"theme next") hyprctl -q dispatch 'hl.dsp.event("aryshell theme next")' ;;
+"theme "?*)
+  known "$2"
+  put --arg v "$2" '.theme = $v'
+  jq -r .name "$themes/$2/theme.json"
+  ;;
+"wallpaper "?*)
+  on=$(on)
+  folder=${XDG_DATA_HOME:-$HOME/.local/share}/aryshell/$on
+  name=
+  [[ $2 == none ]] || for f in "$folder/$2" "$folder/$2".{png,jpg,jpeg,webp}; do [[ $2 != */* && -f $f ]] && name=${f##*/} && break; done
+  [[ $name || $2 == none ]] || { echo "no picture $2 in $folder" >&2; exit 1; }
+  put --arg t "$on" --arg v "$name" '.wallpaper[$t] = $v'
+  echo "${name:-no picture}"
+  ;;
+"mix "?*)
+  on=$(on)
+  [[ $2 =~ ^(window|icons|clock|sounds|cursor|fetch)$ && ${3:-} ]] || { echo "aryshell mix window|icons|clock|sounds|cursor|fetch <theme>|own" >&2; exit 1; }
+  if [[ $3 == own ]]; then put --arg t "$on" --arg p "$2" 'del(.mix[$t][$p])'
+  else
+    known "$3"
+    jq -e --arg p "$2" '.parts[$p]' "$themes/$3/theme.json" >/dev/null || { echo "$3 has no $2 of its own" >&2; exit 1; }
+    put --arg t "$on" --arg p "$2" --arg v "$3" '.mix[$t][$p] = $v'
+  fi
+  echo "$2: $3"
+  ;;
+"weather off")
+  rm -f "$state/place"
+  echo "no weather, no requests"
+  ;;
+"weather "?*)
+  # The town is sent once. Only the place rounded to about 11 km is kept, and only on this machine.
+  found=$(curl -q -fsS -m 20 -A weather -G https://geocoding-api.open-meteo.com/v1/search --data-urlencode "name=${*:2}" -d count=1) || exit 1
+  spot=$(jq -er '.results[0] // empty | "\(.latitude * 10 | round / 10) \(.longitude * 10 | round / 10)"' <<<"$found") || { echo "no such town" >&2; exit 1; }
+  mkdir -p "$state"
+  echo "$spot" >"$state/place"
+  jq -r '.results[0] | "weather for \(.name), \(.country)"' <<<"$found"
+  ;;
+"lyrics on" | "lyrics off")
+  mkdir -p "$state"
+  echo "$2" >"$state/lyrics"
+  [[ $2 == on ]] && echo "on" || echo "off, and no requests"
+  ;;
+"record ")
+  if read -r pid _ 2>/dev/null <"$run/record" && [[ $(ps -o comm= -p "$pid" 2>/dev/null) == gpu-screen-reco* ]]; then kill -INT "$pid"; exit; fi
+  exec_in_session "'$self' record now"      # so that it does not end with the terminal it was typed in
+  ;;
+"record now")
+  need gpu-screen-recorder slurp
+  exec 9>"$run/record.lock"; flock -n 9 || exit 0      # the key was pressed twice
+  area=$(slurp -o -f "%wx%h+%x+%y") || exit 0
+  videos=$(xdg-user-dir VIDEOS 2>/dev/null); [[ ${videos:-$HOME} == "$HOME" ]] && videos=$HOME/Videos      # it says the home folder when there is none
+  out="$videos/recordings/$(date +%F_%H-%M-%S).mp4"
+  mkdir -p "${out%/*}"
+  began=$(date +%s%3N)
+  gpu-screen-recorder -w region -region "$area" -f 60 -a default_output -exclude-metadata yes -o "$out" 9>&- >"$run/record.log" 2>&1 &
+  pid=$!
+  echo "$pid $began" >"$run/record.new"; mv "$run/record.new" "$run/record"
+  wait "$pid"
+  rm -f "$run/record"
+  sleep 0.3      # the shell keeps notifications back while it runs
+  [[ -s $out ]] || { notify-send -a record "Nothing was recorded" "$(grep -v '^$' "$run/record.log" | tail -n 1 | cut -c1-200)"; exit 1; }
+  took=$(( ($(date +%s%3N) - began) / 1000 ))
+  flock -u 9
+  case $(notify-send -a record -A default="open it" -A folder="show the folder" "Recorded, $((took / 60)):$(printf %02d $((took % 60)))" "${out##*/} in ${videos##*/}/recordings") in
+  default) xdg-open "$out" ;;
+  folder) xdg-open "${out%/*}" ;;
+  esac
+  ;;
+"text ")
+  need tesseract slurp grim wl-copy
+  exec 9>"$run/text.lock"; flock -n 9 || exit 0
+  # The picture stands still while the box is drawn, or a video would have gone on.
+  still=
+  if command -v hyprpicker >/dev/null; then hyprpicker -r -z 9>&- >/dev/null 2>&1 & still=$!
+    for _ in $(seq 20); do hyprctl layers | grep -q 'namespace: hyprpicker' && break; sleep 0.05; done; fi      # the box has to come on top of it
+  area=$(slurp) || { [[ $still ]] && kill "$still"; exit 0; }
+  shot=$(mktemp -p "$run" text.XXXXXX.png); trap 'rm -f "$shot"' EXIT
+  grim -s 3 -g "$area" "$shot"      # three times as large: tesseract reads letters of 30 pixels best
+  [[ $still ]] && kill "$still"
+  # A box that is much higher than wide holds Japanese that runs down.
+  IFS=' x' read -r _ wide high <<<"$area"
+  how=(-l jpn+eng --psm 6); ((high * 2 > wide * 3)) && how=(-l jpn_vert --psm 5)
+  words=$(OMP_THREAD_LIMIT=2 nice tesseract "$shot" - "${how[@]}" 2>/dev/null |
+    perl -CSD -0pe 's/(?<=[\p{Han}\p{Hiragana}\p{Katakana}\x{3000}-\x{303f}\x{30fc}\x{ff00}-\x{ff60}])[ \t]+(?=[\p{Han}\p{Hiragana}\p{Katakana}\x{3000}-\x{303f}\x{30fc}\x{ff00}-\x{ff60}])//g; s/\f//g; s/[ \t]+$//mg; s/\n{3,}/\n\n/g; s/^\s+|\s+$//g')
+  [[ $words ]] || { notify-send -a text -t 4000 -e "No words found there"; exit 1; }
+  printf %s "$words" | wl-copy 9>&-      # it stays to hand the words out
+  notify-send -a text -t 4000 -e "Copied" "${words:0:300}"
+  ;;
+"lock ")
+  # Without these a crashed lock could not come back, or would show the windows for a moment. hypr/init.lua sets them.
+  [[ $(hyprctl getoption misc.allow_session_lock_restore) == *"bool: true"* && $(hyprctl getoption misc.lockdead_screen_delay) == *"int: 0"* ]] ||
+    { echo "the screen is NOT locked: Hyprland does not have the settings of hypr/init.lua" >&2; exit 1; }
+  # The service starts a crashed lock again. Where it is not installed, or systemd does not find qs, the loop
+  # below does. The service is stopped then, or it would go on trying.
+  { systemctl --user start aryshell-lock.service || { systemctl --user stop aryshell-lock.service; setsid "$0" lock keep; }; } >/dev/null 2>&1 &
+  for _ in $(seq 50); do
+    [[ $(answer -p "$config/quickshell/aryshell/lock.qml" ipc call lock secure 2>/dev/null) == true ]] && { timeout 1 qs -c aryshell ipc call clipboard forget >/dev/null 2>&1; exit 0; }
+    sleep 0.1
+  done
+  echo "the screen is NOT locked" >&2
+  hyprctl -q notify 3 10000 0 "The screen is NOT locked: the lock screen did not start"
+  exit 1
+  ;;
+"lock keep")
+  # A picture of the memory after a crash could hold the password.
+  ulimit -c 0
+  export QS_DISABLE_CRASH_HANDLER=1
+  until qs -n -p "$config/quickshell/aryshell/lock.qml"; do
+    sleep 0.2
+    hyprctl version >/dev/null 2>&1 || exit   # the session has ended
+  done
+  ;;
+"awake on" | "awake off" | "awake toggle" | "awake status")
+  if [[ $(cat "$state/mode" 2>/dev/null) == on ]]; then
+    now=$(answer -c aryshell ipc call awake "$2" 2>/dev/null) || { echo "the shell does not run" >&2; exit 1; }
+  else
+    # Noctalia looks after this then. Its switch does not block sleep, and it tells nobody how it stands.
+    case $2 in
+    on) ask=enable now="on, through Noctalia: no lock by itself and no dark screen, but sleep is not blocked" ;;
+    off) ask=disable now="off, through Noctalia" ;;
+    toggle) ask=toggle now="switched over, through Noctalia, which does not say whether it is on now" ;;
+    status) echo "unknown: Noctalia looks after this and does not say whether it is on"; exit ;;
+    esac
+    noctalia msg "caffeine-$ask" >/dev/null 2>&1 || { echo "nothing changed: Noctalia looks after this and does not answer" >&2; exit 1; }
+  fi
+  echo "$now"
+  [[ $2 == status ]] || hyprctl -q notify 5 3000 0 "stay awake: $now"
+  ;;
+"doctor ")
+  bad=0
+  check() { if eval "$2" >/dev/null 2>&1; then echo "ok       $1"; else echo "missing  $1"; bad=1; fi; }
+  for c in Hyprland hyprctl qs jq grim busctl gdbus systemd-inhibit flock setpriv; do check "$c" "command -v $c"; done
+  for c in gpu-screen-recorder slurp tesseract wl-copy hyprpicker curl; do check "$c, for recording, text from the screen or lyrics" "command -v $c"; done
+  check "font for Japanese labels (Noto Sans CJK JP)" "[[ \$(fc-match 'Noto Sans CJK JP' family) == *CJK* ]]"
+  check "$config/quickshell/aryshell" "[[ -f '$config/quickshell/aryshell/shell.qml' ]]"
+  check "$config/hypr/aryshell" "[[ -f '$config/hypr/aryshell/init.lua' ]]"
+  check 'require("aryshell.init") in hyprland.lua' "grep -q '^require(\"aryshell.init\")' '$config/hypr/hyprland.lua'"
+  check "aryshell-lock.service, which starts a crashed lock screen again" "systemctl --user cat aryshell-lock.service"
+  check "Hyprland config without errors" "[[ -z \$(hyprctl configerrors | tr -d '[:space:]') ]]"
+  echo "mode     $(cat "$state/mode" 2>/dev/null || echo off)"
+  echo "notifications go to $(ps -o comm= -p "$(notifier)" 2>/dev/null || echo nobody)"
+  qs --version
+  exit $bad
+  ;;
+*) sed -n '2,/^set /s/^# *//p' "$0"; exit 1 ;;
+esac

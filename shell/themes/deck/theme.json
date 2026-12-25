@@ -1,0 +1,46 @@
+{
+  "id": "deck",
+  "face": "onair",
+  "order": 6,
+  "name": "command deck",
+  "kanji": "司令室",
+  "line": "a 1990s mecha control room",
+  "say": "Everything is a readout. One bracket marks the thing that has the lock, and only what is inside it is in colour.",
+  "changes": "desktop, bar, notifications, launcher, lock, the tactical map, icons, clock, cursor, fetch",
+  "prints": "grey behind the panels, in its own colours only inside the bracket",
+  "hangs": "in the bracket in the middle, and in grey over the whole screen",
+  "dark": {
+    "bg": "#0e0e0e", "card": "#151515", "fg": "#e8e6df", "muted": "#8f8f8f", "line": "#2a2a2a", "edge": "#4a4a4a",
+    "acc": "#c6ff00", "accText": "#c6ff00", "onAcc": "#0e0e0e", "lit": "#1b2204",
+    "warn": "#ffb000", "onWarn": "#0e0e0e", "track": "#2c2c2c", "ghost": "#1b1b1b", "panel": "#e60e0e0e",
+    "feed": "#a6000000"
+  },
+  "light": {
+    "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#62625e", "line": "#b9b5a8", "edge": "#8f8b7e",
+    "acc": "#7a9900", "accText": "#526a00", "lit": "#e4ecc4",
+    "warn": "#a84a00", "onWarn": "#ffffff", "track": "#d9d5c8", "ghost": "#e9e6db", "panel": "#edf6f4ee",
+    "feed": "#00ffffff"
+  },
+  "fonts": { "mono": "JetBrains Mono", "display": "JetBrains Mono", "serif": "Gelasio", "files": ["fonts/Gelasio.ttf"] },
+  "picture": "pilot.jpg", "pictures": { "pilot.jpg": { "eye": 0.44 } },
+  "eye": 614,
+  "hypr": true,
+  "bar": { "edge": "top", "size": 64 },
+  "widgets": ["clock", "machine", "hangar", "picture", "day", "sky", "orders", "audio"],
+  "apps": {
+    "dark": { "soft": "#b9b7b0", "8": "#8f8f8f", "select": "#1b2204" },
+    "light": { "onSlab": "#0e0e0e", "soft": "#4a4a46", "0": "#0e0e0e", "8": "#62625e", "10": "#7a9900", "select": "#e4ecc4" },
+    "border": 1, "tabs": "separator",
+    "prompt": "{#90}{path}{#}{git}{err}\n{#32}>{#} ",
+    "git": " {#32}{branch}{#}", "error": " {#33}exit {status}{#}",
+    "syntax": {"keyword": "accText bold", "string": "#ffb000", "number": "#ff6b4a", "function": "#5fe3d0", "type": "#9fc4ff bold", "comment": "muted"},
+    "files": { "view": "details", "row": 34, "glyph": 20, "size": 11, "mark": "bar" }
+  },
+  "parts": {
+    "window": ["tactical map", "every workspace on one map, the bracket has the lock"],
+    "icons": ["insignia", "one glyph in a bracketed frame"],
+    "clock": ["readout", "hours and minutes, and the seconds run beside them"],
+    "cursor": ["sight", "chartreuse, sharp, with a lock bracket"],
+    "fetch": ["readout", "gauges on one ruler and a status line"]
+  }
+}

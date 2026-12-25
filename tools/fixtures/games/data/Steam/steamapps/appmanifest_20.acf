@@ -1,0 +1,10 @@
+"AppState"
+{
+	"appid"		"20"
+	"name"		"The \"Quoted\" Game"
+	"LastPlayed"		"1700000000"
+	"UserConfig"
+	{
+		"language"		"english"
+	}
+}

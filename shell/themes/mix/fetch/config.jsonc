@@ -1,0 +1,35 @@
+// mix: koma. One panel with her face, held on pause between two fields. Three lines leave it, from her eyes,
+// her nose and her mouth, and every line of the fetch hangs on one of them. The mouth line is the memory in use.
+// Colours are palette slots only (see ../palette.json): 90 muted, 31 the eye line, 32 the cursor. The panel itself
+// uses 0 (ink) and 7 (paper), which do not change with the light version.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 0 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "90", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "default", "red": "default" } },
+    "percent": { "type": ["num", "bar"], "color": { "green": "default", "yellow": "default", "red": "default" } },
+    "bar": { "width": 38, "char": { "elapsed": "━", "total": "─" }, "border": null, "color": { "elapsed": null, "total": null } }
+  },
+  "modules": [
+    "break",
+    "break",
+    "break",
+    { "type": "title", "key": "    ", "format": "{#1}{user-name}/{host-name}{#0;32}_{#}" },
+    { "type": "uptime", "key": "    up ", "format": "{formatted}" },
+    { "type": "custom", "format": "{#31}━━━┯━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━{#}" },
+    { "type": "os", "key": "   │ os     ", "format": "{pretty-name} · Linux {kernel-release}" },
+    { "type": "wm", "key": "   │ wm     ", "format": "{pretty-name} {version} · {protocol-name}" },
+    { "type": "shell", "key": "   ╵ shell  ", "format": "{pretty-name} {version}" },
+    { "type": "cpu", "key": "     cpu    ", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature} · {temperature}{?}" },
+    { "type": "custom", "format": "────────────────────────────────────────────" },
+    { "type": "gpu", "key": "     gpu    ", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature} · {temperature}{?}" },
+    { "type": "memory", "key": " ", "percent": { "green": 70, "yellow": 90 }, "format": "\u001b[1D{percentage-bar} {percentage>4}" },
+    { "type": "memory", "key": "     mem    ", "format": "{used} of {total}" },
+    { "type": "disk", "key": "     disk   ", "folders": "/", "percent": { "type": ["num"], "green": 70, "yellow": 90 }, "format": "{size-used} of {size-total} · {size-percentage}" }
+  ]
+}

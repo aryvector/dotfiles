@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g stroke-linejoin="miter">
+<path d="M9 4h21l9 9v31H9z" fill="{{card}}" stroke="{{fg}}" stroke-width="3"/>
+<path d="M29 3v11h11z" fill="{{fg}}"/>
+<g fill="{{accText}}" stroke="none"><!-- sign --></g></g></svg>

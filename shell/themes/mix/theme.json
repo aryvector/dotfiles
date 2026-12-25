@@ -1,0 +1,40 @@
+{
+  "id": "mix",
+  "order": 8,
+  "name": "koma",
+  "kanji": "コマ",
+  "line": "a manga page on a paused tape",
+  "say": "koma, one frame. A manga page was recorded on tape and is held on pause: two fields at once, the second one red.",
+  "changes": "the red line of the night, the counter clock, the page of windows, ink icons, the plate in the bar",
+  "prints": "One face in ink and paper. The longer the night, the more the tape has taken of it.",
+  "hangs": "over the whole screen, the red line goes through the eyes",
+  "dark": {
+    "bg": "#0c0c0c", "card": "#121212", "fg": "#f0ece1", "muted": "#8f8c84", "line": "#3a3936", "ghost": "#1c1b1a",
+    "acc": "#cf1626", "onAcc": "#ffffff", "back": "#55524b", "cursor": "#c6ff00", "deep": "#cf1626"
+  },
+  "light": {
+    "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#66645e", "line": "#b9b6ad", "ghost": "#e6e3d9",
+    "acc": "#b51220", "back": "#b5b1a7", "cursor": "#5a7300", "deep": "#b51220"
+  },
+  "fonts": { "mono": "JetBrains Mono", "serif": "Gelasio", "display": "Gelasio", "files": ["fonts/Gelasio.ttf", "fonts/Gelasio-Italic.ttf"] },
+  "picture": "page.png",
+  "eye": 430, "cut": 170,
+  "bar": { "edge": "bottom", "size": 64 },
+  "hypr": true,
+  "widgets": ["clock", "date", "plan", "music", "machine", "night"],
+  "parts": {
+    "window": ["koma okuri", "frame by frame: every window of the workspace is one koma of the page"],
+    "icons": ["koma", "an ink square, the app in paper, one field line missing"],
+    "clock": ["tape counter", "bold figures that sit on the red line"],
+    "cursor": ["two fields", "paper with an ink edge, one field slipped aside and red"],
+    "fetch": ["held on pause", "her face in one panel, and three lines that leave it"]
+  },
+  "apps": {
+    "dark": { "accText": "#f0ece1", "slab": "#cf1626", "onSlab": "#ffffff", "head": "#0c0c0c", "onHead": "#f0ece1", "edge": "#f0ece1", "soft": "#b9c98a", "0": "#0c0c0c", "1": "#cf1626", "2": "#c6ff00", "7": "#f0ece1", "boxCpu": "#cf1626", "win": "#181817", "list": "#0f0f0e", "select": "#23221f" },
+    "light": { "accText": "#1a1a1a", "slab": "#b51220", "onSlab": "#ffffff", "head": "#f6f4ee", "onHead": "#1a1a1a", "edge": "#1a1a1a", "soft": "#4d6400", "1": "#b51220", "2": "#5a7300", "boxCpu": "#b51220", "win": "#eceae1", "select": "#e6e3d9" },
+    "prompt": "{#90}{user}{#} {path}{git}{err} {#1;32}>{#} ",
+    "git": " {#90}· {branch}{#}", "error": " {#1;31}‖ {status}{#}",
+    "syntax": {"keyword": "#ff5c68 bold", "string": "#b9c98a", "number": "#f2b872", "function": "fg bold", "type": "#8fc9d6 bold", "comment": "muted italic"},
+    "files": { "view": "icons", "icon": 128, "size": 11, "mark": "frame" }
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+<path d="M6 7L124 6L123 124L7 123Z" fill="#fff"/>
+<g transform="translate(64 64) scale(.8) translate(-64 -64)" stroke-linejoin="round" stroke-linecap="round">
+<path d="M20 64a44 44 0 1 0 88 0a44 44 0 1 0 -88 0Z" fill="#000"/><path d="M61 50a19 19 0 1 0 38 0a19 19 0 1 0 -38 0Z" fill="#fff"/><path d="M32 84a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" fill="#fff"/><path d="M37.8 77.5L70.4 39.8L89.6 60.2L50.2 90.5Z" fill="#fff"/><path d="M70.5 50a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0Z" fill="#000"/><path d="M39.5 84a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z" fill="#000"/>
+</g><path d="M68 0l5 9l6 -9Z" fill="#000"/><path d="M128 58l-9 4l9 6Z" fill="#000"/></mask></defs>
+<rect width="128" height="128" fill="#0e0e0e" mask="url(#k)"/>
+</svg>

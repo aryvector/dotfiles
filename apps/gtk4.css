@@ -1,0 +1,37 @@
+/* {{name}}, dark and light in one file: GTK 4 reads it once, when a program starts, and then picks the side by itself.
+   Made by aryshell from theme.json: change it there. */
+:root {
+{{> gtk4-colours.css dark}}
+  --accent-color: var(--ary-accText); --accent-bg-color: var(--ary-slab); --accent-fg-color: var(--ary-onSlab);
+  --destructive-color: var(--ary-red); --destructive-bg-color: var(--ary-red); --destructive-fg-color: var(--ary-onRed);
+  --error-color: var(--ary-red); --error-bg-color: var(--ary-red); --error-fg-color: var(--ary-onRed); --warning-color: var(--ary-amber);
+  --window-bg-color: var(--ary-bg); --window-fg-color: var(--ary-fg); --view-bg-color: var(--ary-bg); --view-fg-color: var(--ary-fg);
+  --headerbar-bg-color: var(--ary-head); --headerbar-fg-color: var(--ary-onHead); --headerbar-border-color: var(--ary-edge); --headerbar-backdrop-color: var(--ary-head); --headerbar-shade-color: transparent; --headerbar-darker-shade-color: transparent;
+  --sidebar-bg-color: var(--ary-card); --sidebar-fg-color: var(--ary-fg); --sidebar-backdrop-color: var(--ary-card); --sidebar-border-color: var(--ary-line);
+  --secondary-sidebar-bg-color: var(--ary-bg); --secondary-sidebar-fg-color: var(--ary-fg); --secondary-sidebar-backdrop-color: var(--ary-bg);
+  --card-bg-color: var(--ary-card); --card-fg-color: var(--ary-fg); --card-shade-color: var(--ary-line);
+  --dialog-bg-color: var(--ary-bg); --dialog-fg-color: var(--ary-fg); --popover-bg-color: var(--ary-card); --popover-fg-color: var(--ary-fg);
+  --thumbnail-bg-color: var(--ary-card); --thumbnail-fg-color: var(--ary-fg); --dim-opacity: .75; --border-opacity: 40%; --window-radius: {{radius}}px;
+}
+@media (prefers-color-scheme: light) { :root {
+{{> gtk4-colours.css light}}
+} }
+
+{{> gtk.css var}}
+
+/* GTK 4 only */
+window.background { background-color: var(--ary-bg); color: var(--ary-fg); }
+headerbar *, .top-bar *, .titlebar:backdrop { filter: none; }
+window, window.csd, window.background, dialog.background, .dialog-action-area, sheet { border-radius: 0; }
+headerbar windowtitle, headerbar .title { transform: skewX(-{{lean}}deg); }
+headerbar windowcontrols > button { background: transparent; }
+.dim-label, .dimmed { color: var(--ary-muted); opacity: 1; }
+.card, .boxed-list, list.boxed-list { border-radius: {{radius}}px; border: {{border}}px solid var(--ary-edge); box-shadow: none; }
+.boxed-list > row { border-radius: 0; border-bottom: 1px solid var(--ary-line); }
+.pill, .circular { border-radius: {{radius}}px; }
+popover > arrow { background: var(--ary-card); }
+toast { border-radius: {{radius}}px; background: var(--ary-head); color: var(--ary-onHead); }
+.navigation-sidebar > row { border-radius: {{radius}}px; }
+.navigation-sidebar > row:hover, .boxed-list > row.activatable:hover, row.activatable:hover:not(:selected) { background: var(--ary-ghost); }
+.view text { background: var(--ary-bg); }
+textview, textview > text { background: var(--ary-bg); }

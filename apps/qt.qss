@@ -1,0 +1,43 @@
+/* {{name}}, {{look}}. Made by aryshell from theme.json: change it there. */
+/* Colours by their role in the palette: Files and other KDE programs keep the palette they started with, and an open
+   window must not become half dark and half light. The toolbar has the colour of the window, as its icons are painted for that. */
+QMenu, QMenuBar, QToolBar, QTabBar, QStatusBar, QPushButton, QLineEdit, QComboBox, QHeaderView, QToolTip, QDockWidget { font-family: "{{mono}}"; }
+QToolBar { background: palette(window); color: palette(window-text); border: none; border-bottom: 1px solid rgba(128, 128, 128, 70); padding: 4px; spacing: 4px; }
+QToolBar QToolButton { background: transparent; color: palette(window-text); border: {{border}}px solid transparent; border-radius: {{radius}}px; padding: 4px; font-weight: bold; }
+QToolBar QToolButton:hover { border-color: {{qtEdge}}; }
+QToolBar QToolButton:checked, QToolBar QToolButton:pressed { border-color: palette(link); background: palette(alternate-base); }
+QMenuBar { background: palette(window); color: palette(window-text); }
+QMenuBar::item { background: transparent; padding: 6px 10px; }
+QMenuBar::item:selected { background: palette(highlight); color: palette(highlighted-text); }
+QMenu { background: palette(button); color: palette(window-text); border: {{border}}px solid {{qtEdge}}; padding: 4px; }
+QMenu::item { padding: 6px 28px 6px 12px; background: transparent; }
+QMenu::item:selected { background: palette(highlight); color: palette(highlighted-text); }
+QMenu::item:disabled { color: palette(placeholder-text); }
+QMenu::separator { height: {{border}}px; background: palette(midlight); margin: 4px 8px; }
+QTabBar::tab { background: palette(window); color: palette(window-text); border: {{border}}px solid palette(midlight); border-radius: 0; padding: 6px 16px; font-weight: bold; }
+QTabBar::tab:selected { background: palette(highlight); color: palette(highlighted-text); border-color: palette(link); }
+QTabBar::tab:hover:!selected { border-color: {{qtEdge}}; }
+QPushButton { background: palette(button); color: palette(window-text); border: {{border}}px solid {{qtEdge}}; border-radius: {{radius}}px; padding: 6px 16px; font-weight: bold; }
+QPushButton:hover { background: palette(window-text); color: palette(window); }
+QPushButton:default, QPushButton:checked, QPushButton:pressed { background: palette(highlight); color: palette(highlighted-text); border-color: palette(link); }
+QPushButton:disabled { color: palette(placeholder-text); border-color: palette(midlight); }
+QLineEdit { background: palette(window); color: palette(window-text); border: {{border}}px solid {{qtEdge}}; border-radius: {{radius}}px; padding: 4px 8px; selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }
+QLineEdit:focus { border-color: palette(link); }
+QStatusBar { background: palette(window); color: palette(window-text); border-top: {{border}}px solid {{qtEdge}}; }
+QStatusBar::item { border: none; }
+QHeaderView::section { background: palette(window); color: palette(window-text); border: none; border-bottom: {{border}}px solid {{qtEdge}}; padding: 4px 8px; font-weight: bold; }
+QScrollBar { background: palette(window); border: none; }
+QScrollBar:vertical { width: 12px; }
+QScrollBar:horizontal { height: 12px; }
+QScrollBar::handle { background: palette(placeholder-text); border: 3px solid palette(window); border-radius: {{radius}}px; min-height: 32px; min-width: 32px; }
+QScrollBar::handle:hover { background: palette(link); }
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; border: none; width: 0; height: 0; }
+QProgressBar { background: palette(midlight); color: palette(window-text); border: none; border-radius: {{radius}}px; text-align: center; }
+QProgressBar::chunk { background: palette(link); }
+QToolTip { background: {{head}}; color: {{onHead}}; border: {{border}}px solid {{edge}}; padding: 4px; }
+QDockWidget::title { background: palette(window); color: palette(placeholder-text); padding: 6px; }
+/* The file manager. */
+KUrlNavigator { background: transparent; border: none; }
+KFilePlacesView { background: palette(window); border: none; border-right: 1px solid rgba(128, 128, 128, 70); font-family: "{{words}}"; }
+KFilePlacesView::item:selected { background: palette(highlight); color: palette(highlighted-text); {{mark}} }
+KFilePlacesView::item:hover:!selected { background: rgba(128, 128, 128, 36); }

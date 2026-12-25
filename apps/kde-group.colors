@@ -1,0 +1,9 @@
+DecorationFocus={{accText|rgb}}
+DecorationHover={{accText|rgb}}
+ForegroundActive={{accText|rgb}}
+ForegroundInactive={{muted|rgb}}
+ForegroundLink={{accText|rgb}}
+ForegroundNegative={{red|rgb}}
+ForegroundNeutral={{amber|rgb}}
+ForegroundPositive={{c2|rgb}}
+ForegroundVisited={{c5|rgb}}

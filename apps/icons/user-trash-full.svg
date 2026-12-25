@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g transform="translate(24 24) skewX(-{{lean}}) translate(-24 -24)">
+<path d="M12 14l6-10 8 5 9-4 2 9z" fill="{{accText}}"/><path d="M10 15h28l-3 29H13z" fill="{{card}}" stroke="{{fg}}" stroke-width="3"/><path d="M6 13h36v4H6z" fill="{{fg}}"/>
+<path d="M18 22h3v16h-3zM27 22h3v16h-3z" fill="{{accText}}"/></g></svg>

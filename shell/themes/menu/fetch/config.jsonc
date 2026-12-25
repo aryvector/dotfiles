@@ -1,0 +1,35 @@
+// main menu: the status screen of a role-playing character. The slab says STATUS, the blue stripe runs down
+// the whole fetch, and every row starts one cell further left than the row above, so the list leans with it.
+// Colours are palette slots only (see ../palette.json): 94 the stripe, 30;102 ink on the slab, 92 slab colour.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "position": "top", "padding": { "top": 0, "left": 1, "right": 0 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "90", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "percent": { "type": ["num", "bar"] },
+    "bar": { "width": 16, "char": { "elapsed": "█", "total": "▁" }, "border": null, "color": { "elapsed": null, "total": null } },
+    "constants": [
+      // {$1}: the stripe
+      "\u001b[94m◢██◤\u001b[m ",
+      // {$2}: the selected row, a slab 50 cells long, then back to its start
+      "\u001b[92m◢\u001b[30;102m                                                \u001b[m\u001b[92m◤\u001b[m\u001b[48D"
+    ]
+  },
+  "modules": [
+    { "type": "title", "key": " ", "format": "           {$1}{$2}{#30;102}01 {#1;30;102}NAME   {user-name}@{host-name}{#}" },
+    { "type": "os", "key": " ", "format": "          {$1} {#90}02 {#0;1}CLASS  {#}{pretty-name} · linux {kernel-release}" },
+    { "type": "wm", "key": " ", "format": "         {$1} {#90}03 {#0;1}WORLD  {#}{pretty-name} {version}" },
+    { "type": "shell", "key": " ", "format": "        {$1} {#90}04 {#0;1}SHELL  {#}{pretty-name} {version}" },
+    { "type": "uptime", "key": " ", "format": "       {$1} {#90}05 {#0;1}TIME   {#}{formatted} played" },
+    { "type": "memory", "key": " ", "format": "      {$1} {#90}06 {#0;1}MEM    {#32}{percentage-bar}{#}  {used} / {total}" },
+    { "type": "disk", "key": " ", "folders": "/", "format": "     {$1} {#90}07 {#0;1}DISK   {#32}{size-percentage-bar}{#}  {size-used} / {size-total}" },
+    { "type": "cpu", "key": " ", "format": "    {$1} {#90}08 {#0;1}CPU    {#}{name}" },
+    { "type": "gpu", "key": " ", "hideType": "integrated", "format": "   {$1} {#90}09 {#0;1}GPU    {#}{name}" },
+    { "type": "display", "key": " ", "format": "  {$1} {#90}10 {#0;1}VIEW   {#}{width} × {height} · {refresh-rate} hz" },
+    { "type": "packages", "key": " ", "format": " {$1} {#90}11 {#0;1}ITEMS  {#}{all} packages" }
+  ]
+}

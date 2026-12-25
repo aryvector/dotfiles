@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+<path d="M3 4L121 3L120 121L4 120Z" fill="#fff"/>
+<g transform="translate(64 64) scale(.8) translate(-64 -64)" stroke-linejoin="round" stroke-linecap="round">
+<path d="M96 56L108.4 57L108.4 71L96 72L92.3 81L100.4 90.5L90.5 100.4L81 92.3L72 96L71 108.4L57 108.4L56 96L47 92.3L37.5 100.4L27.6 90.5L35.7 81L32 72L19.6 71L19.6 57L32 56L35.7 47L27.6 37.5L37.5 27.6L47 35.7L56 32L57 19.6L71 19.6L72 32L81 35.7L90.5 27.6L100.4 37.5L92.3 47Z" fill="#000"/><path d="M51 64a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z" fill="#fff"/>
+</g><path d="M25 0l5 6l6 -6Z" fill="#000"/><path d="M128 53l-6 4l6 6Z" fill="#000"/></mask></defs>
+<path d="M3 4L121 3L120 121L4 120Z" fill="#0e0e0e"/>
+<rect width="128" height="128" fill="#c6ff00" mask="url(#k)"/>
+</svg>

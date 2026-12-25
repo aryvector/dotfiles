@@ -1,0 +1,33 @@
+// closedown, in the colour "plate": the station's test card after closedown. One eye is pressed to the centre
+// circle; beside it the card's gratings, the machine, and the grey wedge with the one warm bar.
+// Colours are palette slots only (see ../palette.json): 90 muted, 33 the one warm colour, 32 the cursor.
+// The eye uses 0 (the field), 7 (the lamp) and 14 (skin), which do not change with the light version.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 0 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "90", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "default", "red": "31" } },
+    "percent": { "type": ["num", "bar", "num-color"], "color": { "green": "default", "yellow": "default", "red": "31" } },
+    "bar": { "width": 10, "char": { "elapsed": "▆", "total": "▂" }, "border": null, "color": { "elapsed": null, "total": "90" } }
+  },
+  "modules": [
+    "break",
+    "break",
+    "break",
+    { "type": "title", "key": "\u001b[35G", "format": "{#1}{user-name}/{host-name}{#0;32}_{#}" },
+    { "type": "uptime", "key": "\u001b[35Gup      ", "format": "{formatted}" },
+    { "type": "os", "key": "\u001b[35Gos      ", "format": "{pretty-name} · Linux {kernel-release}" },
+    { "type": "wm", "key": "\u001b[35Gwm      ", "format": "{pretty-name} {version} · {protocol-name}" },
+    { "type": "shell", "key": "\u001b[35Gshell   ", "format": "{pretty-name} {version}" },
+    { "type": "display", "key": "\u001b[35Gscreen  ", "format": "{width} × {height} · {refresh-rate} hz" },
+    { "type": "cpu", "key": "\u001b[35Gcpu     ", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature} · {temperature}{?}" },
+    { "type": "gpu", "key": "\u001b[35Ggpu     ", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature} · {temperature}{?}" },
+    { "type": "memory", "key": "\u001b[35Gmem     ", "percent": { "green": 70, "yellow": 90 }, "format": "{percentage-bar} {percentage>4}  {used} of {total}" },
+    { "type": "disk", "key": "\u001b[35Gdisk    ", "folders": "/", "percent": { "green": 70, "yellow": 90 }, "format": "{size-percentage-bar} {size-percentage>4}  {size-used} of {size-total}" }
+  ]
+}

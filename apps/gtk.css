@@ -1,0 +1,69 @@
+/* What GTK 3 and GTK 4 share. Straight boxes with a line round them, a strong title strip, one colour for "chosen". */
+* { outline-color: {{accText}}; }
+window, popover, menu, tooltip, dialog { font-family: "{{mono}}", monospace; }
+.monospace, textview.monospace { font-family: "{{mono}}", monospace; }
+
+headerbar, .titlebar:not(headerbar) {
+  background: {{head}}; color: {{onHead}}; border-radius: 0; box-shadow: none;
+  border-bottom: {{border}}px solid {{edge}}; min-height: 40px;
+}
+headerbar .title, headerbar label.title {
+  font-family: "{{display}}", "Noto Sans CJK JP", sans-serif; font-weight: normal; font-size: 20px; text-transform: {{case}}; color: {{onHead}};
+}
+label.title-1, label.title-2, label.title-3, label.title-4 { font-family: "{{display}}", "Noto Sans CJK JP", sans-serif; font-weight: normal; text-transform: {{case}}; }
+headerbar .subtitle { font-size: 12px; color: {{onHead}}; opacity: 1; }
+headerbar button, headerbar button.text-button, headerbar button.image-button, headerbar button.toggle {
+  background: transparent; color: {{onHead}}; border: {{border}}px solid transparent; border-radius: {{radius}}px; box-shadow: none; font-weight: bold;
+}
+headerbar button:hover, headerbar button.text-button:hover, headerbar button.image-button:hover { background: {{onHead}}; color: {{head}}; }
+headerbar button:checked, headerbar button.text-button:checked, headerbar button.image-button:checked, headerbar button.text-button:active, headerbar button.image-button:active { background: {{slab}}; color: {{onSlab}}; border-color: {{onHead}}; }
+headerbar button.suggested-action, headerbar button.suggested-action.text-button { background: {{slab}}; color: {{onSlab}}; border-color: {{onHead}}; }
+headerbar button.destructive-action, headerbar button.destructive-action.text-button { background: {{red}}; color: {{onRed}}; border-color: {{onHead}}; }
+headerbar:backdrop, headerbar:backdrop * { opacity: 1; }
+headerbar button:disabled { color: {{onHead}}; opacity: .55; }
+headerbar entry { background: {{bg}}; color: {{fg}}; }
+
+button { border-radius: {{radius}}px; }
+button.text-button, button.image-button, spinbutton, combobox button, dropdown > button {
+  border: {{border}}px solid {{edge}}; background: {{card}}; color: {{fg}}; box-shadow: none; font-weight: bold;
+}
+button.text-button:hover, button.image-button:hover, combobox button:hover, dropdown > button:hover { background: {{fg}}; color: {{bg}}; }
+button.text-button:active, button.text-button:checked, button.image-button:active, button.image-button:checked { background: {{slab}}; color: {{onSlab}}; }
+button.flat { border-color: transparent; background: transparent; }
+button.flat:hover { background: {{ghost}}; color: {{fg}}; }
+button.flat:checked { background: {{slab}}; color: {{onSlab}}; }
+button.suggested-action, button.suggested-action.text-button { background: {{slab}}; color: {{onSlab}}; border: {{border}}px solid {{slab}}; }
+button.suggested-action:hover { background: {{fg}}; color: {{bg}}; border-color: {{fg}}; }
+button.destructive-action, button.destructive-action.text-button { background: {{red}}; color: {{onRed}}; border: {{border}}px solid {{red}}; }
+
+entry, spinbutton { border-radius: {{radius}}px; border: {{border}}px solid {{edge}}; background: {{bg}}; color: {{fg}}; box-shadow: none; }
+spinbutton entry, spinbutton > text { border: none; }
+entry:focus, entry:focus-within, spinbutton:focus-within { border-color: {{accText}}; }
+entry selection, textview text selection, label selection { background: {{slab}}; color: {{onSlab}}; }
+
+check, radio { border: {{border}}px solid {{fg}}; background: transparent; box-shadow: none; }
+check { border-radius: {{radius}}px; }
+check:checked, radio:checked, check:indeterminate { background: {{slab}}; color: {{onSlab}}; border-color: {{slab}}; }
+switch { border-radius: {{radius}}px; border: {{border}}px solid {{fg}}; background: transparent; box-shadow: none; }
+switch slider { border-radius: {{radius}}px; background: {{fg}}; box-shadow: none; border: none; }
+switch:checked { background: {{slab}}; border-color: {{slab}}; }
+switch:checked slider { background: {{onSlab}}; }
+
+progressbar trough, scale trough, levelbar trough { border-radius: {{radius}}px; background: {{line}}; min-height: 8px; }
+progressbar progress, scale highlight, levelbar block.filled { border-radius: {{radius}}px; background: {{accText}}; min-height: 8px; }
+scale slider { border-radius: {{radius}}px; background: {{fg}}; border: none; box-shadow: none; min-width: 10px; min-height: 20px; }
+scrollbar slider { border-radius: {{radius}}px; background: {{muted}}; }
+scrollbar slider:hover { background: {{accText}}; }
+
+notebook > header { background: {{bg}}; border-color: {{edge}}; }
+notebook > header tab { border-radius: 0; color: {{fg}}; font-weight: bold; }
+notebook > header tab:checked { background: {{slab}}; color: {{onSlab}}; box-shadow: none; }
+
+row:selected, treeview.view:selected, iconview:selected, .view:selected, flowboxchild:selected, listview > row:selected, columnview row:selected { background: {{slab}}; color: {{onSlab}}; border-radius: {{radius}}px; }
+row:selected label { color: {{onSlab}}; }
+treeview.view header button, columnview header button { font-weight: bold; background: {{bg}}; color: {{muted}}; border-radius: 0; border-bottom: {{border}}px solid {{edge}}; }
+
+menu, .context-menu, popover > contents, popover.background { background: {{card}}; color: {{fg}}; border: {{border}}px solid {{edge}}; border-radius: {{radius}}px; }
+menu menuitem:hover, menubar > menuitem:hover, modelbutton:hover { background: {{slab}}; color: {{onSlab}}; border-radius: {{radius}}px; }
+tooltip, tooltip.background { background: {{head}}; color: {{onHead}}; border-radius: {{radius}}px; border: {{border}}px solid {{edge}}; }
+tooltip label { color: {{onHead}}; }

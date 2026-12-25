@@ -1,0 +1,31 @@
+// index_: the fetch as one more page of the site. A breadcrumb, two sentences, two // sections.
+// Colours are palette slots only (see ../palette.json): 90 muted, 32 accent.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 3 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "90", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "32", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num"] }
+  },
+  "modules": [
+    { "type": "title", "format": "{#1}{user-name}{#0;32}/{#0;1}{host-name}{#0;32}_{#}  {#90}/ machine{#}" },
+    { "type": "custom", "format": "──────────────────────────────────────────────────" },
+    { "type": "os", "key": " ", "format": "{#3}this machine runs {pretty-name} on linux {kernel-release}.{#}" },
+    { "type": "uptime", "key": " ", "format": "{#3;90}it has been awake for {formatted}.{#}" },
+    "break",
+    { "type": "packages", "key": " ", "format": "{#90}// session ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ {#32}{all>5} packages →{#}" },
+    { "type": "wm", "key": "wm      · ", "format": "{pretty-name} {version} · {protocol-name}" },
+    { "type": "shell", "key": "shell   · ", "format": "{pretty-name} {version}" },
+    { "type": "display", "key": "screen  · ", "format": "{width} × {height} · {refresh-rate} hz" },
+    { "type": "cpu", "key": " ", "temp": { "green": 80, "yellow": 92 }, "format": "{#90}// machine ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌{?temperature} {#32}cpu at {temperature>4}{#32} →{?}{/temperature}╌╌╌╌╌╌╌╌╌╌╌╌╌╌{/}{#}" },
+    { "type": "cpu", "key": "cpu     · ", "format": "{name} · {cores-physical} cores" },
+    { "type": "gpu", "key": "gpu     · ", "hideType": "integrated", "format": "{name}" },
+    { "type": "memory", "key": "memory  · ", "format": "{used} of {total} · {percentage}" },
+    { "type": "disk", "key": "disk    · ", "folders": "/", "format": "{size-used} of {size-total} · {size-percentage}" }
+  ]
+}

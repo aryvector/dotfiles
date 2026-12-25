@@ -1,0 +1,38 @@
+// torn: her face on a paused tape, cut into three bands that have slid sideways. Where a band was, the ground shows,
+// and the fetch is written on the ground. The clock is as tall as her eyes; it tells when this terminal opened.
+// The logo is the whole picture, 78 wide. Every module writes into it at a fixed column, and the clock is drawn
+// upwards from its last row, so the rows it writes on are already there (also in a pipe).
+// Colours are palette slots only (see ../palette.json): 105 the ground (wound red at night, paper by day),
+// 39 text, 35 muted text on the ground, 32 the cursor. Nothing turns red here: red is the slash.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 0 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "35", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "default", "red": "default" } },
+    "percent": { "type": ["num"], "color": { "green": "default", "yellow": "default", "red": "default" } }
+  },
+  "modules": [
+    { "type": "title", "key": "\u001b[43G", "format": "{#0;1;39;105}{user-name}/{host-name}{#0;32;105}_{#}" },
+    { "type": "os", "key": "\u001b[43G\u001b[35;105mos   ", "format": "{#0;1;39;105}{pretty-name} · Linux {kernel-release}{#}" },
+    { "type": "wm", "key": "\u001b[43G\u001b[35;105mwm   ", "format": "{#0;1;39;105}{pretty-name} {version} · {protocol-name}{#}" },
+    { "type": "shell", "key": "\u001b[43G\u001b[35;105msh   ", "format": "{#0;1;39;105}{pretty-name} {version}{#}" },
+    "break",
+    { "type": "command", "key": "\u001b[5G", "shell": "/bin/sh",
+      "text": "t=$(date +%H:%M); F=██████ L='██    ' R='    ██' B='██  ██' M='  ██  ' N='████  '; a=; b=; c=; d=; e=; while [ -n \"$t\" ]; do k=${t%\"${t#?}\"}; t=${t#?}; case $k in 0) a=\"$a$F \" b=\"$b$B \" c=\"$c$B \" d=\"$d$B \" e=\"$e$F \";; 1) a=\"$a$M \" b=\"$b$N \" c=\"$c$M \" d=\"$d$M \" e=\"$e$F \";; 2) a=\"$a$F \" b=\"$b$R \" c=\"$c$F \" d=\"$d$L \" e=\"$e$F \";; 3) a=\"$a$F \" b=\"$b$R \" c=\"$c$F \" d=\"$d$R \" e=\"$e$F \";; 4) a=\"$a$B \" b=\"$b$B \" c=\"$c$F \" d=\"$d$R \" e=\"$e$R \";; 5) a=\"$a$F \" b=\"$b$L \" c=\"$c$F \" d=\"$d$R \" e=\"$e$F \";; 6) a=\"$a$F \" b=\"$b$L \" c=\"$c$F \" d=\"$d$B \" e=\"$e$F \";; 7) a=\"$a$F \" b=\"$b$R \" c=\"$c$R \" d=\"$d$R \" e=\"$e$R \";; 8) a=\"$a$F \" b=\"$b$B \" c=\"$c$F \" d=\"$d$B \" e=\"$e$F \";; 9) a=\"$a$F \" b=\"$b$B \" c=\"$c$F \" d=\"$d$R \" e=\"$e$F \";; :) a=\"$a   \" b=\"$b██ \" c=\"$c   \" d=\"$d██ \" e=\"$e   \";; esac; done; printf '\\033[4A\\033[5G\u001b[39;105m%s\\033[1B\\033[5G%s\\033[1B\\033[5G%s\\033[1B\\033[5G%s\\033[1B\\033[5G%s\\033[m' \"$a\" \"$b\" \"$c\" \"$d\" \"$e\"" },
+    { "type": "uptime", "key": "\u001b[5G\u001b[35;105mup ", "format": "{#0;39;105}{formatted}{#}" },
+    "break",
+    "break",
+    "break",
+    "break",
+    "break",
+    { "type": "cpu", "key": "\u001b[46G\u001b[35;105mcpu  ", "temp": { "green": 80, "yellow": 92 }, "format": "{#0;1;39;105}{name}{?temperature} · {temperature}{?}{#}" },
+    { "type": "gpu", "key": "\u001b[46G\u001b[35;105mgpu  ", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{#0;1;39;105}{name}{?temperature} · {temperature}{?}{#}" },
+    { "type": "memory", "key": "\u001b[46G\u001b[35;105mmem  ", "percent": { "green": 70, "yellow": 90 }, "format": "{#0;1;39;105}{used} of {total} · {percentage}{#}" },
+    { "type": "disk", "key": "\u001b[46G\u001b[35;105mdisk ", "folders": "/", "percent": { "green": 70, "yellow": 90 }, "format": "{#0;1;39;105}{size-used} of {size-total} · {size-percentage}{#}" }
+  ]
+}

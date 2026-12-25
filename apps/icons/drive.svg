@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M6 14h36v22H6z" fill="{{card}}" stroke="{{fg}}" stroke-width="3"/><path d="M6 27h36v9H6z" fill="{{fg}}"/><path d="M31 30h6v3h-6z" fill="{{accText}}"/></svg>

@@ -1,0 +1,41 @@
+{
+  "id": "wired",
+  "face": "loop",
+  "order": 9,
+  "name": "wired",
+  "kanji": "ワイヤード",
+  "line": "a lonely late-night computer",
+  "say": "A lonely late-night computer. The bar is a power line: every workspace is a pole, and your windows hang on the wire.",
+  "changes": "the power line for a bar, windows hung from it, pixel icons, the dot clock, launcher, lock",
+  "prints": "Anime frames in one green, drawn in dots. They fade out into the dark or into the paper.",
+  "hangs": "on the left, behind the wires, up to the pole",
+  "dark": {
+    "bg": "#0e0e0e", "card": "#151515", "fg": "#e8e6df", "muted": "#8a8a8a", "line": "#2a2a2a", "ghost": "#1d210d",
+    "acc": "#c6ff00", "onAcc": "#0e0e0e", "tone": "#c6ff00", "dim": "#5f7a00", "wire": "#c6ff00", "empty": "#2a2a2a", "rec": "#ff4438"
+  },
+  "light": {
+    "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#646464", "line": "#1a1a1a", "ghost": "#e7e9d1",
+    "acc": "#5a7300", "onAcc": "#f6f4ee", "tone": "#7a9900", "dim": "#7a9900", "wire": "#1a1a1a", "empty": "#d9d5c8", "rec": "#d3271c"
+  },
+  "fonts": { "mono": "JetBrains Mono", "display": "DotGothic16", "files": ["fonts/DotGothic16-Regular.ttf"] },
+  "picture": "balcony.png",
+  "eye": 475, "cut": 170,
+  "bar": { "edge": "top", "size": 64 },
+  "hypr": true,
+  "widgets": ["clock", "date", "machine", "music", "plan", "wires", "keys"],
+  "parts": {
+    "window": ["the whole wire", "it drops down from the bar, and the windows of the chosen pole hang on it"],
+    "icons": ["nodes", "two tones of light on a grid of 32"],
+    "clock": ["pixel clock", "figures of 16 dots, and a colon that is lit"],
+    "cursor": ["pixel arrow", "cut on the same grid as the pictures"],
+    "fetch": ["node", "this machine is a node, and everything in it hangs on the wire"]
+  },
+  "apps": {
+    "dark": { "accText": "#c6ff00", "slab": "#c6ff00", "onSlab": "#0e0e0e", "head": "#151515", "onHead": "#e8e6df", "edge": "#c6ff00", "soft": "#b9b5a3", "0": "#0e0e0e", "2": "#c6ff00", "7": "#e8e6df", "boxCpu": "#5f7a00", "select": "#1f2410" },
+    "light": { "accText": "#5a7300", "slab": "#5a7300", "onSlab": "#ffffff", "head": "#ffffff", "onHead": "#1a1a1a", "edge": "#1a1a1a", "soft": "#5e5a49", "2": "#5a7300", "boxCpu": "#7a9900", "select": "#e3e7c4" },
+    "prompt": "{#32}{user} {path}{git}{err}{#32}>{#} ",
+    "git": " ({branch})", "error": " {#1;31}[{status}]{#}",
+    "syntax": {"keyword": "accText", "string": "#8fe0c0", "number": "#ff7a6e", "function": "#7fc8ff", "type": "#c3a6ff", "comment": "muted"},
+    "files": { "view": "details", "row": 34, "glyph": 16, "size": 11, "mark": "bar" }
+  }
+}

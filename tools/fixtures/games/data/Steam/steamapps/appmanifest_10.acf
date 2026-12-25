@@ -1,0 +1,10 @@
+"AppState"
+{
+	"appid"		"10"
+	"name"		"Stone Ring"
+	"LastPlayed"		"0"
+	"UserConfig"
+	{
+		"language"		"english"
+	}
+}

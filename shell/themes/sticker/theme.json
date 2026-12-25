@@ -1,0 +1,43 @@
+{
+  "id": "sticker",
+  "order": 5,
+  "name": "sticker shell", "kanji": "シール",
+  "line": "ink, tape, stickers, a mascot",
+  "say": "A cutting mat full of stickers. Every app is one, notes are paper under tape, and blink's face shows how the machine is doing.",
+  "changes": "the mat, the stickers in the dock, the fan of windows, the tape, blink",
+  "prints": "A cut-out figure gets the white edge of a die-cut sticker. Any other picture becomes a sticker with four corners.",
+  "hangs": "on the right half of the mat, in front of the chartreuse circle",
+  "dark": {
+    "bg": "#121214", "grid": "#1c1c20", "burst": "#1f1f24", "card": "#1d1d22", "raised": "#26262c", "win": "#17171b",
+    "fg": "#f6efdc", "muted": "#aba79c", "line": "#3a3a42", "edge": "#f6efdc", "ghost": "#1f1f24", "shade": "#000000", "faint": "#8a8a94",
+    "acc": "#c6ff00", "pink": "#ff6f91", "blue": "#74d3ff", "cream": "#f6efdc", "paper": "#f6efdc", "ink": "#0d0d0f", "white": "#fffdf5",
+    "accText": "#c6ff00", "pinkText": "#ff6f91", "blueText": "#74d3ff", "veil": "#b80a0a0c"
+  },
+  "light": {
+    "bg": "#f1ecdf", "grid": "#e3ddcc", "burst": "#e5dfce", "card": "#fffdf6", "raised": "#f6efdc", "win": "#fffdf6",
+    "fg": "#0d0d0f", "muted": "#5c594f", "line": "#0d0d0f", "edge": "#0d0d0f", "ghost": "#e5dfce", "shade": "#0d0d0f", "faint": "#8b8672", "paper": "#fffdf6",
+    "accText": "#4d6400", "pinkText": "#b81f48", "blueText": "#0a668f", "veil": "#c8f1ecdf"
+  },
+  "fonts": { "mono": "JetBrains Mono", "display": "Gelasio", "files": ["fonts/Gelasio.ttf"] },
+  "apps": {
+    "dark": { "bg": "#17171b", "card": "#1d1d22", "edge": "#f6efdc", "soft": "#c9c3b2", "0": "#0d0d0f", "4": "#74d3ff", "5": "#ff6f91", "12": "#74d3ff", "13": "#ff6f91", "select": "#2b2b32" },
+    "light": { "edge": "#0d0d0f", "line": "#c9c1a8", "soft": "#3a382f", "slab": "#c6ff00", "onSlab": "#0d0d0f", "0": "#0d0d0f", "4": "#0a668f", "5": "#b81f48", "12": "#74d3ff", "13": "#ff6f91", "list": "#fffdf6", "select": "#f1ecdf" },
+    "border": 3, "tabs": "slant",
+    "prompt": "{#34}{path}{#}{git}{err} {#1;32}>{#} ",
+    "git": " {#32}{branch}{#}", "error": " {#35}{status}{#}",
+    "syntax": {"keyword": "#ff6f91 bold", "string": "accText", "number": "#ffb86b", "function": "#74d3ff", "type": "#c9a7ff bold", "comment": "muted italic"},
+    "files": { "view": "icons", "icon": 80, "size": 10, "mark": "pill", "types": {"video": "mpv", "code": "code", "text": "editor"} }
+  },
+  "picture": "mage.png", "pictures": { "mage.png": { "eye": 0.36 } },
+  "eye": 620, "cut": 340,
+  "bar": { "edge": "top", "size": 84, "zone": 76 },
+  "hypr": true,
+  "widgets": ["clock", "date", "todo", "weather", "month", "music", "machine", "blink"],
+  "parts": {
+    "window": ["the fan", "every app is a sticker, its windows fan out above it"],
+    "icons": ["stickers", "die-cut stickers with a face"],
+    "clock": ["the tag", "large numerals with a hard chartreuse shadow"],
+    "cursor": ["cut-outs", "a chartreuse arrow with a white edge"],
+    "fetch": ["blink", "the mascot says hello, its face follows the load"]
+  }
+}

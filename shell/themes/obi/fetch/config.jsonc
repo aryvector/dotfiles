@@ -1,0 +1,36 @@
+// obi: the colophon page of a book, with the paper band wrapped round it.
+// Above the band, what does not change. On the band, what does: the day and the memory.
+// Colours are palette slots only (see ../palette.json): 30;102 ink on the band.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 0 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "90", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "percent": { "type": ["num", "bar"] },
+    "bar": { "width": 16, "char": { "elapsed": "━", "total": "─" }, "border": null, "color": { "elapsed": null, "total": null } },
+    // {$1}: 56 cells of band, then back to its left edge
+    "constants": ["\u001b[30;102m                                                        \u001b[56D"]
+  },
+  "modules": [
+    "break",
+    { "type": "title", "key": "        title  ", "format": "{#1}{user-name}@{host-name}{#}" },
+    { "type": "os", "key": "    publisher  ", "format": "{pretty-name} · {arch}" },
+    { "type": "kernel", "key": "      edition  ", "format": "linux {release}" },
+    { "type": "wm", "key": "      binding  ", "format": "{pretty-name} {version} · {protocol-name}" },
+    { "type": "shell", "key": "       set by  ", "format": "{pretty-name} {version}" },
+    { "type": "cpu", "key": "        press  ", "format": "{name}" },
+    { "type": "display", "key": "        sheet  ", "format": "{width} × {height} · {refresh-rate} hz" },
+    { "type": "packages", "key": "        pages  ", "format": "{all} packages" },
+    { "type": "datetime", "key": " ", "format": "{$1}{#1;30;102}  {weekday} {day-in-month} {month-name} · {hour-pretty}:{minute-pretty}{#}" },
+    { "type": "memory", "key": " ", "format": "{$1}  {percentage-bar}{#30;102}  {used} of {total} · {percentage}{#}" },
+    "break",
+    // below the band: a computer without a card of its own has no such line, and the band stays beside the one of the art
+    { "type": "gpu", "key": "       plates  ", "hideType": "integrated", "format": "{name}" },
+    { "type": "disk", "key": "        stock  ", "folders": "/", "format": "{size-used} of {size-total} · {size-free} free" },
+    { "type": "uptime", "key": "          run  ", "format": "{formatted}" }
+  ]
+}

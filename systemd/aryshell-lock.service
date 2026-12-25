@@ -1,0 +1,21 @@
+# The lock screen. "aryshell lock" starts it; it ends when the password was right. Copy or link it to
+# ~/.config/systemd/user/, then: systemctl --user daemon-reload. Do not enable it: a login would start locked.
+[Unit]
+Description=aryshell lock screen
+PartOf=graphical-session.target
+After=graphical-session.target
+# After a crash it always comes back, however often. Giving up would leave the session locked with no way in.
+StartLimitIntervalSec=0
+
+[Service]
+# systemd looks for qs in folders of its own, /usr/local/bin and /usr/bin, and not in a PATH that a program could have
+# changed. With "exec" a start fails when it is in none of them, and "aryshell lock" starts the lock screen itself then.
+Type=exec
+ExecStart=qs -n -p %E/quickshell/aryshell/lock.qml
+Restart=on-failure
+RestartSec=200ms
+# A picture of the memory after a crash could hold the password.
+LimitCORE=0
+Environment=QS_DISABLE_CRASH_HANDLER=1
+# Two pools of memory instead of four per processor core, as in bin/aryshell.
+Environment=MALLOC_CONF=narenas:2

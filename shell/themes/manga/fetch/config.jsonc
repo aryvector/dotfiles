@@ -1,0 +1,34 @@
+// manga page: one printed panel, a speech balloon that tells the time, and a caption tab.
+// Colours are palette slots only (see ../palette.json): 7 reverse (paper on ink), 30;102 ink on the spot colour.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 0, "left": 1, "right": 1 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "default", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "percent": { "type": ["num", "bar"] },
+    "bar": { "width": 12, "char": { "elapsed": "█", "total": "░" }, "border": { "left": "▕", "right": "▏" }, "color": { "elapsed": null, "total": null, "border": null } },
+    // {$1}: the balloon, 38 cells of paper, then back to its left edge
+    "constants": ["\u001b[7m                                      \u001b[38D"]
+  },
+  "modules": [
+    { "type": "custom", "format": "  ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖" },
+    { "type": "title", "format": "  {$1}  // {user-name}@{host-name}{#}" },
+    { "type": "datetime", "key": " ", "format": "  {$1}  {#1;7}It is {weekday-short} {day-in-month} {month-name-short}, {hour-pretty}:{minute-pretty}.{#}" },
+    { "type": "uptime", "key": " ", "format": " ◢{$1}  {#1;7}Awake for {formatted}.{#}" },
+    { "type": "custom", "format": "  ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘" },
+    "break",
+    { "type": "custom", "format": "  {#30;102} // the machine {#}━━━━━━━━━━━━━━━━━━━━━━━" },
+    { "type": "os", "key": "  os    ", "format": "{pretty-name} · linux {kernel-release}" },
+    { "type": "wm", "key": "  desk  ", "format": "{pretty-name} {version}" },
+    { "type": "shell", "key": "  shell ", "format": "{pretty-name} {version}" },
+    { "type": "cpu", "key": "  cpu   ", "format": "{name}" },
+    { "type": "gpu", "key": "  gpu   ", "hideType": "integrated", "format": "{name}" },
+    { "type": "memory", "key": "  mem   ", "format": "{#32}{percentage-bar}{#} {used} / {total}" },
+    { "type": "disk", "key": "  disk  ", "folders": "/", "format": "{size-percentage-bar} {size-used} / {size-total}" },
+    { "type": "packages", "key": " ", "format": "  {#90}{all} packages · printed in two colours{#}" }
+  ]
+}

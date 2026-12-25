@@ -1,0 +1,4 @@
+name = rice-mix
+description = A paused tape of a manga page: every cursor is paper with an ink edge and has lost one field near its foot, which slides two pixels aside and turns red.
+version = 0.1
+cursors_directory = hyprcursors

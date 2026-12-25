@@ -1,0 +1,49 @@
+/* {{name}}, {{look}}. Made by aryshell from theme.json: change it there. */
+@import url("{{base}}");
+@define-color accent_color {{accText}};
+@define-color accent_bg_color {{slab}};
+@define-color accent_fg_color {{onSlab}};
+@define-color destructive_bg_color {{red}};
+@define-color destructive_fg_color {{onRed}};
+@define-color error_bg_color {{red}};
+@define-color error_fg_color {{onRed}};
+@define-color warning_color {{amber}};
+@define-color window_bg_color {{bg}};
+@define-color window_fg_color {{fg}};
+@define-color view_bg_color {{bg}};
+@define-color view_fg_color {{fg}};
+@define-color headerbar_bg_color {{head}};
+@define-color headerbar_fg_color {{onHead}};
+@define-color headerbar_backdrop_color {{head}};
+@define-color headerbar_border_color {{edge}};
+@define-color popover_bg_color {{card}};
+@define-color popover_fg_color {{fg}};
+@define-color card_bg_color {{card}};
+@define-color card_fg_color {{fg}};
+@define-color dialog_bg_color {{bg}};
+@define-color dialog_fg_color {{fg}};
+@define-color sidebar_bg_color {{card}};
+@define-color sidebar_fg_color {{fg}};
+@define-color sidebar_backdrop_color {{card}};
+@define-color sidebar_border_color {{line}};
+@define-color theme_selected_bg_color {{slab}};
+@define-color theme_selected_fg_color {{onSlab}};
+@define-color borders {{line}};
+
+/* What GTK 3 needs before the shared rules: here a plain button has no class of its own. */
+button:not(.flat):not(.titlebutton) { border: {{border}}px solid {{edge}}; background: {{card}}; color: {{fg}}; font-weight: bold; }
+spinbutton > button:not(.flat):not(.titlebutton), scrollbar button { border: none; background: transparent; }
+
+{{> gtk.css}}
+
+/* GTK 3 only */
+window decoration { border-radius: 0; box-shadow: none; }
+.dim-label, label.dim-label { color: {{muted}}; opacity: 1; }
+frame > border, .frame { border: {{border}}px solid {{line}}; border-radius: {{radius}}px; }
+notebook > stack:not(:only-child) { background: {{bg}}; }
+notebook > header.top tab:hover { box-shadow: inset 0 -3px {{edge}}; }
+*:link, button.link { color: {{accText}}; }
+window.background { background: {{bg}}; color: {{fg}}; }
+headerbar button:not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action) { background: transparent; color: {{onHead}}; border-color: {{onHead}}; }
+headerbar button:not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action):hover { background: {{onHead}}; color: {{head}}; }
+headerbar button label, headerbar button image { opacity: 1; color: inherit; }

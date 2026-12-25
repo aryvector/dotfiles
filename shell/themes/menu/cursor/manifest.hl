@@ -1,0 +1,4 @@
+name = rice-menu
+description = A selector from a game menu: a blade cut with two strokes that throws a hard blue slab behind it, and every plate leans like the menu words.
+version = 0.1
+cursors_directory = hyprcursors

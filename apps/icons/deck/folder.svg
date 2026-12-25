@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M5 9v31h38V14H23l-5-5z" fill="{{card}}" stroke="{{fg}}" stroke-width="2.600"/><g fill="{{accText}}" stroke="none" transform="translate(0 -1)"><!-- sign --></g><!-- plain --><path d="M13 31c4-7 7-7 11 0s7 7 11-1" fill="none" stroke="{{accText}}" stroke-width="2.600"/><!-- /plain --></svg>
