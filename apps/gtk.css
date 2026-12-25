@@ -10,6 +10,10 @@ headerbar, .titlebar:not(headerbar) {
 headerbar .title, headerbar label.title {
   font-family: "{{display}}", "Noto Sans CJK JP", sans-serif; font-weight: normal; font-size: 20px; text-transform: {{case}}; color: {{onHead}};
 }
+/* Brave and Chromium ask for this name, which no real title bar has. Their tabs may stand on the ground of the window, not on the strip. */
+headerbar.header-bar { background: {{card}}; color: {{fg}}; }
+headerbar.header-bar label.title, headerbar.header-bar button { color: {{fg}}; }
+headerbar.header-bar button:hover { background: {{fg}}; color: {{card}}; }
 label.title-1, label.title-2, label.title-3, label.title-4 { font-family: "{{display}}", "Noto Sans CJK JP", sans-serif; font-weight: normal; text-transform: {{case}}; }
 headerbar .subtitle { font-size: 12px; color: {{onHead}}; opacity: 1; }
 headerbar button, headerbar button.text-button, headerbar button.image-button, headerbar button.toggle {
