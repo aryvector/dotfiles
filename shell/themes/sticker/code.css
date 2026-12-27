@@ -1,0 +1,48 @@
+/* sticker: a printed label. The chosen file is a solid strip, headings are wide and heavy, and the foot is a slap whose corner lifts. */
+.monaco-workbench { --strip: {{slab}}; --onstrip: {{onSlab}}; }
+.monaco-workbench .part.sidebar { background: {{side}} !important; border: 0 !important; }
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) > .composite.title > * { opacity: 0; }
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) > .composite.title:is(:hover, :focus-within) > * { opacity: 1; }
+.monaco-workbench .part.sidebar .pane-header .title { font: 900 13px {{display}}, var(--ui) !important; letter-spacing: -.03em; text-transform: lowercase !important; color: {{accText}} !important; }
+.monaco-workbench .part.sidebar .pane-header { padding-left: 6px !important; }
+.monaco-workbench .part.sidebar .monaco-list-row { font-size: 14px; font-weight: 600; }
+.monaco-workbench .part.sidebar .monaco-list-row .label-name, .monaco-workbench .part.sidebar .monaco-list-row .monaco-icon-label::after { color: {{fg}} !important; opacity: 1 !important; }
+.monaco-workbench .part.sidebar .monaco-list-row .monaco-icon-label::after { text-transform: lowercase; font-weight: 600; }
+.monaco-workbench .part.sidebar .monaco-list .monaco-list-row.selected, .monaco-workbench .part.sidebar .monaco-list .monaco-list-row.selected.focused { background: var(--strip) !important; outline: 0 !important; clip-path: inset(0 8px 0 6px); }
+.monaco-workbench .part.sidebar .monaco-list-row.selected :is(.label-name, .monaco-icon-label::after, .codicon, .label-description, .monaco-tl-twistie, .monaco-highlighted-label), .monaco-workbench .part.sidebar .monaco-list-row.selected .monaco-icon-label::after { color: var(--onstrip) !important; }
+/* one drawn sheet of paper for every file, one folder for every folder */
+.monaco-workbench .explorer-folders-view :is(.file-icon, .folder-icon)::before { content: "" !important; width: 16px !important; height: 22px !important; padding: 0 !important; margin-right: 8px; background: {{fg}} !important; -webkit-mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6"><path d="M5 3h9l5 5v13H5zM14 3v5h5"/></svg>') center / 15px no-repeat; }
+.monaco-workbench .explorer-folders-view .folder-icon::before { -webkit-mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6"><path d="M3 5h7l2 3h9v11H3z"/></svg>') !important; }
+.monaco-workbench .explorer-folders-view .monaco-list-row.selected :is(.file-icon, .folder-icon)::before { background: var(--onstrip) !important; }
+.monaco-workbench .activitybar, .monaco-workbench .part.sidebar > .header-or-footer { border-color: transparent !important; }
+/* tabs */
+.monaco-workbench .tabs-container, .monaco-workbench .part.editor .title { background: {{side}} !important; }
+.monaco-workbench .part.editor .title { --tabs-border-bottom-color: transparent !important; }
+.monaco-workbench .tabs-container .tab { background: transparent !important; padding: 0 6px 0 16px !important; border: 0 !important; margin-top: 5px; height: calc(100% - 5px) !important; }
+.monaco-workbench .tabs-container .tab .label-name, .monaco-workbench .tabs-container .tab .monaco-icon-label::after { color: {{fg}} !important; font-size: 14px !important; font-weight: 600; text-transform: none; opacity: 1 !important; }
+.monaco-workbench .tabs-container .tab .monaco-icon-label::after { text-transform: lowercase; }
+.monaco-workbench .tabs-container .tab.active, .monaco-workbench .tabs-container .tab.active.selected { background: {{bg}} !important; box-shadow: none !important; }
+.monaco-workbench .tabs-container .tab.active .label-name { font-weight: 800; }
+.monaco-workbench .tabs-container .tab :is(.tab-border-top-container, .tab-border-bottom-container) { display: none !important; }
+.monaco-workbench .part.editor .title .editor-actions { opacity: .25; }
+.monaco-workbench .part.editor .title:hover .editor-actions, .monaco-workbench .part.editor .title .editor-actions:focus-within { opacity: 1; }
+/* the line in hand is marked over the whole width, as with a marker */
+.monaco-workbench .monaco-editor .view-overlays .current-line, .monaco-workbench .monaco-editor .margin-view-overlays .current-line-margin { background: {{marker}} !important; border: 0 !important; }
+.monaco-workbench .monaco-editor .line-numbers { color: {{muted}} !important; }
+.monaco-workbench .monaco-editor .line-numbers.active-line-number { color: {{fg}} !important; font-weight: 700; }
+.monaco-workbench .monaco-editor .margin-view-overlays > div:has(.active-line-number) { background: {{marker}}; }
+.monaco-workbench .monaco-editor .minimap { opacity: .3; }
+.monaco-workbench .monaco-editor .minimap:hover { opacity: 1; }
+/* the foot */
+.monaco-workbench .part.statusbar { background: {{bar}} !important; border: 0 !important; padding-right: 26px; }
+.monaco-workbench .part.statusbar .statusbar-item, .monaco-workbench .part.statusbar .statusbar-item * { background: transparent !important; color: {{onBar}} !important; font-weight: 600; }
+.monaco-workbench .part.statusbar .statusbar-item { font-size: 13px !important; }
+.monaco-workbench::after { content: ""; position: fixed; right: 0; bottom: 0; width: 36px; height: 36px; pointer-events: none; z-index: 20; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M100 0V100H0z" fill="%23f3ecdd"/><path d="M100 0C84 30 40 20 14 16C24 44 30 84 0 100z" fill="%2314183a" opacity=".25" transform="translate(-6 -4)"/><path d="M100 0C80 26 44 26 22 22C26 44 26 80 0 100z" fill="%23fffaf0"/><path d="M100 0C80 40 40 80 0 100C30 70 70 30 100 0z" fill="%23c9bda3"/></svg>') center / contain no-repeat; }
+/* what opens over the code: loose labels with one strong edge */
+.monaco-workbench :is(.quick-input-widget, .editor-widget.find-widget, .suggest-widget, .monaco-hover, .monaco-menu, .notification-toast) { border: 3px solid {{edge}} !important; border-radius: 0 !important; box-shadow: 0 8px 20px #14183a66 !important; }
+.monaco-workbench .quick-input-widget { font-family: var(--ui), sans-serif !important; }
+.monaco-workbench .quick-input-widget .quick-input-titlebar { background: {{head}} !important; color: {{onHead}} !important; font: 900 13px {{display}}, var(--ui); }
+.monaco-workbench .quick-input-widget .monaco-list-row.focused, .monaco-workbench .suggest-widget .monaco-list-row.focused { background: var(--strip) !important; }
+.monaco-workbench .quick-input-widget .monaco-list-row.focused *, .monaco-workbench .suggest-widget .monaco-list-row.focused * { color: var(--onstrip) !important; }
+.monaco-workbench :is(.monaco-button, .monaco-inputbox, .badge .badge-content, .monaco-count-badge) { border-radius: 0 !important; }
+.monaco-workbench :is(input, textarea)::selection { color: var(--onstrip) !important; background: var(--strip) !important; }

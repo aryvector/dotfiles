@@ -19,6 +19,10 @@ Singleton {
     // The window in front. Hyprland still names the last one after a switch to an empty workspace: there it is not where we are.
     readonly property var front: active && (active.workspace === Hyprland.focusedWorkspace || active.workspace?.name.startsWith("special:")) ? active : null
 
+    // The window of a test desktop (tools/nest.sh) is nobody's to open: no bar, launcher or switcher shows it.
+    function tests(space) { return space?.name === "special:nests" }
+    readonly property var all: Hyprland.toplevels.values.filter(w => !tests(w.workspace))
+
     // Windows not focused since the shell started keep the order Hyprland gave them.
     function age(w) {
         const i = recent.indexOf(w.address);
@@ -42,7 +46,7 @@ Singleton {
         return id < 0 ? name : short || !name || name === "team " + id ? String(id) : id + " " + name;
     }
     readonly property var teams: {
-        const spaces = Hyprland.workspaces.values, windows = Hyprland.toplevels.values;
+        const spaces = Hyprland.workspaces.values.filter(space => !tests(space)), windows = all;
         return spaces.map(space => ({ space, id: idOf(space) })).sort((a, b) => (a.id < 0) - (b.id < 0) || (a.id < 0 ? a.space.name.localeCompare(b.space.name) : a.id - b.id)).map(({ space, id }) => {
             const given = space.name.replace("special:", "");
             const name = given && given !== String(id) ? given : names[id - 1] ?? "team " + id;
@@ -75,6 +79,8 @@ Singleton {
     function enter(team) { Hyprland.dispatch(`hl.dsp.focus({ workspace = ${JSON.stringify(team.to)} })`) }
     // To a window the owner has chosen: it gets the keys and comes in front of the floating ones (hypr/go.lua).
     function go(w) { if (w) Hyprland.dispatch(`function() require("aryshell.go").to("0x${w.address}") end`) }
+    // Above the others and on every workspace, or not any more (hypr/go.lua).
+    function keep(w) { if (w) Hyprland.dispatch(`function() require("aryshell.go").keep("0x${w.address}") end`) }
     // What a right click on the icon of a window offers, from the top: [{ name, run }]. A middle click is close(w).
     function choices(w) {
         return w ? [
@@ -86,6 +92,7 @@ Singleton {
                 local w = hl.get_window(a.window)
                 if w and w.floating then hl.dispatch(hl.dsp.window.center(a)) end
             end`) },
+            { name: w.lastIpcObject.pinned ? "not on top" : "keep on top", run: () => keep(w) },
             ...teams.filter(team => team.id !== idOf(w.workspace)).map(team => ({ name: "to " + called(team), run: () => send(w, team.to) })),
             { name: "to a new workspace", run: () => send(w, fresh) }] : [];
     }
@@ -94,12 +101,16 @@ Singleton {
     readonly property var bare: Hyprland.monitors.values.filter(m => m.activeWorkspace
         && !(special[m.name] ?? m.lastIpcObject.specialWorkspace?.name)
         && !Hyprland.toplevels.values.some(w => w.workspace === m.activeWorkspace && (w.lastIpcObject.floating === false || w.lastIpcObject.fullscreen > 0))).map(m => m.name)
+    // Those of them without a floating window either. A bar that grows over the desktop asks this one: nothing tells where a
+    // floating window is dragged to, so it does not grow while there is one.
+    readonly property var empty: bare.filter(name => !Hyprland.toplevels.values.some(w => w.monitor?.name === name
+        && (w.lastIpcObject.pinned || w.workspace === w.monitor.activeWorkspace)))
     property var special: ({})      // screen name: the special workspace on it, "" for none
     Connections {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name === "closewindow") root.fell();
-            if (["openwindow", "changefloatingmode", "fullscreen"].includes(event.name)) Hyprland.refreshToplevels();
+            if (["openwindow", "changefloatingmode", "fullscreen", "pin"].includes(event.name)) Hyprland.refreshToplevels();
             if (event.name !== "activespecial") return;
             const [space, screen] = event.parse(2);
             root.special = Object.assign({}, root.special, { [screen]: space });

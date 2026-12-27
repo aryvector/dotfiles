@@ -143,7 +143,7 @@ package.path = os.getenv("HOME") .. "/.config/hypr/?.lua;" .. package.path
 require("aryshell.init")
 END
 echo on >"$HOME/.local/state/aryshell/mode"
-is "a space in the path: Hyprland gets its commands" same 6 "$(lua "$box/commands.lua" 2>"$box/out" | wc -l)"
+is "a space in the path: Hyprland gets its commands" same 10 "$(lua "$box/commands.lua" 2>"$box/out" | wc -l)"
 is "a space in the path: a shell finds aryshell in each" same "" "$(lua "$box/commands.lua" | while read -r command; do (eval "set -- $command"; [[ -x $1 && $# -ge 2 ]]) || echo "$command"; done)"
 rm "$HOME/.local/state/aryshell/mode"
 after=$(tree)
@@ -153,7 +153,9 @@ is "own config, uninstall" install --uninstall --yes
 is "own config, uninstall: the home is as it was" same "$before" "$(tree)"
 install --yes --themes ink --switch-on no
 echo 'hl.config({ misc = { vrr = 1 } })' >>"$HOME/dots/hyprland.lua"
+mkdir -p "$HOME"/.local/state/aryshell/code/{folders,logs}; echo '{"files":[{"draft":{"lines":["not saved"]}}]}' >"$HOME/.local/state/aryshell/code/folders/a.json"
 is "changed since, uninstall" install --uninstall --yes
+is "the editor: what was never saved stays, the rest goes" same "folders a.json" "$(cd "$HOME/.local/state/aryshell/code" && echo $(ls) $(ls folders))"
 is "changed since: only our lines go" same "$(printf 'hl.config({ general = { border_size = 7 } })\n-- no newline at the end\nhl.config({ misc = { vrr = 1 } })')" "$(cat "$HOME/dots/hyprland.lua")"
 
 # ---- in a running Hyprland, with a space in the path and a locale that is not UTF-8

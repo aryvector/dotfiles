@@ -20,7 +20,7 @@ stage() {
   cp "$repo"/shell/{greeter,LockScreen}.qml "$new/shell/"
   cp "$repo/shell/services/when.js" "$new/shell/services/"      # every Lock.qml writes its time with it
   cp -r "$repo/shell/themes" "$new/shell/"
-  find "$new/shell/themes" -depth -type d \( -name preview -o -name cursor -o -name fetch \) -exec rm -r {} +
+  find "$new/shell/themes" -depth -type d \( -name preview -o -name 'cursor*' -o -name fetch \) -exec rm -r {} +
   # Of the pictures in this folder those that a lock screen shows, and only if you have them: not everybody took all of them.
   for lock in "$repo"/shell/themes/*/Lock.qml; do
     id=$(basename "$(dirname "$lock")")

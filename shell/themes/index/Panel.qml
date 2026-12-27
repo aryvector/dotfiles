@@ -37,7 +37,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins { top: 52 * unit; bottom: 56 * unit }
+    margins { top: 42 * unit; bottom: 45 * unit }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: guest ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"

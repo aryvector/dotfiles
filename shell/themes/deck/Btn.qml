@@ -19,6 +19,7 @@ Rectangle {
         id: label
         k: root.k
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, root.width - 12)
         color: !root.enabled ? root.k.c.muted : root.over ? (root.warn ? root.k.c.onWarn : root.k.c.onAcc) : !root.on ? root.k.c.fg : root.warn ? root.k.c.warn : root.k.c.accText
         font.pixelSize: 14
     }

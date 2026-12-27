@@ -13,10 +13,11 @@ Rectangle {
     property bool on: false
     property bool button: false
     signal clicked
-    width: Math.max(height, label.implicitWidth + 2 * pad)
+    implicitWidth: Math.max(height, label.implicitWidth + 2 * pad)
+    width: implicitWidth
     height: size + 8
     color: on ? ink : press.containsMouse ? Qt.alpha(ink, 0.25) : ground
     border { width: 2; color: ink }
-    Dot { id: label; t: root.t; x: (parent.width - width) / 2; height: parent.height - 2; text: root.text; font.pixelSize: root.size; color: root.on ? root.back : root.ink }
+    Dot { id: label; t: root.t; width: Math.min(implicitWidth, root.width - 2 * root.pad); x: (parent.width - width) / 2; height: parent.height - 2; text: root.text; font.pixelSize: root.size; color: root.on ? root.back : root.ink }
     MouseArea { id: press; anchors.fill: parent; enabled: root.button; hoverEnabled: enabled; onClicked: root.clicked() }
 }

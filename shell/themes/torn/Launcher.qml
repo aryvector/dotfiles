@@ -309,7 +309,7 @@ PanelWindow {
                             id: note
                             height: line.tall
                             cast: line.cast
-                            width: Math.min(implicitWidth, Math.max(0, words.room - 16 - name.width))
+                            width: Math.min(implicitWidth, Math.max(1, words.room - 16 - name.width))
                             elide: Text.ElideMiddle
                             text: line.asks ? "enter again: yes · esc: no" : line.where
                             color: line.asks ? line.on ? root.light ? "#ff5b70" : "#8f0a16" : root.c.ink : line.on ? root.c.onPlateSub : root.c.dim
@@ -457,7 +457,7 @@ PanelWindow {
             readonly property var sun: now ? [["sun", now.daily.sunrise[0]], ["dusk", now.daily.sunset[0]], ["sun", now.daily.sunrise[1]]].find(s => new Date(s[1]) > clock.date) : null
             readonly property string hung: Choice.data.wallpaper.torn ?? root.t.picture
             // The theme's own first; near and lock belong to the switcher and to the lock.
-            readonly property var walls: folder.status !== FolderListModel.Ready ? [] : Array.from({ length: folder.count }, (_, i) => folder.get(i, "fileName")).filter(file => !/^(preview|lock|near)\./.test(file)).sort((a, b) => (b === root.t.picture) - (a === root.t.picture)).slice(0, 6)
+            readonly property var walls: folder.status !== FolderListModel.Ready ? [] : Look.walls(Array.from({ length: folder.count }, (_, i) => folder.get(i, "fileName"))).sort((a, b) => (b === root.t.picture) - (a === root.t.picture))
             function order(name) { return Command.commands.find(entry => entry.name === name) }
             x: root.upright ? 56 : 1570; y: games.y + (root.upright ? 448 : 12)
             width: 940; height: 396
@@ -551,7 +551,7 @@ PanelWindow {
                     topPadding: 8; bottomPadding: 6
                     spacing: 10
                     Repeater {
-                        model: control.walls
+                        model: Look.six(control.walls, control.hung)
                         Image {
                             id: thumb
                             required property string modelData

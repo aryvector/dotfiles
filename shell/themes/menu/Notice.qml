@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../services/share.js" as Share
 
 // One notification. A click opens it and it stays in the list, a long one unfolds first; the x, a right click or a push to
 // the right takes it out.
@@ -93,6 +94,8 @@ Item {
             Repeater { model: root.below ? [] : root.note.actions; delegate: action }
         }
         Row {
+            id: under
+            readonly property real most: Share.most(under, card.width - x - 28)
             visible: root.below
             x: root.inset - 10
             anchors { bottom: parent.bottom; bottomMargin: 20 }
@@ -105,6 +108,7 @@ Item {
                 required property var modelData
                 t: root.t
                 key: modelData.text
+                most: root.below ? under.most : 200
                 button: true
                 onClicked: root.note.run(modelData.id)
             }

@@ -30,7 +30,7 @@ Item {
         width: root.cell.cell; height: 48
         Rip { t: root.t; x: -40; y: -3; width: parent.width + 60; from: root.seed; row: root.seed % 7 }
         Emblem { id: sign; t: root.t; app: root.app; x: 6; y: 8; on: root.on }
-        Dot { id: name; t: root.t; x: 44; height: 48; width: Math.max(0, Math.min(implicitWidth, parent.width - 86)); text: root.app.name; color: root.ink; font.pixelSize: 16 * text.length > parent.width - 86 ? 22 : 32 }
+        Dot { id: name; t: root.t; x: 44; height: 48; width: Math.max(1, Math.min(implicitWidth, parent.width - 86)); text: root.app.name; color: root.ink; font.pixelSize: 16 * text.length > parent.width - 86 ? 22 : 32 }
         Dot { t: root.t; visible: root.on && name.width + 60 < parent.width - 44; anchors.left: name.right; height: 48; text: "_"; color: root.c.onPlateAcid; font.pixelSize: 32 }
         Rectangle {
             visible: root.letter
@@ -49,7 +49,7 @@ Item {
         clip: true
         Rip { t: root.t; y: 30; width: parent.width; from: root.seed + 700; row: 4 }
         Rectangle { id: tag; visible: root.from; x: 8; y: 10; width: here.implicitWidth + 16; height: 24; color: root.c.plate; Dot { id: here; t: root.t; x: 8; height: 23; text: root.cell.cell > 190 ? "from here" : "here"; color: root.c.onPlate; font.pixelSize: 22 } }
-        Dot { t: root.t; x: tag.visible ? tag.width + 18 : 8; y: 9; height: 25; width: Math.max(0, parent.width - x - 8); text: Apps.title(root.w); color: root.on ? root.c.onTape : "#cfcfcf"; font.pixelSize: 22 }
+        Dot { t: root.t; x: tag.visible ? tag.width + 18 : 8; y: 9; height: 25; width: Math.max(1, parent.width - x - 8); text: Apps.title(root.w); color: root.on ? root.c.onTape : "#cfcfcf"; font.pixelSize: 22 }
     }
 
     readonly property int edge: on ? 4 : from ? 3 : 2

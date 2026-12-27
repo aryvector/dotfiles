@@ -15,7 +15,7 @@ Item {
     readonly property bool built: t.status !== "coming"
     readonly property bool now: !modelData.saved && t.id === Themes.now.theme
     readonly property var still: Switch.still(t.id)
-    readonly property int eye: t.eye ?? 547
+    readonly property int eye: Switch.eyes(t.id, Switch.pictureOf(t.id))
     readonly property bool leaving: on && Switch.leaving
     readonly property string hanging: Switch.pictureOf(t.id).replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")
 
@@ -44,8 +44,10 @@ Item {
             y: root.height / 2 - 240
             width: root.sheet; height: 480
             source: root.still.url
-            sourceSize: Qt.size(root.sheet, 1440)
-            sourceClipRect: Qt.rect(0, root.eye - 240, root.sheet, 480)
+            readonly property real part: root.still.wide / 2560
+            sourceSize: part === 1 ? Qt.size(root.sheet, 1440) : undefined
+            sourceClipRect: Qt.rect(0, (root.eye - 240) * part, root.sheet * part, 480 * part)
+            fillMode: part ? Image.Stretch : Image.PreserveAspectCrop
             asynchronous: true
             cache: false
             Behavior on x { enabled: root.move; NumberAnimation { duration: 140; easing.type: Easing.InOutSine } }

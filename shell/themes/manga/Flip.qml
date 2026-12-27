@@ -12,8 +12,8 @@ Rectangle {
     height: 86
     color: on ? s.acc : over.containsMouse ? s.line : "transparent"
     border { width: 3; color: !on ? over.containsMouse ? s.fg : s.muted : s.bg === s.black ? s.acc : s.fg }
-    Dela { id: name; x: 14; y: 16; s: root.s; color: root.on ? root.s.black : over.containsMouse ? root.s.fg : root.s.muted; width: parent.width - 28; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.pixelSize: 17; text: root.one.label }
-    Mono { x: 14; y: 53; width: parent.width - 28; s: root.s; color: root.on ? root.s.black : over.containsMouse ? root.s.fg : root.s.muted; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font { pixelSize: 15; bold: root.on } text: Switches.pressed === root.one ? "…" : root.one.detail }
+    Dela { id: name; head: true; font.family: root.s.hand; x: 14; y: 15; s: root.s; color: root.on ? root.s.black : over.containsMouse ? root.s.fg : root.s.muted; width: parent.width - 28; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 13; font.pixelSize: 20; text: root.one.label }
+    Mono { x: 14; y: 53; width: parent.width - 28; s: root.s; color: root.on ? root.s.black : over.containsMouse ? root.s.fg : root.s.muted; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 13; font { pixelSize: 15; bold: root.on } text: Switches.pressed === root.one ? "…" : root.one.detail }
     MouseArea {
         id: over
         anchors.fill: parent

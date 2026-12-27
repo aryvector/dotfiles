@@ -5,10 +5,11 @@ import subprocess, sys, time
 from nestlib import check, hypr, inside, keys, shells, tools
 
 # where the mouse waits before, where it grabs, how far to workspace 2, how far to a new one
-SPOTS = {'menu': ('5,700', '900,1000', '-700,-346', '-700,-50'), 'sticker': ('5,700', '660,650', '496,698', '992,698'), 'index': ('5,700', '500,400', '100,840', '1010,840'),
+SPOTS = {'menu': ('5,700', '900,1000', '-700,-346', '-700,-50'), 'sticker': ('5,700', '700,480', '430,890', '730,890'), 'index': ('5,700', '500,400', '100,840', '1010,840'),
          'obi': (None, '1900,420', '0,150', '0,880'), 'manga': (None, '258,350', '1022,0', '200,711'), 'deck': (None, '300,420', '800,0', '300,780'),
          'ink': (None, '400,400', '780,980', '1360,980'), 'closedown': (None, '300,180', '1950,120', '1100,540'), 'torn': (None, '300,200', '1700,1050', '1130,520'),
-         'mix': ('2000,700', '1200,250', '-900,410', '-900,735'), 'wired': ('2000,700', '242,250', '758,0', '1758,0')}
+         'mix': (None, '500,600', '-58,662', '502,662'), 'wired': ('2000,700', '242,250', '758,0', '1758,0'),
+         'samurai': ('5,700', '380,1140', '1060,0', '433,-630'), 'jam': (None, '750,450', '404,899', '908,899')}
 def where(): return {w['class']: w['workspace']['id'] for w in hypr('clients')}
 def fresh():
     for w in hypr('clients'): inside('hyprctl', 'dispatch', f'hl.dsp.window.kill({{ window = "address:{w["address"]}" }})')

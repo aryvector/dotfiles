@@ -24,7 +24,7 @@ Row {
     Mono {
         id: name
         s: root.s
-        width: Math.min(implicitWidth, Math.max(0, root.most - (root.all ? way.implicitWidth : 0) - 12))
+        width: Math.min(implicitWidth, Math.max(1, root.most - (root.all ? way.implicitWidth : 0) - 12))
         color: root.strong ? root.s.fg : root.s.muted
         font.pixelSize: root.size
         text: root.parts[root.parts.length - 1] ?? ""

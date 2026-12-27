@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws shell/themes/<id>/preview/cursor.png, the picture of a cursor in the mix, from its cursor/ folder. Needs pillow.
+"""Draws shell/themes/<id>/preview/cursor.png, the picture of a cursor in the mix, from its cursor/ folder, and the same for
+every cursor-<kind>/ beside it. Needs pillow.
 
 usage: cursor-preview.py [<id>...]    without a name: every theme that has a cursor"""
 import struct, sys
@@ -19,14 +20,14 @@ def largest(path):
     picture = Image.frombytes('RGBa', (width, height), raw[at + header:at + header + 4 * width * height], 'raw', 'BGRa')
     return picture.convert('RGBA')
 
-for id in sys.argv[1:] or sorted(p.parent.name for p in themes.glob('*/cursor')):
+for folder in sorted(f for id in sys.argv[1:] or ['*'] for f in themes.glob(f'{id}/cursor*') if f.is_dir()):
     sheet = Image.new('RGBA', (CELL * len(SHAPES), CELL))
     for i, shape in enumerate(SHAPES):
-        picture = largest(themes / id / 'cursor/cursors' / shape)
+        picture = largest(folder / 'cursors' / shape)
         picture = picture.crop(picture.getbbox())
         picture.thumbnail((CELL - 8, CELL - 8))
         sheet.alpha_composite(picture, (CELL * i + (CELL - picture.width) // 2, (CELL - picture.height) // 2))
-    out = themes / id / 'preview/cursor.png'
+    out = folder.parent / f'preview/{folder.name}.png'
     out.parent.mkdir(exist_ok=True)
     sheet.save(out, optimize=True)
     print(out)

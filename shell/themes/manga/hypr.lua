@@ -1,16 +1,16 @@
 -- Windows are ink panels: a heavy edge, gutters between them, and room above each for the caption tab that Desktop.qml
--- prints there. Floating ones lie on a flat block of the spot colour.
+-- pins there. Floating ones have the edge in the spot colour and lie on a flat block of ink.
 local state = os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state"
 local file = io.open(state .. "/aryshell/state.json")
 local light = file and file:read("a"):match('"look"%s*:%s*"light"') ~= nil
 if file then file:close() end
 
-local ink, rest = light and "rgb(1a1a1a)" or "rgb(e8e6df)", light and "rgb(8a877e)" or "rgb(7d7b76)"
+local ink, rest = light and "rgb(1a1a1a)" or "rgb(e8e6df)", light and "rgb(8a877e)" or "rgb(6d6b66)"
 hl.config({
   general = {
     border_size = 4,
-    gaps_in = { top = 30, right = 8, bottom = 8, left = 8 },
-    gaps_out = { top = 36, right = 40, bottom = 40, left = 40 },
+    gaps_in = { top = 30, right = 5, bottom = 5, left = 5 },
+    gaps_out = { top = 33, right = 10, bottom = 10, left = 10 },
     col = { active_border = ink, inactive_border = rest },
   },
   decoration = {
@@ -18,10 +18,11 @@ hl.config({
     active_opacity = 1,
     inactive_opacity = 1,
     blur = { enabled = false },
-    shadow = { enabled = true, sharp = true, range = 0, scale = 1, offset = { 16, 16 }, color = "rgb(c6ff00)", color_inactive = "rgb(c6ff00)" },
+    shadow = { enabled = true, sharp = true, range = 0, scale = 1, offset = { 16, 16 }, color = ink, color_inactive = ink },
   },
 })
 hl.window_rule({ match = { float = false }, no_shadow = true })
+hl.window_rule({ match = { float = true }, border_size = 5, border_color = "rgb(c6ff00) " .. rest })
 -- The strip of the plugin hyprbars, for floating windows only. Its names are errors while it is not loaded.
 if hl.plugin and hl.plugin.hyprbars then
   hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })

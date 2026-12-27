@@ -1,0 +1,4 @@
+name = rice-obi-band
+description = band, a cursor of obi
+version = 0.1
+cursors_directory = hyprcursors

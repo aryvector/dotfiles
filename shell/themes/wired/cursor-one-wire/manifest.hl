@@ -1,0 +1,4 @@
+name = rice-wired-one-wire
+description = one wire, a cursor of wired
+version = 0.1
+cursors_directory = hyprcursors

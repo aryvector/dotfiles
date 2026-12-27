@@ -19,7 +19,7 @@ Item {
     }
 
     // Rulers: one tick in 32 units, along all four edges of the room between the bars.
-    readonly property rect room: Qt.rect(0, 64 * unit, width, height - 108 * unit)
+    readonly property rect room: Qt.rect(0, 48 * unit, width, height - 81 * unit)
     Repeater {
         model: [true, false]
         Repeater {
@@ -33,7 +33,7 @@ Item {
                 readonly property int n: index >> 1
                 readonly property real at: (ruler.span % (32 * root.unit)) / 2 + (n + 0.5) * 32 * root.unit
                 readonly property bool reached: root.lit && (ruler.modelData ? at >= root.lit.x && at <= root.lit.x + root.lit.width : at + root.room.y >= root.lit.y && at + root.room.y <= root.lit.y + root.lit.height)
-                readonly property real deep: (n % 4 ? 4 : 7) * root.unit
+                readonly property real deep: (n % 4 ? 3 : 5) * root.unit
                 x: ruler.modelData ? at : far ? root.width - deep : 0
                 y: ruler.modelData ? far ? root.room.y + root.room.height - deep : root.room.y : root.room.y + at
                 width: ruler.modelData ? 2 : deep
@@ -49,7 +49,7 @@ Item {
             required property var modelData
             readonly property bool on: modelData === root.front
             readonly property rect at: root.box(modelData)
-            readonly property real out: on ? 8 : 6
+            readonly property real out: on ? 7 : 5
             x: at.x - out; y: at.y - out
             z: on ? 1 : 0
             width: at.width + 2 * out; height: at.height + 2 * out

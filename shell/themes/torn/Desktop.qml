@@ -307,12 +307,12 @@ PanelWindow {
             t: root.t; c: root.c; light: root.light
             w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
             visible: !!w && !root.shown
-            x: at.x + 11; y: at.y - 39
+            x: at.x + 11; y: at.y - 34
             width: at.w + 6
             on: !!w && w === Windows.front
             seed: Math.abs(at.x * 3 + at.y * 7) + 120
         }
     }
     // The torn edge of the ground, above the bar.
-    Rip { visible: !root.shown && root.tiled; t: root.t; dark: root.light; y: root.height - Math.round(56 * root.unit) - 16; width: root.width; height: 12; from: 60; row: 5 }
+    Rip { visible: !root.shown && root.tiled; t: root.t; dark: root.light; y: root.height - Math.round(46 * root.unit) - 16; width: root.width; height: 12; from: 60; row: 5 }
 }

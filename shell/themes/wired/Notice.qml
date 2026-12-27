@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../services/share.js" as Share
 
 // One new notification: a box that hangs on two lines, with the picture or the program as its node and the time that is left
 // as cells at its foot. A click opens it, a long one unfolds first, the x or a pull to the right takes it away.
@@ -104,12 +105,14 @@ Item {
             Mono { id: title; visible: text; t: root.t; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: root.open ? 6 : 2; text: root.note.title; color: root.c.fg; font { pixelSize: 20; bold: true } }
             Mono { id: body; visible: text; t: root.t; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: root.open ? 14 : 3; lineHeight: 1.2; text: root.note.body; color: root.c.fg }
             Row {
+                id: acts
+                readonly property real most: Share.most(acts, parent.width)
                 visible: root.note.actions.length > 0
                 topPadding: 6; bottomPadding: 4
                 spacing: 8
                 Repeater {
                     model: root.note.actions
-                    Press { required property var modelData; t: root.t; c: root.c; height: 34; text: modelData.text; onClicked: root.note.run(modelData.id) }
+                    Press { required property var modelData; width: Math.min(implicitWidth, acts.most); t: root.t; c: root.c; height: 34; text: modelData.text; onClicked: root.note.run(modelData.id) }
                 }
             }
         }

@@ -35,7 +35,7 @@ Item {
         y: (root.height - 1440 * scale) / 2
 
         Rectangle { anchors.fill: parent; color: root.c.bg }
-        // Without her there is one large eye.
+        // Without her there is only the hair.
         Image {
             property bool lost: false
             source: lost ? "art/lock.png" : "file://" + (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/aryshell/ink/lock.png"

@@ -3,13 +3,15 @@ import Quickshell
 import qs.core
 import qs.services
 
-// The time in large numerals with a hard shadow.
-Tag {
+// The time, printed. On the desktop of another theme it brings a piece of its sheet along: the digits are as light as paper.
+Item {
     id: root
-    ink: Look.light ? t.light.fg : t.dark.fg
+    required property var t
+    readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
+    readonly property real rim: Themes.now.theme === t.id ? 0 : 34
+    implicitWidth: digits.implicitWidth + 2 * rim; implicitHeight: digits.implicitHeight + 2 * rim
     transformOrigin: Item.TopLeft
-    text: Settings.time(clock.date).split(" ")[0]
-    // "pm" small, over the end of the numerals.
-    Mono { t: root.t; visible: text; x: root.width + 12; y: 0.14 * root.size; text: Settings.half(clock.date); color: root.t.dark.pink; font { pixelSize: 0.2 * root.size; bold: true } }
+    Rectangle { visible: root.rim > 0; anchors.fill: parent; color: root.c.sheet; Lift { visible: root.rim > 0; anchors { right: parent.right; bottom: parent.bottom } size: 120; ground: "transparent" } }
+    Digits { id: digits; x: root.rim; y: root.rim; t: root.t; time: Settings.time(clock.date).split(" ")[0]; half: Settings.half(clock.date) }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 }

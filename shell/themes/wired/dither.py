@@ -5,7 +5,7 @@
 #   night, day (no source)        our own
 #   balcony       wallhaven m3dm1k   ~/.local/share/aryshell/wired/balcony.png        the desktop by night
 #   street-light  wallhaven wqm2e6   ~/.local/share/aryshell/wired/street-light.png   the desktop by day, and the light lock
-#   room          wallhaven mdzzj8   ~/.local/share/aryshell/wired/room.png           the lock
+#   lock          wallhaven mdzzj8   ~/.local/share/aryshell/wired/lock.png           the lock; room.png is the same, 128 cells further left, for the desktop
 #   any, any-day                     ~/.local/share/aryshell/wired/<name>.png         any other picture, for dark or for light
 import sys
 import numpy as np
@@ -21,7 +21,7 @@ GW, GH = 640, 360
 JOBS = {
     'balcony':      dict(box=(0.14, 0.0, 1.0, 1.0), at=(3, 0, 553, 360), glow=(240, 196, 190, 176), gain=1.55, gamma=0.9, pal=DARK),
     'street-light': dict(box=(0.12, 0.0, 0.98, 0.814), at=(3, 67, 553, 360), glow=(240, 204, 190, 172), gain=1.0, gamma=0.9, pal=LIGHT),
-    'room':         dict(box=(0.0, 0.0, 0.81, 1.0), at=(121, 0, 640, 360), glow=(436, 170, 200, 250), gain=1.9, gamma=1.0, pal=DARK),
+    'lock':         dict(box=(0.0, 0.0, 0.81, 1.0), at=(121, 0, 640, 360), glow=(436, 170, 200, 250), gain=1.9, gamma=1.0, pal=DARK),
     'any':          dict(box=None, at=(0, 0, 480, 360), glow=(240, 196, 190, 176), gain=None, gamma=0.9, pal=DARK),
     'any-day':      dict(box=None, at=(0, 0, 480, 360), glow=(240, 196, 190, 176), gain=None, gamma=0.9, pal=LIGHT),
     'night':        dict(glow=(240, 196, 200, 180), pal=DARK),

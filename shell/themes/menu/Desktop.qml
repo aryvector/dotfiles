@@ -179,7 +179,7 @@ PanelWindow {
                 Display { t: root.s; renderTypeQuality: Text.VeryHighRenderTypeQuality; text: Settings.date(clock.date, "ddd d MMM"); color: root.c.fg; font.pixelSize: 80 }
             }
             Kanji { id: weekday; visible: Look.shows("date"); x: 760; y: 224; text: "日月火水木金土"[clock.date.getDay()] + "曜日" }
-            Mono { visible: Look.shows("weather"); anchors { left: weekday.right; leftMargin: 10; baseline: weekday.baseline; baselineOffset: -4 } text: Weather.text }
+            Mono { visible: Look.shows("weather"); anchors { left: weekday.right; leftMargin: 10; baseline: weekday.baseline; baselineOffset: -4 } width: Math.min(implicitWidth, 470); elide: Text.ElideRight; text: Weather.text }
 
             Slant {
                 visible: root.words.length > 0

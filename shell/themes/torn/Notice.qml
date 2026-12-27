@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../services/share.js" as Share
 
 // One notification: a plate that slid in at the edge, with the name of its program. A click does what it offers or opens a
 // long one, and it stays in the list. The x takes it out, and so does a push to the right.
@@ -117,13 +118,15 @@ Item {
             MouseArea { id: over; anchors { fill: parent; margins: -6 } hoverEnabled: true; onClicked: root.open = !root.open }
         }
         Row {
+            id: acts
+            readonly property real most: Share.most(acts, card.width - 28)
             visible: root.note.actions.length > 0
             x: 14
             anchors { bottom: parent.bottom; bottomMargin: root.note.critical ? 20 : 12 }
             spacing: 14
             Repeater {
                 model: root.note.actions
-                Key { required property var modelData; t: root.t; ink: root.c.onTape; back: root.c.tape; size: 22; button: true; text: modelData.text; onClicked: root.note.run(modelData.id) }
+                Key { required property var modelData; width: Math.min(implicitWidth, acts.most); t: root.t; ink: root.c.onTape; back: root.c.tape; size: 22; button: true; text: modelData.text; onClicked: root.note.run(modelData.id) }
             }
         }
         NumberAnimation { id: back; target: card; property: "x"; to: 3; duration: 120; easing.type: Easing.OutQuad }

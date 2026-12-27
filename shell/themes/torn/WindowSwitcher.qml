@@ -261,7 +261,7 @@ PanelWindow {
             Rectangle {
                 visible: !stage.tall
                 x: -70; y: -116
-                width: Math.max(title.x + 24 + where.width + 64 + Math.min(title.implicitWidth, 360), stage.w ? 660 : 940, stage.wide - 90); height: 116
+                width: Math.max(named.x + named.width + 22 + (letter.visible ? letter.width + 22 : 0) + 24 + where.width + 64 + Math.min(title.implicitWidth, 360), stage.w ? 660 : 940, stage.wide - 90); height: 116
                 color: root.c.void
                 Rectangle { x: -28; width: 28; height: 116; color: "#010101" }
                 Rip { t: root.t; x: -120; y: -4; width: parent.width + 180; height: 9; from: 700; row: 5 }
@@ -271,9 +271,9 @@ PanelWindow {
                     height: 116
                     spacing: 22
                     Emblem { visible: !!stage.w; t: root.t; w: stage.w; width: 80; height: 80; anchors.verticalCenter: parent.verticalCenter }
-                    Burnt { height: 112; text: stage.name; cast: 8; font.pixelSize: 96; width: Math.min(implicitWidth, root.wide / 4.6) }
-                    Letter { anchors.verticalCenter: parent.verticalCenter }
-                    Burnt { id: title; height: 116; font.pixelSize: 32; text: stage.w ? Apps.title(stage.w) : "nothing open here"; width: Math.max(0, Math.min(implicitWidth, where.x - x - 40)); visible: width > 60 || !stage.w }
+                    Burnt { id: named; height: 112; text: stage.name; cast: 8; font.pixelSize: 96; width: Math.min(implicitWidth, root.wide / 4.6) }
+                    Letter { id: letter; anchors.verticalCenter: parent.verticalCenter }
+                    Burnt { id: title; height: 116; font.pixelSize: 32; text: stage.w ? Apps.title(stage.w) : "nothing open here"; width: Math.max(1, Math.min(implicitWidth, where.x - x - 40)); visible: width > 60 || !stage.w }
                 }
                 Row { id: where; anchors { right: parent.right; rightMargin: 24 } Burnt { height: 116; width: Math.min(implicitWidth, 330); text: stage.place } Dim { height: 116; visible: stage.kind; text: "  ·  " } Burnt { height: 116; text: stage.kind } }
             }
@@ -316,7 +316,7 @@ PanelWindow {
             x: root.made.corner.x; y: root.made.corner.y + 10
             readonly property int all: Windows.teams.reduce((n, s) => n + s.windows.length, 0)
             readonly property int spaces: Windows.teams.filter(s => s.windows.length).length
-            Row { Burnt { height: 48; font.pixelSize: 40; text: Quickshell.env("USER") + "/index" } Burnt { height: 48; font.pixelSize: 40; text: "_"; color: root.c.acid } }
+            Row { Burnt { height: 48; font.pixelSize: 40; text: Quickshell.env("USER") + "/index"; width: Math.min(implicitWidth, 240) } Burnt { height: 48; font.pixelSize: 40; text: "_"; color: root.c.acid } }
             Burnt { height: 28; font.pixelSize: 22; text: parent.all ? `${parent.all} window${parent.all === 1 ? "" : "s"} · ${parent.spaces} workspace${parent.spaces === 1 ? "" : "s"}` : "nothing is open" }
             Burnt { visible: parent.all > root.order.length; height: 28; font.pixelSize: 22; text: `${parent.all - root.order.length} older ones not shown` }
             Item { width: 1; height: 4 }

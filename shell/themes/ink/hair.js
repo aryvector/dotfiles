@@ -27,6 +27,15 @@ function fall(x, from, tox, toy, above) {
     for (let i = 0; i <= n; i++) points.push(Qt.point(tox - r2 + r2 * Math.sin(quarter(i)), level + (above - 6) * (1 - Math.cos(quarter(i)))));
     return [...points, Qt.point(tox, toy)];
 }
+// From one place to another in one easy bend, a little different for each `nth`.
+function thread(x0, y0, x1, y1, nth) {
+    const n = 48, pull = (x0 - x1) * 0.5, sag = 26 * Math.sin(nth * 2.1 + 1);
+    return Array.from({ length: n + 1 }, (_, i) => {
+        const s = i / n, r = 1 - s, wander = Math.sin(s * Math.PI);
+        return Qt.point(r * r * r * x0 + 3 * r * r * s * (x0 - pull) + 3 * r * s * s * (x1 + pull) + s * s * s * x1,
+                        r * r * r * y0 + 3 * r * r * s * (y0 + sag) + 3 * r * s * s * (y1 + sag) + s * s * s * y1 + 4 * wander * Math.sin(s * 19 + nth));
+    });
+}
 // A fringe of this width: four strands for each value of 0 to 100, thick at the root and nothing at the tip.
 function fringe(width, values, seed) {
     const step = width / values.length, paths = [], rnd = i => { const v = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v) };

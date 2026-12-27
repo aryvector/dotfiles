@@ -13,7 +13,7 @@ end
 
 hl.config({
   general = {
-    gaps_in = 5, gaps_out = 18, border_size = 2,
+    gaps_in = 5, gaps_out = 12, border_size = 2,
     col = { active_border = rgb(c.acc), inactive_border = rgb(c.line) },
   },
   decoration = { rounding = 0, active_opacity = 1, inactive_opacity = 1, shadow = { enabled = false }, blur = { enabled = false }, dim_inactive = false },

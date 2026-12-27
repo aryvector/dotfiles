@@ -23,8 +23,12 @@ Singleton {
     readonly property string text: query.trim()
     readonly property bool sum: text.startsWith("=")
     // Without the "=" only what can be nothing else: a sign between two numbers, or a function. Not a date.
-    readonly property string plainSum: /[\d)%]\s*[-+*\/^×·÷−]\s*[-.(\d]|[a-z]\(.*\d/i.test(text) && !/^\d+([-\/])\d+\1\d+$/.test(text) ? Calc.calculate(text) : ""
+    readonly property string plainSum: /^[-+(.\d].* (in|to|as) \S+$|[\d)%]\s*[-+*\/^×·÷−]\s*[-.(\d]|[a-z]\(.*\d/i.test(text) && !/^\d+([-\/])\d+\1\d+$/.test(text) ? Calc.calculate(text) : ""
     readonly property bool order: text.startsWith(">")
+    readonly property bool emoji: text.startsWith(":")
+    readonly property bool task: /^\+ *[a-z]|^\+ +\S/i.test(text)
+    // "10 min", "1h30", "timer 10": a bare number is no time.
+    readonly property string span: /^timer /i.test(text) ? text.slice(6) : /^\d.*[a-z]/i.test(text) ? text : ""
     readonly property bool home: tab === "all" && !text
 
     onQueryChanged: { sel = 0; armed = "" }
@@ -44,11 +48,11 @@ Singleton {
     function look() {
         if (!open) return;
         if (tab === "keys") Binds.refresh();
-        Finder.look((tab === "files" || tab === "all" && text.length > 2) && !sum && !order ? text : "");
+        Finder.look((tab === "files" || tab === "all" && text.length > 2) && !sum && !order && !emoji && !task ? text : "");
     }
 
     function show(which) {
-        query = "";
+        query = which === "emoji" ? ":" : "";
         tab = tabs.includes(which) ? which : "all";
         sel = 0;
         armed = "";
@@ -83,7 +87,7 @@ Singleton {
         if (entry.ask && armed !== entry.id) { armed = entry.id; askedAt = Date.now(); return }
         if (entry.ask && Date.now() - askedAt < 500) return;    // a double click is not an answer
         if (!entry.run) return;
-        if (/^(app|game):/.test(entry.id)) count(entry.id);
+        if (/^(app|game|emoji):/.test(entry.id)) count(entry.id);
         if (!entry.stay) done();
         entry.run();
     }
@@ -122,7 +126,9 @@ Singleton {
         command("timer", Pomodoro.running ? "stop · " + Pomodoro.time : "start · " + Pomodoro.time, "focus pomodoro clock break pause", () => { Pomodoro.toggle(); say("timer", Pomodoro.running ? "runs, " + Pomodoro.time : "stopped") }),
         command("screenshot", "drag to take a part, click to take all", "screen picture capture print", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "screenshot"])),
         command("record", Film.on ? "stop · " + Film.time : "drag to record a part, click to record all", "screen recording film video capture", () => Film.toggle()),
-        command("copy text", "read the words in a picture or a video, japanese too", "ocr grab screen read", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "text"])),
+        command("colour", "click a point of the screen to copy its colour", "color picker hex pipette", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "colour"])),
+        Object.assign(command("emoji", "type a word after the :", "smiley sign", () => show("emoji")), { stay: true }),
+        command("copy text", "read the words or the qr code in a picture or a video", "ocr grab screen read japanese", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "text"])),
         command("wallpaper", "choose a picture", "background picture", () => tool.ask("wallpaper", ["wallpaper"], true)),
         command("theme", "choose a theme", "look style", () => tool.ask("theme", ["theme"], true)),
         command("settings", "clock, weather, programs, sounds, timer, shortcuts", "options preferences config control panel", () => Settings.show()),
@@ -264,7 +270,21 @@ Singleton {
             });
     }
 
-    function answer(result) { return { id: "sum", name: result, note: "enter copies it", app: null, run: () => copy(result, result) } }
+    function answer(result) { return { id: "sum", name: result, note: "enter copies it", app: null, run: () => copy(result.split(" ")[0], result) } }      // of "8.04672 km" the number
+    function timerEntry() { return { id: "timer", name: span.trim(), note: "enter starts a timer", app: { emblem: "settings", name: "timer" }, run: () => { if (Pomodoro.count(span)) say("timer", "runs, " + Pomodoro.time) } } }
+    // It shows how the words were understood.
+    function taskEntry() {
+        const read = Todo.read(text.slice(1)), day = read.day ? Settings.date(new Date(read.day + "T12:00"), "ddd d MMM").toLowerCase() : "", time = read.time ? Settings.time(new Date(read.day + "T" + read.time)) : "";
+        return { id: "task", name: read.what, note: [day, time, "onto the to-do list"].filter(part => part).join(" · "), plain: true, app: null, run: () => say("to-do", Todo.add(text.slice(1)) ? "added" : "could not be written") };
+    }
+    // Read when the first ":" is typed. A line: the sign, its name, other words.
+    property bool signsWanted: false
+    onEmojiChanged: if (emoji) signsWanted = true
+    FileView { id: signFile; path: root.signsWanted ? Quickshell.shellPath("services/emoji.txt") : ""; blockLoading: true }
+    readonly property var signs: signsWanted ? signFile.text().split("\n").filter(line => line && !line.startsWith("#")).map(line => {
+        const [sign, name, also] = line.split("\t");
+        return { id: "emoji:" + sign, name: sign + "  " + name, note: also, plain: true, app: null, run: () => copy(sign, sign), find: name, also };
+    }) : []
     // The address goes to the default browser. The words leave the machine only on Enter.
     function webEntry() {
         return { id: "web", name: text, note: "search the web", plain: true, app: { emblem: "", name: "web", icon: "web-browser" }, run: () => start(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(text)]) };
@@ -295,8 +315,10 @@ Singleton {
             const result = Calc.calculate(text.slice(1));
             return result ? [answer(result)] : [];
         }
-        const words = plain(order ? text.slice(1) : text).split(/\s+/).filter(word => word);
+        if (task) return [taskEntry()];
+        const words = plain(order || emoji ? text.slice(1) : text).split(/\s+/).filter(word => word);
         if (order) return filter(commands, words);
+        if (emoji) return (words.length ? filter(signs, words) : [...signs].sort((a, b) => (used[b.id] ?? 0) - (used[a.id] ?? 0))).slice(0, 100);
         const found = entries => filter(entries, words);
         const files = () => filter(Finder.files.map(fileEntry), words).slice(0, 50);
         switch (tab) {
@@ -310,17 +332,20 @@ Singleton {
         }
         if (!words.length) return (games.length ? games : windows()).slice(0, 6);
         // The files come late and must not push away what is already chosen, so they stand below. The web is the last: it waits for them.
-        return [...plainSum ? [answer(plainSum)] : [], ...filter([...windows(), ...apps, ...games, ...projects, ...commands, ...binds.filter((bind, i) => binds.findIndex(other => other.name === bind.name) === i)], words).slice(0, 40), ...files(), ...Finder.searching ? [] : [webEntry()]];
+        return [...plainSum ? [answer(plainSum)] : [], ...Pomodoro.read(span) ? [timerEntry()] : [], ...filter([...windows(), ...apps, ...games, ...projects, ...commands, ...binds.filter((bind, i) => binds.findIndex(other => other.name === bind.name) === i)], words).slice(0, 40), ...files(), ...Finder.searching ? [] : [webEntry()]];
     }
     // What the list is, or why it is empty.
     readonly property string about: {
         if (sum) return "sum";
         if (order) return "commands";
+        if (emoji) return "emoji";
+        if (task) return "to-do";
         if (home) return games.length ? "play" : "open windows";
         return tab === "all" ? "found" : tab;
     }
     readonly property string empty: {
         if (sum) return "a sum, like = 12 * (3 + 4)";
+        if (emoji) return "no emoji with that name";
         if (tab === "files" && !order) return Finder.searching ? "looking …" : text.length < 2 ? "type at least two letters" : "no file with that name";
         if (text) return tab === "all" ? "looking …" : "nothing with that name";
         return ({ all: "", play: "no games found", clipboard: "nothing copied yet", projects: "no git project found", keys: "" })[tab] ?? "";

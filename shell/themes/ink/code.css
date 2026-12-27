@@ -1,0 +1,12 @@
+/* ink: letters on paper and nothing round them. The open file is only lime, one red stroke lies over a box. */
+.monaco-workbench {
+  --head: 400 13px var(--ui); --title: var(--muted); --name: var(--muted); --pick: transparent; --onpick: var(--acc); --down: "▾"; --right: "▸"; --arrows: var(--ui);
+  --opened: var(--fg); --weight: 400; --stripe: none; --onbar: var(--muted); --bar: {{win}}; --now: {{card}}; --rim: 1px solid {{fg}}; --cast: inset 0 3px {{deep}};
+}
+.monaco-workbench .part.sidebar { background: {{win|mix bg 30}} !important; }
+.monaco-workbench .part.statusbar .statusbar-item[id="status.scm.0"] { font-weight: 400; }
+.monaco-workbench .quick-input-widget { border-top: 3px solid {{deep}} !important; }
+/* a notice is a slip of the other paper */
+.monaco-workbench .notification-toast { --vscode-notificationsErrorIcon-foreground: {{bg}}; --vscode-notificationsWarningIcon-foreground: {{bg}}; --vscode-notificationsInfoIcon-foreground: {{bg}}; }
+.monaco-workbench .notification-toast .notifications-list-container, .monaco-workbench .notification-toast .monaco-list-row { background: var(--fg) !important; }
+.monaco-workbench .notification-toast .monaco-list-row :not(.monaco-button) { color: var(--bg) !important; }

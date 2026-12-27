@@ -1,0 +1,96 @@
+/* Code - OSS as the theme draws it. code.cjs puts this over the colours of code.json; the code.css of a theme comes behind it.
+   Every theme: one side bar with the names of the files, tabs, code and a status line. No second title bar, no path under the tabs.
+   A theme sets the names of the second block and draws the rest itself. Never heights or places: Code works those out on its own. */
+.monaco-workbench { --bg: {{bg}}; --fg: {{fg}}; --muted: {{muted}}; --acc: {{accText}}; --slab: {{slab}}; --onslab: {{onSlab}}; --side: {{side}}; --line: {{line}}; --amber: {{amber}}; --bar: {{bar}}; --onbar: {{onBar}}; --card: {{card}}; --edge: {{edge}}; --ui: "{{ui}}", sans-serif; --display: "{{display}}", sans-serif; }
+.monaco-workbench {
+  --text: 13px; --foot: 12px;                                  /* letters of the lists and tabs, of the status line */
+  --head: 700 13px var(--ui); --heads: var(--head); --title: var(--acc); --before: none;   /* the name of the folder, the names of the lists under it, their colour, what stands before them */
+  --explorer: 0; --lift: -12px; --outline: hidden;             /* the word "explorer"; without it the name of the folder moves up. The word "outline" */
+  --pick: {{select}}; --onpick: {{onSelect}}; --row: none; --mark: none;   /* the chosen file, what is cut from its line, a stroke in it */
+  --down: "\eab4"; --right: "\eab6"; --arrows: codicon; --twist: 16px; --leaf: 0px;   /* arrow of an open folder, of a closed one, their letters and their room, how far a file stands in behind them */
+  --signs: var(--fg); --sign: 0px; --file: none; --folder: var(--file);   /* drawings before the names: colour, size, pictures. --name: colour of the names, else that of git */
+  --stripe: inset 0 2px var(--acc); --between: transparent; --weight: 700;   /* a line on the open tab, the line between two tabs, weight of the open name */
+  --strip: {{win}}; --tab: none; --close: 0;                   /* ground of the tabs, what is cut from the open one, its x while the mouse is elsewhere. --opened, --closed: colours of the names */
+  --page: {{page}}; --now: {{card}}; --seam: {{line}}; --branch: var(--onbar);   /* ground of the code, of the line of the cursor, the lines between the parts, the branch in the status line */
+  --round: {{radius}}px; --small: calc(var(--round) * .6); --rim: {{border}}px solid {{edge}}; --cast: none; --hot: var(--slab); --onhot: var(--onslab);   /* boxes that open over the code, the chosen line in them */
+}
+.monaco-workbench, .monaco-workbench .shadow-root-host { font-family: var(--ui), sans-serif !important; }
+.monaco-workbench .part.sidebar, .monaco-workbench .part.sidebar > .header-or-footer, .monaco-workbench .part.panel > .title { border-color: var(--seam) !important; }
+.monaco-workbench .part.statusbar { --status-border-top-color: var(--seam) !important; }
+.monaco-workbench .part.editor .tabs-and-actions-container { --tabs-border-bottom-color: var(--seam) !important; }
+
+/* side bar: the folder's name heads the files. The other views keep their own heads, with their buttons */
+.monaco-workbench .part.sidebar { background: {{win}} !important; }
+.monaco-workbench .part.sidebar :is(.monaco-list, .monaco-list-rows, .pane, .pane-header, .composite.title) { background: transparent !important; }
+.monaco-workbench .part.sidebar > .composite.title .title-label h2 { font: 700 12px/35px var(--ui) !important; text-transform: lowercase; color: var(--muted) !important; }
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) > .composite.title .title-label h2 { font-size: var(--explorer) !important; }
+.monaco-workbench .part.sidebar .pane-header { border: 0 !important; }
+.monaco-workbench .part.sidebar .pane-header .title { font: var(--head) !important; text-transform: none !important; color: var(--title) !important; }
+.monaco-workbench .part.sidebar .pane-header .title::before { content: var(--before); }
+.monaco-workbench .part.sidebar .split-view-view:not(:first-child) > .pane > .pane-header .title { font: var(--heads) !important; }
+.monaco-workbench .part.sidebar .pane-header > .codicon { visibility: hidden; margin-left: -8px; }
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) .split-view-view:first-child > .pane > .pane-header { transform: translateY(var(--lift)); }
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) :is(.viewlet, .monaco-pane-view, .monaco-split-view2, .monaco-scrollable-element:has(> .split-view-container), .split-view-container, .split-view-view, .pane) { overflow: visible !important; }
+.monaco-workbench .part.sidebar .monaco-list-row { font-size: var(--text); }
+.monaco-workbench .part.sidebar .monaco-tree-sticky-container:not(.empty) { box-shadow: 0 1px 0 var(--seam); }   /* folders that stay at the top while the list scrolls under them */
+.monaco-workbench .part.sidebar .monaco-icon-label::after { text-transform: lowercase; }
+.monaco-workbench .explorer-folders-view .label-name { color: var(--name, inherit) !important; }
+.monaco-workbench .part.sidebar .monaco-list-row.selected { background: var(--pick) !important; clip-path: var(--row); box-shadow: var(--mark); outline: 0 !important; }
+.monaco-workbench .part.sidebar .monaco-list-row.selected :is(.label-name, .label-description, .monaco-icon-label, .codicon), .monaco-workbench .part.sidebar .monaco-list-row.selected .monaco-icon-label::after { color: var(--onpick) !important; }
+.monaco-workbench .part.sidebar .monaco-tl-twistie.collapsible::before { content: var(--down); font-family: var(--arrows); transform: none !important; margin: auto; }
+.monaco-workbench .part.sidebar .monaco-tl-twistie.collapsible.collapsed::before { content: var(--right); }
+.monaco-workbench .explorer-folders-view .monaco-tl-twistie.collapsible { width: var(--twist); padding-right: min(6px, var(--twist)); }
+.monaco-workbench .explorer-folders-view .monaco-tl-twistie:not(.collapsible) { margin-right: var(--leaf); }
+.monaco-workbench .part.sidebar .monaco-tl-indent > .indent-guide { display: none; }
+/* Outline and Timeline show their heads once they are open: search for "Focus on Outline View". In another language the first one stays */
+.monaco-workbench .part.sidebar .pane-header[aria-label^="Outline"]:not(.expanded) { visibility: var(--outline); }
+.monaco-workbench .part.sidebar .pane-header.timeline-view:not(.expanded) { visibility: hidden; }
+/* one drawing of the theme for a file, not one in colour for every kind */
+.monaco-workbench .monaco-icon-label:is(.file-icon, .folder-icon)::before { content: "" !important; width: var(--sign) !important; height: 22px !important; padding: 0 !important; margin-right: 7px; background: var(--signs) !important; mask: var(--file) center / var(--sign) no-repeat; }
+.monaco-workbench .monaco-icon-label.folder-icon::before { mask-image: var(--folder); }
+.monaco-workbench .part.sidebar .monaco-list-row.selected .monaco-icon-label::before { background: var(--onpick) !important; }
+/* the row of views under the list: a shape under the open one, not a line over it */
+.monaco-workbench .part.sidebar > .header-or-footer .active-item-indicator::before, .monaco-workbench .part.panel > .title .active-item-indicator { display: none !important; }
+.monaco-workbench .part.sidebar > .header-or-footer .action-item.checked > .active-item-indicator { background: var(--pick) !important; border-radius: var(--small); top: 4px !important; height: 27px !important; left: 0 !important; width: 100% !important; }
+.monaco-workbench .part.sidebar > .header-or-footer .action-item.checked > .action-label { color: var(--onpick) !important; position: relative; z-index: 2; }
+
+/* tabs, and the head of the terminal like them */
+.monaco-workbench .tabs-container, .monaco-workbench .part.editor .title, .monaco-workbench .part.panel > .title { background: var(--strip) !important; }
+.monaco-workbench .tabs-container .tab { background: transparent !important; border-right-color: var(--between) !important; }
+.monaco-workbench .tabs-container .tab :is(.tab-border-top-container, .tab-border-bottom-container) { display: none !important; }
+.monaco-workbench .tabs-container .tab .monaco-icon-label::before { display: none !important; }
+.monaco-workbench .tabs-container .tab :is(.tab-label, .label-name) { font-size: var(--text) !important; }
+.monaco-workbench .tabs-container .tab .label-name { color: var(--opened, var(--name, inherit)) !important; }
+.monaco-workbench .tabs-container .tab:not(.active) .label-name { color: var(--closed, var(--name, inherit)) !important; }
+.monaco-workbench .tabs-container .tab:is(.active, .active.selected) { background: var(--page) !important; clip-path: var(--tab); box-shadow: var(--stripe) !important; }
+.monaco-workbench .tabs-container .tab.active .label-name { font-weight: var(--weight); }
+.monaco-workbench .tabs-container .tab:not(.dirty, :hover) .action-label { opacity: var(--close); }
+.monaco-workbench .tabs-container .tab.dirty .action-label:not(:hover)::before { color: var(--amber); }
+.monaco-workbench .part.panel > .title > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item .action-label:not(.codicon) { font: 13px/35px var(--ui); text-transform: lowercase; padding: 0 10px; color: var(--muted) !important; }
+.monaco-workbench .part.panel > .title > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item.checked .action-label { background: var(--bg) !important; color: var(--fg) !important; font-weight: 700; clip-path: var(--tab); }
+
+/* code */
+.monaco-workbench .monaco-editor:not(.rename-box, .simple-editor) :is(.monaco-editor-background, .margin, .sticky-widget) { background: var(--page) !important; }
+.monaco-workbench .monaco-editor .view-overlays .current-line, .monaco-workbench .monaco-editor .margin-view-overlays .current-line-margin { background: var(--now) !important; border: 0 !important; }
+.monaco-workbench .monaco-editor .line-numbers.dimmed-line-number { color: var(--muted) !important; }
+.monaco-workbench .minimap { background: var(--page); }
+.monaco-workbench .minimap canvas { opacity: .6; transition: opacity .15s; }
+.monaco-workbench .minimap:hover canvas { opacity: 1; }
+.monaco-workbench .minimap-shadow-visible, .monaco-workbench .sticky-widget { box-shadow: none !important; }
+.monaco-workbench .scrollbar > .slider { border-radius: var(--round); }
+
+/* status line */
+.monaco-workbench .part.statusbar { background: var(--bar) !important; color: var(--onbar) !important; }
+.monaco-workbench .part.statusbar .statusbar-item { font-size: var(--foot) !important; }
+.monaco-workbench .part.statusbar .statusbar-item[id="status.scm.0"] { font-weight: 700; color: var(--branch); }
+
+/* what opens over the code: search for files and commands, suggestions, cards, notices, menus, the find box. A menu is closed to CSS from outside, only names reach into it */
+.monaco-workbench { --vscode-cornerRadius-xSmall: var(--small) !important; --vscode-cornerRadius-small: var(--small) !important; --vscode-cornerRadius-medium: var(--small) !important; --vscode-cornerRadius-large: var(--round) !important; --vscode-cornerRadius-xLarge: var(--round) !important; }
+.monaco-workbench :is(.quick-input-widget, .suggest-widget, .workbench-suggest-widget, .suggest-details-container, .parameter-hints-widget, .notification-toast, .notifications-center, .find-widget, .monaco-dialog-box), .monaco-workbench .monaco-hover:not(.workbench-hover) { border: var(--rim) !important; border-radius: var(--round) !important; box-shadow: var(--cast) !important; }
+.monaco-workbench .find-widget:not(.visible) { box-shadow: none !important; }
+.monaco-workbench .shadow-root-host { --vscode-list-hoverBackground: var(--hot); --vscode-list-hoverForeground: var(--onhot); --vscode-menu-border: var(--edge); --vscode-strokeThickness: {{border}}px; --vscode-shadow-lg: var(--cast); }
+.monaco-workbench :is(.quick-input-list, .suggest-widget, .workbench-suggest-widget) .monaco-list-row { --vscode-quickInputList-focusHighlightForeground: var(--onhot); --vscode-editorSuggestWidget-focusHighlightForeground: var(--onhot); border-radius: var(--small); }
+.monaco-workbench :is(.quick-input-list, .suggest-widget, .workbench-suggest-widget) .monaco-list-row.focused { background: var(--hot) !important; color: var(--onhot) !important; }
+.monaco-workbench :is(.quick-input-list, .suggest-widget, .workbench-suggest-widget) .monaco-list-row.focused :is(.label-name, .label-description, .highlight, .codicon, .quick-input-list-separator, .details-label) { color: var(--onhot) !important; }
+.monaco-workbench .workbench-suggest-widget .monaco-list-row .details-label { opacity: 1 !important; }   /* the suggestions in the terminal */
+.monaco-workbench :is(.quick-input-list, .suggest-widget, .workbench-suggest-widget) .monaco-list-row.focused .monaco-icon-label::before { background: var(--onhot) !important; }

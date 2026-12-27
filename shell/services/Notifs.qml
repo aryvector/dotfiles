@@ -80,7 +80,8 @@ Singleton {
     }
 
     function clean(text, max) {
-        return text.slice(0, 4 * max).replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").trim().slice(0, max);
+        const all = text.slice(0, 4 * max).replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").trim();
+        return all.length > max ? all.slice(0, max - 1).trim() + "…" : all;
     }
     // Programs send this markup without asking. Only these tags go, so "a < b" survives.
     function plain(text) {

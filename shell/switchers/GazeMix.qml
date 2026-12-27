@@ -81,7 +81,7 @@ Item {
                         border { width: 1; color: modelData.id === row.from?.id ? "#c6ff00" : modelData.id === root.t.id ? "#e8e6df" : "#555555" }
                     }
                 }
-                Mono { leftPadding: 14; font.pixelSize: 14; color: row.own ? "#8a8a8a" : "#c6ff00"; text: row.from ? (row.own ? `${Switch.number(row.from)} ${row.from.name} · its own` : `from ${Switch.number(row.from)} ${row.from.name}`) : "" }
+                Mono { leftPadding: 14; font.pixelSize: 14; color: row.own ? "#8a8a8a" : "#c6ff00"; text: row.from ? (row.own ? `${Switch.number(row.from)} ${row.from.name} · its own` : `from ${Switch.number(row.from)} ${row.from.name}`) + (Switch.which(row.from, row.modelData.key) && ` · ${Switch.which(row.from, row.modelData.key)}`) : "" }
             }
 
             // the plain settings

@@ -13,7 +13,7 @@ Rectangle {
     Item {
         id: inside
         x: 16; y: 16; width: 520; height: root.height - 32
-        Mono { t: root.t; color: root.c.muted; font.pixelSize: 18; height: 26; text: "// " + root.head }
-        Mono { t: root.t; color: root.c.muted; font.pixelSize: 18; height: 26; anchors.right: parent.right; text: root.note }
+        Mono { id: name; t: root.t; color: root.c.muted; font.pixelSize: 18; height: 26; text: "// " + root.head }
+        Mono { t: root.t; color: root.c.muted; font.pixelSize: 18; height: 26; anchors.right: parent.right; width: Math.min(implicitWidth, parent.width - name.width - 20); text: root.note }
     }
 }

@@ -23,10 +23,10 @@
   },
   "settings": { "head": "bracket", "edge": "edge", "line": 1, "on": ["acc", "onAcc"], "size": 36, "bold": true },
   "fonts": { "mono": "JetBrains Mono", "display": "JetBrains Mono", "serif": "Gelasio", "files": ["fonts/Gelasio.ttf"] },
-  "picture": "pilot.jpg", "pictures": { "pilot.jpg": { "eye": 0.44 } },
-  "eye": 614,
+  "picture": "pilot.jpg", "pictures": { "pilot.jpg": { "eye": 0.44 }, "arms.jpg": { "eye": 0.59, "row": 870 }, "first.jpg": { "eye": 0.46, "row": 670 }, "mask.jpg": { "eye": 0.35, "row": 570 }, "neon.jpg": { "eye": 0.34, "row": 510 }, "second.jpg": { "eye": 0.42, "row": 582 }, "strike.jpg": { "eye": 0.47, "row": 690 }, "amber.jpg": { "eye": 0.36, "row": 518 }, "red-eyes.jpg": { "eye": 0.39, "row": 562 }, "visor.jpg": { "eye": 0.45, "row": 648 }, "white.jpg": { "eye": 0.47, "row": 677 }, "zeta.jpg": { "eye": 0.51, "row": 734 }, "elster.jpg": { "eye": 0.28, "row": 403 }, "faye.jpg": { "eye": 0.33, "row": 475 }, "beret.jpg": { "eye": 0.41, "row": 590 }, "roses.jpg": { "eye": 0.47, "row": 677 }, "blade.jpg": { "eye": 0.44, "row": 634 } },
+  "eye": 614, "mid": 1265,
   "hypr": true,
-  "bar": { "edge": "top", "size": 64 },
+  "bar": { "edge": "top", "size": 64, "high": 48 },
   "widgets": ["clock", "machine", "hangar", "picture", "day", "sky", "orders", "audio"],
   "apps": {
     "dark": { "soft": "#b9b7b0", "8": "#8f8f8f", "select": "#1b2204" },
@@ -34,8 +34,11 @@
     "border": 1, "tabs": "separator",
     "prompt": "{#90}{path}{#}{git}{err}\n{#32}>{#} ",
     "git": " {#32}{branch}{#}", "error": " {#33}exit {status}{#}",
-    "syntax": {"keyword": "accText bold", "string": "#ffb000", "number": "#ff6b4a", "function": "#5fe3d0", "type": "#9fc4ff bold", "comment": "muted"},
+    "syntax": {"keyword": "fg bold", "string": "#ffb000", "number": "#b9c58a", "function": "accText", "type": "#cfcab8", "comment": "muted"},
     "files": { "view": "details", "row": 34, "glyph": 20, "size": 11, "mark": "bar" }
+  },
+  "cursors": {
+    "lock-on": ["lock-on", "a head and the bracket that follows it"]
   },
   "parts": {
     "window": ["tactical map", "every workspace on one map, the bracket has the lock"],

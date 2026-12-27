@@ -14,8 +14,9 @@ Singleton {
         look: "dark",          // or "light"
         sun: false,            // the look follows the day
         wallpaper: {},         // theme: name of the picture, "" for none
-        mix: {},               // theme: { window, icons, clock, sounds, cursor, fetch: the theme it comes from }
+        mix: {},               // theme: { window, icons, clock, sounds, cursor, fetch: the theme it comes from, or theme:kind }
         hidden: [],            // widgets that are switched off
+        off: [],               // themes the switcher and "next theme" leave out
         motion: "full",        // or "less", "none"
         face: "follow",        // of the theme switcher
         rotate: false,         // another wallpaper every half hour

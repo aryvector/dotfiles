@@ -75,5 +75,5 @@ Loader {
         return out;
     }
     // <theme>/preview/<part>.png, made once by whoever made the theme.
-    Component { id: picture; Image { source: Themes.folder + root.modelData.id + "/preview/" + root.part + ".png"; fillMode: Image.PreserveAspectFit; horizontalAlignment: root.small ? Image.AlignLeft : Image.AlignHCenter; sourceSize.width: 528; asynchronous: true } }
+    Component { id: picture; Image { source: Themes.folder + root.modelData.id + "/preview/" + root.part + (root.modelData.kind ? "-" + root.modelData.kind : "") + ".png"; fillMode: Image.PreserveAspectFit; horizontalAlignment: root.small ? Image.AlignLeft : Image.AlignHCenter; sourceSize.width: 528; asynchronous: true } }
 }

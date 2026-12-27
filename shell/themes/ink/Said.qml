@@ -25,7 +25,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins { top: 64 * unit; right: (Notifs.now.length ? 472 : 24) * unit }      // beside the notifications
+    margins { top: 60 * unit; right: (Notifs.now.length ? 472 : 24) * unit }      // beside the notifications
     implicitWidth: plate.width * unit
     implicitHeight: plate.height * unit
     WlrLayershell.layer: WlrLayer.Overlay

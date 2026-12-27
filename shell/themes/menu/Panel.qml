@@ -45,7 +45,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: 56 * Math.min(screen.height / 1440, screen.width / 2000)      // the bar
+    margins.top: 45 * Math.min(screen.height / 1440, screen.width / 2000)      // the bar
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: guest ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"

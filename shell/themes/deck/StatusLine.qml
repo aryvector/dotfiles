@@ -14,7 +14,7 @@ PanelWindow {
     required property var team
     property bool shown: true
     readonly property var c: k.c
-    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
+    readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000) * 0.75      // 33 of the screen, as the bar
 
     property bool targeting: false
     readonly property var alarm: Busy.on || Notifs.seen ? null : Notifs.all.find(note => note.critical && !note.read) ?? null
@@ -47,35 +47,22 @@ PanelWindow {
     // The desktop asks for the numbers while it shows. Beside windows this line does, half as often.
     Timer { interval: 4000; repeat: true; triggeredOnStart: true; running: root.shown && !Windows.bare.length && !Busy.on; onTriggered: Stats.read() }
 
-    component Word: Mono { k: root.k; anchors.verticalCenter: parent?.verticalCenter }
-    component Meter: Item {
-        id: meter
-        property string label          // none: NetMark
-        property real value: NaN       // 0 to 1, no gauge without it
-        property string number
-        property string unit
-        property bool strong: true
-        property bool hot: false
-        signal clicked(var event)
-        signal wheel(var event)
-        width: words.width
-        height: 43
-        Row {
-        id: words
-        height: 43
+    // What a click opens stands in config here, and the VPN has a program of its own.
+    function open(name) { if (name === "vpn") Hyprland.dispatch('hl.dsp.exec_cmd("mullvad-vpn")'); else Busy.toggle("config") }
+    Word { id: tip_; k: root.k; bar: root; above: true; reach: 45 }
+    component Readout: Cell { k: root.k; tip: tip_; gap: 26; soft: what !== "vpn"; onOpens: list => root.open(list) }
+    // cpu, gpu and memory: the number is a share, the rest is in the word.
+    component Gauge: Readout {
+        id: gauge
+        property string sign
+        property real part               // 0 to 1
+        property string more
+        property bool hot
+        mark: ({ here: !isNaN(part), sign, value: String(Math.round(100 * part)), widest: "100", tail: "", word: more, hot, off: false })
+        act: () => { Busy.toggle("dashboard"); return true }
+        gap: 34
         spacing: 10
-        Word { visible: text; text: meter.label; color: root.c.muted }
-        Loader { active: !meter.label; visible: active; anchors.verticalCenter: parent.verticalCenter; sourceComponent: NetMark { ink: meter.strong ? root.c.fg : root.c.muted; square: Net.kind === "cable" } }
-        Seg { visible: !isNaN(meter.value); k: root.k; cells: 10; value: meter.value || 0; ink: meter.hot ? root.c.warn : meter.strong ? root.c.acc : root.c.muted; anchors.verticalCenter: parent.verticalCenter }
-        Word { text: meter.number; color: meter.hot ? root.c.warn : meter.strong ? root.c.fg : root.c.muted; font.bold: true }
-        Word { visible: text; text: meter.unit; color: root.c.muted }
-        }
-        MouseArea {
-            anchors { fill: parent; leftMargin: -9; rightMargin: -9 }
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: event => meter.clicked(event)
-            onWheel: event => { event.accepted = false; meter.wheel(event) }
-        }
+        gauge: Seg { k: root.k; cells: 20; pitch: 8; leans: true; value: gauge.part || 0; ink: gauge.hot ? root.c.warn : root.c.acc }
     }
 
     Item {
@@ -85,55 +72,33 @@ PanelWindow {
         transformOrigin: Item.TopLeft
         Rectangle { width: parent.width; height: 1; color: root.c.line }
 
-        Row {
+        // One word for the state, all of it under the pointer.
+        MouseArea {
+            id: says
+            readonly property string word: `${root.state[1]} · ${root.state[2]}`
+            readonly property bool alarm: !!root.alarm && !root.targeting
             x: 24; y: 1
-            height: 43
-            spacing: 12
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; color: root.alarm && !root.targeting ? root.c.warn : root.c.acc }
-            Jp { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: root.state[0]; color: root.alarm && !root.targeting ? root.c.warn : root.c.accText }
-            Word { id: word; text: root.state[1]; font.bold: true; color: root.alarm && !root.targeting ? root.c.warn : root.c.fg }
-            Word { text: root.state[2]; color: root.c.muted; width: Math.min(implicitWidth, gauges.x - 40 - x - 24) }
+            width: short_.x + short_.width; height: 43
+            hoverEnabled: true
+            onContainsMouseChanged: tip_.over(says, containsMouse)
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 13; height: 13; color: says.alarm ? root.c.warn : root.c.acc }
+            Mono { id: short_; k: root.k; x: 25; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 300, right.x - gauges.width - 24 - 25 - 52); text: root.targeting || says.alarm ? root.state[2] : root.team ? Windows.called(root.team).replace(/^\d+ (?=.)/, "") : root.state[1]; color: says.alarm ? root.c.warn : root.c.fg; font.bold: true }
         }
-
-        Rectangle { x: gauges.x - 26; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 32; color: root.c.line }
+        Rectangle { x: gauges.x - 9; anchors.verticalCenter: parent.verticalCenter; width: 1; height: 24; color: root.c.edge }
         Row {
             id: gauges
-            x: Math.min(834, right.x - width - 26); y: 1
-            spacing: 26
-            Meter { visible: !isNaN(Stats.cpu); label: "cpu"; value: Stats.cpu / 100; number: `${Math.round(Stats.cpu)}%`.padStart(4); unit: isNaN(Stats.cpuHeat) ? "" : Math.round(Stats.cpuHeat) + "°"; hot: Stats.cpuHeat >= 90 }
-            Meter { visible: !isNaN(Stats.gpu); label: "gpu"; value: Stats.gpu / 100; number: `${Math.round(Stats.gpu)}%`.padStart(4); unit: isNaN(Stats.gpuHeat) ? "" : Math.round(Stats.gpuHeat) + "°"; hot: Stats.gpuHeat >= 90 }
-            Meter { visible: Stats.memoryAll > 0; label: "mem"; value: Stats.memory / Stats.memoryAll; number: Stats.memory.toFixed(1); unit: `/ ${Math.floor(Stats.memoryAll)} gb`; hot: Stats.memory > 0.93 * Stats.memoryAll }
-            Meter { visible: Net.cards.length > 0; number: Net.online ? "↓" + Net.rate.padStart(5) + " ↑" + Net.up.padStart(5) : "offline"; unit: Net.online ? "mb/s" : ""; strong: Net.online; onClicked: Busy.toggle("config") }
+            x: says.x + says.width + 35; y: 1
+            height: 43
+            Gauge { sign: "cpu"; part: Stats.cpu / 100; hot: Stats.cpuHeat >= 90 || Stats.cpu > 90; more: "cpu" + (isNaN(Stats.cpuHeat) ? "" : ` · ${Math.round(Stats.cpuHeat)}°`) }
+            Gauge { sign: "gpu"; part: Stats.gpu / 100; hot: Stats.gpuHeat >= 90; more: "gpu" + (isNaN(Stats.gpuHeat) ? "" : ` · ${Math.round(Stats.gpuHeat)}°`) }
+            Gauge { sign: "mem"; part: Stats.memoryAll > 0 ? Stats.memory / Stats.memoryAll : NaN; hot: Stats.memory > 0.93 * Stats.memoryAll; more: `memory · ${Stats.memory.toFixed(1)} of ${Math.floor(Stats.memoryAll)} gb` }
         }
         Row {
             id: right
-            anchors { right: parent.right; rightMargin: 24 }
-            y: 1
-            spacing: 26
-            Meter { visible: Idle.awake; label: "awake"; number: "on"; onClicked: Idle.setAwake(false) }
-            Meter {
-                visible: Vpn.state !== ""
-                label: "vpn"
-                number: ({ connected: "mullvad", connecting: "…", disconnecting: "…", error: "blocked" })[Vpn.state] ?? "off"
-                unit: Vpn.state === "connected" ? Vpn.place : ""
-                strong: Vpn.state === "connected"
-                hot: Vpn.state === "error"
-                // Never switches it off: one wrong click would show the real address.
-                onClicked: Vpn.state === "disconnected" ? Vpn.connect() : Hyprland.dispatch('hl.dsp.exec_cmd("mullvad-vpn")')
-            }
-            Meter {
-                visible: !!Audio.speaker
-                label: "vol"
-                value: Audio.volume / 100
-                number: (Audio.muted ? "off" : String(Audio.volume)).padStart(3)
-                strong: !Audio.muted
-                onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Audio.mute()
-                onWheel: event => Audio.wheel(event)
-            }
-            Meter { visible: Updates.list.length > 0; label: "updates"; number: Updates.list.length; onClicked: Busy.toggle("config") }
-            // A click pauses it, a right click opens the rest.
-            Meter { visible: Pomodoro.begun; label: Pomodoro.running ? Pomodoro.name : "paused"; number: Pomodoro.time; strong: Pomodoro.running; onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Pomodoro.toggle() }
-            Meter { visible: Battery.here; label: Battery.charging ? "bat +" : "bat"; value: Battery.level / 100; number: Battery.level + "%"; hot: Battery.low; onClicked: Busy.toggle("config") }
+            anchors { right: parent.right; rightMargin: 11 }
+            y: 1; height: 43
+            Repeater { model: ["net", "bt", "power", "bat", "vpn"]; Readout { required property string modelData; what: modelData; word: modelData === "net" && Net.online ? `${mark.word} · up ${Net.up} mb/s` : mark.word } }
+            Readout { what: "vol"; spacing: 10; gauge: Seg { k: root.k; cells: 20; pitch: 8; leans: true; value: Audio.muted ? 0 : Audio.volume / 100; ink: root.c.acc } }
         }
     }
 }

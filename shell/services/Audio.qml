@@ -12,6 +12,9 @@ Singleton {
     readonly property var speakers: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
     readonly property var microphones: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
     readonly property var programs: Pipewire.nodes.values.filter(n => n.audio && n.isStream && n.isSink && n.name !== "aryshell-sound")
+    // The program that hears the microphone, "" for none. By its links: one that records what the speakers play is not meant.
+    readonly property var ear: Pipewire.linkGroups.values.find(link => link.source?.audio && !link.source.isSink && !link.source.isStream && link.target?.isStream)?.target ?? null
+    readonly property string listener: ear ? Notifs.clean(ear.properties["application.name"] || ear.description || ear.name, 40).toLowerCase() || "a program" : ""
     readonly property int volume: Math.round((speaker?.audio?.volume ?? 0) * 100)
     readonly property bool muted: speaker?.audio?.muted ?? false
     readonly property bool deaf: microphone?.audio?.muted ?? false
@@ -46,5 +49,5 @@ Singleton {
     onDeafChanged: if (!settle.running) changed(true)
     Timer { id: settle; interval: 1000; running: true }
 
-    PwObjectTracker { objects: [root.speaker, root.microphone].filter(node => node) }
+    PwObjectTracker { objects: [root.speaker, root.microphone, root.ear].filter(node => node) }
 }

@@ -1,10 +1,11 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import qs.core
 import qs.services
 
-// A notification: a card under a strip of tape, and blink with eyes wide open. A click does what it offers, or else opens
-// a long one, and it stays in the list; the x or a pull to the right is away. A critical one is pink. `plain` is the one in the list: no tape, no blink.
+// A letter: a label with the name of the program on its strip and the sticker of the program over its corner. A click does what
+// it offers, or else opens a long one; the x or a pull to the right is away. `plain` is the one in the list.
 Item {
     id: root
     required property var t
@@ -14,91 +15,94 @@ Item {
     property bool chosen: false      // by the keys, in the list
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property bool longer: open || body.truncated || title.truncated
-    readonly property real over: plain ? 0 : 32      // blink and the tape stand above the card
-    readonly property real wide: plain ? 528 : 520
+    readonly property real inset: plain ? 84 : 96       // where the words begin
+    readonly property color ink: plain ? chosen ? c.onPick : c.fg : c.ink
+    readonly property color faint: plain ? chosen ? c.onPick : c.muted : head.ink
 
-    width: plain ? 540 : 580
-    height: card.height + over + 8
+    width: 554
+    height: card.height
 
     Item {
         id: card
-        x: root.plain ? 0 : 46; y: root.over
-        width: root.wide
-        height: Math.max(root.plain ? 94 : 114, words.y + words.height + (buttons.visible ? 58 : 0) + 20)
+        x: root.plain ? 0 : 16
+        width: root.plain ? root.width : 538
+        height: Math.max(root.plain ? 104 : 126, words.y + words.height + (buttons.visible ? 56 : 0) + (root.plain ? 14 : 18))
 
-        Rectangle { x: 8; y: 8; width: parent.width; height: parent.height; radius: 18; color: root.chosen ? root.t.dark.acc : root.note.critical ? root.t.dark.pink : root.plain ? root.c.shade : root.t.dark.blue }
-        Rectangle { anchors.fill: parent; radius: 18; color: root.c.card; border { width: 3; color: root.note.critical ? root.t.dark.pink : root.c.edge } }
+        RectangularShadow { visible: !root.plain; anchors.fill: parent; offset.y: 6; blur: 16; color: "#7714183a" }
+        Rectangle { anchors.fill: parent; color: root.plain ? root.chosen ? root.c.pick : over.hovered ? root.c.ghost : "transparent" : root.c.paper }
+        Rectangle { id: head; visible: !root.plain; width: parent.width; height: 46; color: root.note.critical ? root.c.ink : root.c.dash; readonly property color ink: root.note.critical ? root.c.yellow : Look.light ? root.c.ink : "#fff7e8" }
+        Rectangle { visible: root.plain && root.note.critical; width: 6; height: parent.height; color: root.c.orange }
+        HoverHandler { id: over }
 
         MouseArea {
             id: area
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag { target: card; axis: Drag.XAxis; minimumX: root.plain ? 0 : 46; filterChildren: true }
+            drag { target: card; axis: Drag.XAxis; minimumX: root.plain ? 0 : 16; filterChildren: true }
             property bool swiped: false
             onPressed: { back.stop(); swiped = false }
             onPositionChanged: if (drag.active) swiped = true
-            onReleased: if (card.x > 170) root.note.drop(); else back.start()
+            onReleased: if (card.x > 186) root.note.drop(); else back.start()
             onCanceled: back.start()
             onClicked: event => {
                 if (swiped) return;
                 if (event.button === Qt.RightButton) return root.note.drop();
                 if (root.note.answers) return root.note.click();
-                if (!root.note.answers && root.longer) root.open = !root.open; else root.note.click();
+                if (root.longer) root.open = !root.open; else root.note.click();
             }
 
-            // The program, or what was sent along with the program on its corner. Under blink's feet.
-            Sticker { visible: !picture.visible; x: 18; y: root.plain ? 20 : 50; width: 48; height: 48; t: root.t; app: root.note.who }
+            // The program, or what was sent along with the program on its corner.
+            Rectangle { visible: picture.visible; x: picture.x - 5; y: picture.y - 5; width: picture.width + 10; height: picture.height + 10; color: "#fbf6ea"; rotation: picture.rotation; border { width: 1; color: "#c9bda3" } }
             Image {
                 id: picture
                 visible: status === Image.Ready
-                x: 18; y: root.plain ? 20 : 50
-                width: 54; height: 54
+                x: root.plain ? 14 : 8; y: root.plain ? 22 : 30
+                width: root.plain ? 54 : 68; height: width
+                rotation: -5
                 source: root.note.picture
-                sourceSize.width: 120
+                sourceSize.width: 140
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
-                Rectangle { anchors { fill: parent; margins: -3 } radius: 5; color: "transparent"; border { width: 3; color: root.c.edge } }
-                Sticker { x: 32; y: 32; width: 30; height: 30; t: root.t; app: root.note.who }
             }
-            Mono { t: root.t; x: words.x; y: 18; width: side.x - x - 12; text: "// " + root.note.app.toLowerCase(); color: root.c.muted; font { pixelSize: 14; letterSpacing: 1.1 } }
+            Emblem { t: root.t; app: root.note.who; x: picture.visible ? picture.x + picture.width - 26 : root.plain ? 8 : -12; y: picture.visible ? picture.y + picture.height - 26 : 14; width: picture.visible ? 44 : root.plain ? 70 : 104; rotation: root.plain ? -4 : -8 }
+            Txt { t: root.t; x: root.inset; y: root.plain ? 12 : 0; height: root.plain ? 24 : 46; verticalAlignment: Text.AlignVCenter; width: side.x - x - 14; text: root.note.app.toLowerCase(); color: root.faint; font { pixelSize: root.plain ? 18 : 21; weight: root.plain ? Font.DemiBold : Font.ExtraBold } }
             Column {
                 id: words
-                x: 88; y: 42
-                width: root.wide - x - 22
-                spacing: 4
-                Mono {
+                x: root.inset; y: root.plain ? 36 : 58
+                width: card.width - x - 18
+                spacing: 2
+                Big {
                     id: title
                     t: root.t
                     width: parent.width
                     text: root.note.title
-                    color: root.c.fg
+                    color: root.ink
                     maximumLineCount: root.open ? 6 : 1
                     wrapMode: root.open ? Text.Wrap : Text.NoWrap
-                    lineHeight: 24; lineHeightMode: Text.FixedHeight
-                    font.bold: true
+                    font.pixelSize: root.plain ? 21 : 25
                 }
                 Flickable {
                     visible: !!root.note.body
                     width: parent.width
-                    height: Math.min(contentHeight, 364)
+                    height: Math.min(contentHeight, 392)
                     contentHeight: body.height
                     clip: contentHeight > height
                     interactive: clip
                     boundsBehavior: Flickable.StopAtBounds
-                    // A Flickable keeps a press from what is under it. The area around the slip hears of this one, and counts the click.
+                    // A Flickable keeps a press from what is under it. The area around the letter hears of this one, and counts the click.
                     MouseArea { anchors.fill: parent; acceptedButtons: area.acceptedButtons }
-                    Serif {
+                    Txt {
                         id: body
                         t: root.t
                         width: parent.width
                         text: root.note.body
-                        color: root.c.fg
+                        color: root.ink
                         elide: root.open ? Text.ElideNone : Text.ElideRight
-                        maximumLineCount: root.open ? 1000 : 2
-                        wrapMode: Text.Wrap
-                        lineHeight: 26; lineHeightMode: Text.FixedHeight
-                        font.pixelSize: 18
+                        maximumLineCount: root.open ? 1000 : root.plain ? 1 : 2
+                        wrapMode: root.plain && !root.open ? Text.NoWrap : Text.Wrap
+                        lineHeight: 27; lineHeightMode: Text.FixedHeight
+                        font.pixelSize: 20
                     }
                 }
             }
@@ -106,50 +110,48 @@ Item {
         Row {
             id: buttons
             visible: root.note.actions.length > 0
-            x: words.x + 3
-            anchors { bottom: parent.bottom; bottomMargin: 20 }
-            spacing: 13
+            x: words.x
+            anchors { bottom: parent.bottom; bottomMargin: root.plain ? 14 : 18 }
+            spacing: 12
             Repeater {
                 model: root.note.actions
-                Pill { required property var modelData; required property int index; t: root.t; c: root.c; text: modelData.text.toLowerCase(); on: index === 0; button: true; most: 180; onClicked: root.note.run(modelData.id) }
+                Rectangle {
+                    id: act
+                    required property var modelData
+                    required property int index
+                    width: Math.min(180, (words.width - 12 * (root.note.actions.length - 1)) / root.note.actions.length, word.implicitWidth + 48); height: 42
+                    color: index === 0 ? root.ink : "transparent"
+                    border { width: 3; color: root.ink }
+                    Txt { id: word; t: root.t; anchors.centerIn: parent; width: Math.min(implicitWidth, act.width - 24); text: act.modelData.text.toLowerCase(); color: act.index ? root.ink : root.plain ? root.chosen ? root.c.pick : root.c.card : root.c.paper; font { pixelSize: 21; weight: Font.ExtraBold } }
+                    MouseArea { anchors.fill: parent; onClicked: root.note.run(act.modelData.id) }
+                }
             }
         }
         Row {
             id: side
-            anchors { right: parent.right; rightMargin: 60; top: parent.top; topMargin: 18 }
-            spacing: 12
-            Repeater {
-                model: [root.longer ? root.open ? "less" : "more" : "", root.note.when]
-                Mono {
-                    id: button
-                    required property string modelData
-                    required property int index
-                    t: root.t
-                    visible: text
-                    text: modelData
-                    height: 20
-                    color: index === 1 ? root.c.muted : root.c.fg
-                    font { pixelSize: 14; underline: at.containsMouse; bold: !index }
-                    MouseArea {
-                        id: at
-                        anchors { fill: parent; margins: -6 }
-                        enabled: !button.index
-                        hoverEnabled: true
-                        onClicked: root.open = !root.open
-                    }
-                }
+            anchors { right: away.left; rightMargin: 8 }
+            y: root.plain ? 12 : 0; height: root.plain ? 24 : 46
+            spacing: 14
+            Txt {
+                t: root.t
+                height: parent.height; verticalAlignment: Text.AlignVCenter
+                visible: root.longer
+                text: root.open ? "less" : "more"
+                color: root.faint
+                font { pixelSize: root.plain ? 18 : 20; weight: Font.ExtraBold; underline: at.containsMouse }
+                MouseArea { id: at; anchors { fill: parent; margins: -8 } hoverEnabled: true; onClicked: root.open = !root.open }
             }
+            Txt { t: root.t; height: parent.height; verticalAlignment: Text.AlignVCenter; text: root.note.when; color: root.faint; font { pixelSize: root.plain ? 18 : 20; weight: root.plain ? Font.DemiBold : Font.ExtraBold } }
         }
-        Rectangle {
-            x: root.wide - 50; y: 10
-            width: 36; height: 36; radius: 18
-            color: away.containsMouse ? root.t.dark.pink : root.c.card
-            border { width: 3; color: root.c.edge }
-            Picto { anchors.centerIn: parent; width: 16; height: 16; path: "M4 4l14 14M18 4l-14 14"; color: away.containsMouse ? root.c.ink : root.c.fg }
-            MouseArea { id: away; anchors { fill: parent; margins: -5 } hoverEnabled: true; onClicked: root.note.drop() }
+        Item {
+            id: away
+            anchors { right: parent.right; rightMargin: 8 }
+            y: root.plain ? 9 : 7
+            width: 32; height: root.plain ? 30 : 32
+            Rectangle { anchors.fill: parent; visible: at2.containsMouse; color: root.faint; opacity: 0.25 }
+            Sign { anchors.centerIn: parent; size: root.plain ? 17 : 19; weight: 4; name: "x"; color: root.faint }
+            MouseArea { id: at2; anchors { fill: parent; margins: -5 } hoverEnabled: true; onClicked: root.note.drop() }
         }
-        Tape { visible: !root.plain; x: root.wide - 214; y: -18; width: 120; rotation: 4; color: root.note.critical ? root.t.dark.acc : root.t.dark.pink }
-        Blink { visible: !root.plain; t: root.t; light: Look.light; x: -46; y: -32; width: 92; mood: root.note.critical ? "sad" : "alert" }
-        NumberAnimation { id: back; target: card; property: "x"; to: root.plain ? 0 : 46; duration: 120; easing.type: Easing.OutQuad }
+        NumberAnimation { id: back; target: card; property: "x"; to: root.plain ? 0 : 16; duration: 120; easing.type: Easing.OutQuad }
     }
 }

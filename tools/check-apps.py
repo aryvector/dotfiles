@@ -55,7 +55,7 @@ class Terminal:
     def __init__(self, cols, rows, *cmd):
         self.fd, end = pty.openpty()
         fcntl.ioctl(end, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
-        clean = {k: v for k, v in os.environ.items() if not re.match('KITTY|HYPR|WAYLAND|DISPLAY|FISH|__fish|TMUX', k)}
+        clean = {k: v for k, v in os.environ.items() if not re.match('KITTY|HYPR|WAYLAND|DISPLAY|FISH|__fish|TMUX|TERM_PROGRAM', k)}
         self.begin = time.monotonic()
         self.program = subprocess.Popen(['setsid', '-c', *cmd], stdin=end, stdout=end, stderr=end, cwd=home, env={
             **clean, **env, 'TERM': 'xterm-256color', 'COLORTERM': 'truecolor', 'XDG_RUNTIME_DIR': str(nest), 'XDG_CONFIG_HOME': str(config), 'XDG_STATE_HOME': str(nest / 'state'),
@@ -111,6 +111,11 @@ def files():
     plain = json.loads(re.sub(r',(\s*\})', r'\1', re.sub(r'(?m)^\s*//.*$|/\*.*?\*/', '', editor)))
     check('settings.json of Code can still be read', (plain['workbench.colorTheme'], plain['workbench.colorCustomizations'], plain['files.eol'], plain['editor.fontFamily'], plain['chat.fontFamily'], plain['windowColors.theme']), ('aryshell dark', {}, '\n', "'IBM Plex Mono', 'JetBrains Mono', monospace", "'JetBrains Mono', monospace", 'remove'))
     check('its list of extensions has ours too', [e['identifier']['id'] for e in json.loads((home / '.vscode-oss/extensions/extensions.json').read_text())], ['some.body', 'aryshell.theme'])
+    if shutil.which('nvim'): check('the editor in a terminal is in the menu', ((share / 'applications/aryshell-code.desktop').is_file(), os.access(share / 'kio/servicemenus/aryshell-code.desktop', os.X_OK)), (True, True))
+    if shutil.which('node') and (share / 'aryshell/code.sh').exists():   # with a stand-in for electron
+        (nest / 'electron.js').write_text('exports.app = { on() {}, relaunch(o) { console.log(o.execPath, ...o.args); } };')
+        press = f'require("{tools.parent}/apps/code.cjs"); require("electron").app.relaunch({{ execPath: "/usr/lib/code/code.mjs", args: ["a.txt"] }})'
+        check("Code's own Restart goes by our start script", run(f'NODE_PATH={nest}', 'node', '-e', press), f'{share}/aryshell/code.sh a.txt')
     import tomllib
     toml = tomllib.loads((config / 'alacritty/alacritty.toml').read_text())
     check('alacritty.toml: ours after the other import, own colours asleep', ([Path(p).name for p in toml['general']['import']], 'colors' in toml, toml['font']), (['mine.toml', 'alacritty.toml'], False, {'size': 12}))
@@ -136,13 +141,25 @@ def files():
     ary('apps', 'on')
     code.write_text(code.read_text().replace('\n    // aryshell:end', ',\n    "editor.fontSize": 14\n    // aryshell:end'))
     with (config / 'kdeglobals').open('a') as f: f.write('[Mine]\na=b\n')
-    ary('light'); ary('dark')
     read = lambda: json.loads(re.sub(r',(\s*\})', r'\1', re.sub(r'(?m)^\s*//.*$|/\*.*?\*/', '', code.read_text())))
+    if Path('/usr/bin/code-oss').is_file():
+        here = read().get('editor.minimap.enabled'); ary('theme', 'samurai'); there = read().get('editor.minimap.enabled'); ary('theme', 'menu')
+        check('the map of the code follows the theme', (here, there, read().get('editor.minimap.enabled')), (False, None, False))
+        code.write_text(code.read_text().replace('"editor.minimap.enabled": false', '"editor.minimap.enabled": true'))
+    ary('light'); ary('dark')
+    mapped = {'editor.minimap.enabled': True} if Path('/usr/bin/code-oss').is_file() else {}
+    if mapped:
+        check('the map stays when the owner switches it on', read().get('editor.minimap.enabled'), True)
     check('a setting made in Code survives a change of the look', (read().get('editor.fontSize'), read()['workbench.colorTheme']), (14, 'aryshell dark'))
     ary('apps', 'off')
     check('and the way back, and so does one in kdeglobals', (read(), 'a=b' in (config / 'kdeglobals').read_text(), 'aryshell' in code.read_text()),
-        ({'workbench.colorCustomizations': {'editor.background': '#123456'}, 'files.eol': '\n', 'editor.fontSize': 14}, True, False))
+        ({'workbench.colorCustomizations': {'editor.background': '#123456'}, 'files.eol': '\n', 'editor.fontSize': 14, **mapped}, True, False))
     for path in (code, config / 'kdeglobals'): path.write_text(OWN[path])
+    ary('apps', 'on')
+    code.write_text(code.read_text().replace('\n    // aryshell:end', ',\n    // aryshell:end\n    "editor.tabSize": 2'))
+    ary('apps', 'off')
+    check('a setting written behind our block stays, and the file can be read', (read().get('editor.tabSize'), read()['files.eol']), (2, '\n'))
+    code.write_text(OWN[code])
     scheme = lambda: run('gsettings', 'get', 'org.gnome.desktop.interface', 'color-scheme')
     run('gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'prefer-light'); ary('dark'); dark = scheme(); ary('apps', 'pause')
     check('shell off gives light and dark back, also when the programs never followed', (dark, scheme()), ("'prefer-dark'", "'prefer-light'"))
@@ -235,6 +252,7 @@ def live():
     check('cursor, icons and fetch from another theme', (chosen(), (share / 'aryshell/fetch').resolve().parent.name), (["'aryshell-menu-dark'", "'aryshell-manga-dark'", "'rice-manga'", "'JetBrains Mono 10'"], 'manga'))
     check('an unknown theme is refused', ary('theme', 'nothing'), '')
     check('and nothing changed', ary('theme'), 'menu dark, cursor manga, icons manga, fetch manga')
+    ary('theme', 'menu', '--cursor', 'samurai:katana'); check('the second cursor of a theme', (chosen()[2], (share / 'icons/rice-samurai-katana/cursors/default').exists()), ("'rice-samurai-katana'", True))
     ary('theme', 'menu', '--cursor', 'own', '--icons', 'own', '--fetch', 'own')
     choice = nest / 'state/aryshell/state.json'
     choice.write_text(json.dumps({'theme': 'manga', 'look': 'light', 'sun': True, 'motion': 'less', 'mix': {'manga': {'cursor': 'menu'}, 'menu': {'icons': 'manga'}}}))

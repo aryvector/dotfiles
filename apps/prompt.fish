@@ -9,6 +9,15 @@ function fish_prompt
     test $code -ne 0; and set err {{errorPart}}
     echo -ns \n{{left}} \e'[0m'
 end
+# The grounds of the prompt and the fetch have places of their own among the colours of kitty. The terminal in Code has none: written out there.
+if test "$TERM_PROGRAM" = vscode
+    set -g __aryshell_grounds
+    for c in 52,{{f52|rgb}} 58,{{f58|rgb}} 59,{{f59|rgb}} 22,{{f22|rgb}} 17,{{f17|rgb}} 53,{{f53|rgb}} 23,{{f23|rgb}}
+        set -l c (string split , $c)
+        set -a __aryshell_grounds -e "s/8;5;$c[1]([^0-9])/8;2;$c[2];$c[3];$c[4]\1/g"
+    end
+    functions fish_prompt | sed -E $__aryshell_grounds | source
+end
 set -g fish_color_normal normal
 set -g fish_color_command green --bold
 set -g fish_color_keyword green

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../services/share.js" as Share
 
 // One notification: who it is from, when it came and what it says. A click does what it offers, or else opens a long one; the x
 // and a pull to the right are away.
@@ -102,12 +103,14 @@ Item {
 
         Row {
             id: acts
+            readonly property real most: Share.most(acts, card.width - 44)
             visible: root.note.actions.length > 0
             anchors { left: parent.left; leftMargin: 22; bottom: parent.bottom; bottomMargin: 16 }
             spacing: 10
             Repeater {
                 model: root.note.actions
                 Btn {
+                    width: Math.min(implicitWidth, acts.most)
                     required property var modelData
                     required property int index
                     k: root.k

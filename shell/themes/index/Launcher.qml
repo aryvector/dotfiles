@@ -125,7 +125,7 @@ PanelWindow {
         transformOrigin: Item.TopLeft
 
         // The bars stay as they are.
-        Rectangle { y: root.over ? 0 : 52 * root.bars; width: parent.width; height: root.tall - (root.over ? 0 : 108 * root.bars); color: root.s.bg; opacity: root.s.light ? 0.8 : 0.65 }
+        Rectangle { y: root.over ? 0 : 42 * root.bars; width: parent.width; height: root.tall - (root.over ? 0 : 87 * root.bars); color: root.s.bg; opacity: root.s.light ? 0.8 : 0.65 }
         MouseArea { anchors.fill: parent; onClicked: root.visible = false }
 
         Frame {

@@ -44,7 +44,7 @@ Item {
                 // The room has its face on the right already, the others have theirs in the middle.
                 x: (root.light || own ? 784 : 0) - 976
                 width: 2560; height: 1440
-                source: own ? root.t.dir + (root.light ? "day.png" : "night.png") : root.folder + (root.light ? "street-light.png" : "room.png")
+                source: own ? root.t.dir + (root.light ? "day.png" : "night.png") : root.folder + (root.light ? "street-light.png" : "lock.png")
                 sourceSize.width: 640
                 smooth: false
                 fillMode: Image.PreserveAspectCrop

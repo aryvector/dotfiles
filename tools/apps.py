@@ -31,6 +31,12 @@ EDITORS = (('Code - OSS', '.vscode-oss'), ('VSCodium', '.vscode-oss'), ('Code', 
 NOCTALIAS = [config / f for f in ('kitty/kitty.conf', 'btop/btop.conf', 'alacritty/alacritty.toml', 'gtk-3.0/gtk.css', 'gtk-4.0/gtk.css', 'qt6ct/qt6ct.conf', 'kdeglobals')]
 EXTENSION = 'aryshell.theme'
 EDITOR_KEYS = ('window.autoDetectColorScheme', 'workbench.preferredDarkColorTheme', 'workbench.preferredLightColorTheme', 'workbench.colorTheme', 'workbench.colorCustomizations', 'editor.fontFamily', 'chat.editor.fontFamily', 'chat.fontFamily', 'windowColors.theme')
+# How Code is laid out where code.css can paint it (code.sh). A value of the owner's own wins.
+LAYOUT = {'window.title': '${dirty}${activeEditorShort}${separator}${rootName}', 'window.titleBarStyle': 'native', 'window.customTitleBarVisibility': 'never', 'window.menuBarVisibility': 'toggle', 'window.zoomLevel': 1, 'workbench.activityBar.location': 'bottom', 'breadcrumbs.enabled': False, 'window.menuStyle': 'custom', 'workbench.tree.indent': 14,
+          'editor.lineHeight': 1.8, 'editor.renderLineHighlight': 'all', 'editor.guides.indentation': False, 'editor.bracketPairColorization.enabled': False, 'terminal.integrated.drawBoldTextInBrightColors': False}
+# The map of the code at the right, off unless theme.json says apps.map. The words behind it tell our line from one the owner writes.
+NO_MAP = '"editor.minimap.enabled": false /* not in this theme */'
+PAINTED = Path('/usr/bin/code-oss')
 IFACE = 'org.gnome.desktop.interface'
 
 kept = state / 'apps.json'
@@ -44,7 +50,15 @@ def chosen():
 def known(): return {t['id'] for t in render.themes()}
 def theme(): return next((t for t in (chosen().get('theme'),) if t in known()), 'menu')
 def look(): return 'light' if chosen().get('look') == 'light' else 'dark'
-def mixed(name): return ((chosen().get('mix') or {}).get(theme()) or {}).get(name)
+def tone():
+    """What websites and programs hear. The light look of koma is a dark room too: "scheme": "dark" in its apps."""
+    return 'dark' if next((t for t in render.themes() if t['id'] == theme()), {}).get('apps', {}).get('scheme') == 'dark' else look()
+def mixed(name): return str(((chosen().get('mix') or {}).get(theme()) or {}).get(name)).partition(':')[0]
+def cursor():
+    """The name of its icon theme. A theme may have more cursors than one: samurai:katana is shell/themes/samurai/cursor-katana."""
+    kind = str(((chosen().get('mix') or {}).get(theme()) or {}).get('cursor')).partition(':')[2]
+    return f'rice-{part("cursor")}' + (f'-{kind}' if mixed('cursor') == part('cursor') and kind in kinds(part('cursor')) else '')
+def kinds(id): return [d.name[7:] for d in (repo / 'shell/themes' / id).glob('cursor-*')]
 def part(name): return mixed(name) if mixed(name) in known() else theme()
 def quiet(*cmd): return subprocess.run(cmd, capture_output=True, text=True).stdout.strip() if shutil.which(cmd[0]) else ''
 
@@ -153,8 +167,13 @@ def ungrown(text):
     """Code's settings without our block. Code puts a new setting behind the last one, so in the block: that one stays."""
     found = re.search(r'\n?[^\n]*// aryshell:begin\n(.*?)\n[^\n]*aryshell:end[^\n]*(?=\n|$)', text, re.S)
     if not found: return text
-    text = text[:found.start()] + text[found.end():]
-    theirs = '\n'.join(l for l in found[1].split('\n') if l.strip() != ',' and not l.strip().startswith(tuple(f'"{k}":' for k in EDITOR_KEYS))).rstrip().rstrip(',')
+    text, after = text[:found.start()], text[found.end():]
+    if end_of_values('{' + after) > 1:   # a line written by hand behind the block: its comma stood in the block
+        at = end_of_values(text + '\n}')
+        if at and text[at - 1] not in '{,': text = f'{text[:at]},{text[at:]}'
+    text += after
+    layout = [NO_MAP, *(f'{json.dumps(k)}: {json.dumps(v)}' for k, v in LAYOUT.items())]
+    theirs = '\n'.join(l for l in found[1].split('\n') if l.strip().rstrip(',') not in ('', *layout) and not l.strip().startswith(tuple(f'"{k}":' for k in EDITOR_KEYS))).rstrip().rstrip(',')
     if not theirs: return text
     at = end_of_values(text)
     return f'{text[:at]}{"" if text[:at].rstrip()[-1] in "{," else ","}\n{theirs}{text[at:]}'
@@ -163,11 +182,15 @@ def ungrown(text):
 # ---- what goes where
 
 def own_links():
+    if PAINTED.is_file():
+        yield data / 'code.sh', repo / 'apps/code.sh'
+        yield data / 'code.css', data / 'current/code.css'
     yield share / 'fonts/aryshell', repo / 'apps/fonts'               # for code, the same in every theme
     yield config / 'fastfetch/config.jsonc', data / 'fetch/config.jsonc'
     for theme in render.themes():
         t = theme['id']
         yield share / f'icons/rice-{t}', repo / f'shell/themes/{t}/cursor'
+        for kind in kinds(t): yield share / f'icons/rice-{t}-{kind}', repo / f'shell/themes/{t}/cursor-{kind}'
         yield share / f'fonts/aryshell-{t}', repo / f'shell/themes/{t}/fonts'
         for l in LOOKS:
             yield share / f'icons/aryshell-{t}-{l}', data / f'gen/{t}-{l}/icons'
@@ -175,7 +198,10 @@ def own_links():
             yield share / f'color-schemes/aryshell-{t}-{l}.colors', data / f'gen/{t}-{l}/kde.colors'
             yield share / f'themes/aryshell-{t}-{l}', data / f'gen/{t}-{l}/gtk-theme'
 
-def plain_font(): return next(t for t in render.themes() if t['id'] == theme()).get('fonts', {}).get('mono', 'JetBrains Mono')
+def letters():
+    """The letters of code, and those of menus and buttons: fonts.mono of the theme, and apps.ui where it wants others there."""
+    t = next(t for t in render.themes() if t['id'] == theme()); mono = t.get('fonts', {}).get('mono', 'JetBrains Mono')
+    return mono, t.get('apps', {}).get('ui', mono)
 
 @contextlib.contextmanager
 def fonts_change():
@@ -196,7 +222,7 @@ def settle():
             if str(path) not in now['links']: now['links'].append(str(path)); save()
             link(path, target)
     here = data / 'current'
-    mono = plain_font()
+    mono, ui = letters()
     if (config / 'kitty').is_dir(): block(config / 'kitty/kitty.conf', f'include {here}/kitty.conf')
     if (config / 'fish').is_dir(): block(config / 'fish/config.fish', f'source "{data}/aryshell.fish"')
     if shutil.which('btop') and (config / 'btop/btop.conf').is_file():
@@ -223,20 +249,29 @@ def settle():
     icon = f'aryshell-{part("icons")}-{look()}'
     if shutil.which('qt6ct') or (config / 'qt6ct').is_dir():
         keys(config / 'qt6ct/qt6ct.conf', {('Appearance', 'color_scheme_path'): here / 'qt.conf', ('Appearance', 'custom_palette'): 'true', ('Appearance', 'icon_theme'): icon,
-                                           ('Interface', 'stylesheets'): here / 'qt.qss', **{('Fonts', k): f'"{mono},10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"' for k in ('general', 'fixed')}})
+                                           ('Interface', 'stylesheets'): here / 'qt.qss', **{('Fonts', k): f'"{family},10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"' for k, family in (('general', ui), ('fixed', mono))}})
     kde, section = {('Icons', 'Theme'): icon}, ''
     for line in (here / 'kde.colors').read_text().split('\n'):
         if line.startswith('['): section = line
         elif '=' in line: kde[(section, line.split('=')[0])] = line.split('=', 1)[1]
     keys(config / 'kdeglobals', kde)
     if shutil.which('dolphin') or (config / 'dolphinrc').is_file(): file_manager()
-    keys(home / '.icons/default/index.theme', {('Icon Theme', 'Inherits'): f'rice-{part("cursor")}'})
+    keys(home / '.icons/default/index.theme', {('Icon Theme', 'Inherits'): cursor()})
+    editor_settings()
+
+def editor_settings():
+    mono = letters()[0]
+    themed = next(t for t in render.themes() if t['id'] == theme()).get('apps', {})
     for name, folder in EDITORS:
         if not (config / name / 'User').is_dir(): continue
-        ours = dict(zip(EDITOR_KEYS, (True, 'aryshell dark', 'aryshell light', f'aryshell {look()}', {}, *[f"'IBM Plex Mono', '{mono}', monospace"] * 2, f"'{mono}', monospace", 'remove')))   # the last one: the extension Window Colors paints over every theme
-        lines = ',\n'.join(f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in ours.items())
+        ours = dict(zip(EDITOR_KEYS, (True, 'aryshell dark', 'aryshell light', f'aryshell {tone()}', {}, *[f"'IBM Plex Mono', '{mono}', monospace"] * 2, f"'{mono}', monospace", 'remove')))   # the last one: the extension Window Colors paints over every theme
         def change(text):   # behind their own values: the last one counts
             text = ungrown(text) if text.strip() else '{\n}\n'
+            painted = name == 'Code - OSS' and PAINTED.is_file()
+            layout = {k: v for k, v in LAYOUT.items() if f'"{k}"' not in text} if painted else {}
+            # First of all lines: Code puts a new setting behind the value of the last one, before a comment there.
+            no_map = [f'    {NO_MAP}'] if painted and not themed.get('map') and '"editor.minimap.enabled"' not in text else []
+            lines = ',\n'.join(no_map + [f'    {json.dumps(k)}: {json.dumps(v)}' for k, v in {**ours, **layout}.items()])
             at = end_of_values(text)
             comma = '' if text[:at].rstrip()[-1] in '{,' else '    ,\n'
             rest = text[at:] if text[at:].startswith('\n') else '\n' + text[at:]
@@ -316,6 +351,44 @@ def editor_theme():
         entry = {'identifier': {'id': EXTENSION}, 'version': '1.0.0', 'location': {'$mid': 1, 'path': str(out), 'scheme': 'file'}, 'relativeLocation': out.name}
         if (out.parent / 'extensions.json').is_file(): edit(out.parent / 'extensions.json', lambda text: listed(text, entry))
 
+def editor_start():
+    """The entries of Code in the menu, with our start script."""
+    for entry in Path('/usr/share/applications').glob('code*.desktop') if PAINTED.is_file() else ():
+        text, ours = entry.read_text(), share / 'applications' / entry.name
+        if not re.search(r'(?m)^Exec=code-oss\b', text) or os.path.lexists(ours) and str(ours) not in now['links']: continue
+        if str(ours) not in now['links']: now['links'].append(str(ours)); save()
+        write(ours, re.sub(r'(?m)^Exec=code-oss\b', lambda m: f'Exec={data}/code.sh', text))
+
+def editor_entry():
+    """`aryshell edit` in the menu, and under the right mouse button in Dolphin. It opens no kind of file by itself."""
+    if not shutil.which('nvim'): return
+    ours, click = share / 'applications/aryshell-code.desktop', share / 'kio/servicemenus/aryshell-code.desktop'
+    for f in (ours, click):
+        if str(f) not in now['links']: now['links'].append(str(f)); save()
+    write(ours, f"""[Desktop Entry]
+Type=Application
+Name=Code in Neovim
+GenericName=Text editor
+Comment=An editor that works like Code, in a terminal
+Exec="{repo}/bin/aryshell" edit %F
+Icon=aryshell-code
+StartupWMClass=aryshell-code
+Categories=Development;TextEditor;
+Keywords=code;nvim;vim;text;
+""")
+    write(click, f"""[Desktop Entry]
+Type=Service
+MimeType=text/plain;application/x-zerosize;inode/directory;
+Actions=edit
+X-KDE-Priority=TopLevel
+
+[Desktop Action edit]
+Name=Open in Neovim
+Icon=aryshell-code
+Exec="{repo}/bin/aryshell" edit %F
+""")
+    click.chmod(0o755)   # Dolphin leaves out one in a home folder that may not run
+
 def listed(text, entry=None):
     """Code's list of extensions with ours in it, or without."""
     rest = [e for e in json.loads(text) if e['identifier']['id'] != EXTENSION]
@@ -341,20 +414,43 @@ def tell(name, number):
             if any(int(w, 16) >> number - 1 & 1 for w in waits): os.kill(int(p.name), number)
         except (OSError, TypeError): pass
 
+def open_editors():
+    """Every Code - OSS with a window in this session, and how it was started."""
+    if not PAINTED.is_file() or not os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'): return
+    for pid in {w['pid'] for w in json.loads(quiet('hyprctl', 'clients', '-j') or '[]')}:
+        try: words = Path(f'/proc/{pid}/cmdline').read_bytes()
+        except OSError: continue
+        if b'/usr/lib/code/code.mjs' in words: yield pid, words
+
+def plain_editor():
+    """A Code that was open before our start script cannot take the look, and its own Restart starts it without us again: say so, once."""
+    for pid, words in open_editors():
+        if b'code.cjs' in words or pid == now.get('told'): continue
+        now['told'] = pid
+        quiet('notify-send', '-a', 'aryshell', 'Code still has its old look', 'Close all its windows and open it again. Do not use its own Restart button.')
+
 def show():
     """Point everything at the theme that is set, and tell the programs that run."""
     link(data / 'current', data / f'gen/{theme()}-{look()}')
     link(data / 'fetch', data / f'gen/{part("fetch")}/fetch')
     editor_theme()
+    editor_start()
+    editor_entry()
+    user = config / 'Code - OSS/User/settings.json'
+    first = not user.is_file() or 'aryshell:begin' not in user.read_text()
     settle()
     setting('gtk-theme', f'aryshell-{theme()}-{look()}')
     setting('icon-theme', f'aryshell-{part("icons")}-{look()}')
-    setting('cursor-theme', f'rice-{part("cursor")}')
+    setting('cursor-theme', cursor())
     setting('cursor-size', CURSOR_SIZE)
-    setting('color-scheme', f'prefer-{look()}')
-    setting('font-name', f'{plain_font()} 10')   # GTK, and with it the menus of Brave and Code
-    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'): quiet('hyprctl', 'setcursor', f'rice-{part("cursor")}', str(CURSOR_SIZE))
+    setting('color-scheme', f'prefer-{tone()}')
+    setting('font-name', f'{letters()[1]} 10')   # GTK, and with it the menus of Brave and Code
+    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'): quiet('hyprctl', 'setcursor', cursor(), str(CURSOR_SIZE))
     refresh()
+    plain_editor()
+    # When the icons of its side bar move to the foot, an open Code takes customTitleBarVisibility out and shows a title bar of its own.
+    # They move only once, so the same block put down again stays.
+    if first and any(open_editors()): time.sleep(2); editor_settings()
 
 def refresh():
     # Their includes changed, but not the files they watch.
@@ -422,6 +518,7 @@ def off():
                 path.unlink()
                 if path.parent.name == 'fastfetch' and not any(path.parent.iterdir()): path.parent.rmdir()
             elif path.is_dir() and path.name.startswith('aryshell.theme-'): shutil.rmtree(path)
+            elif path.parent in (share / 'applications', share / 'kio/servicemenus'): path.unlink(missing_ok=True)
     now.update(on=False, links=[])
     noctalia(False)
     refresh()
@@ -433,10 +530,10 @@ def follow():
     if was in LOOKS and was != look():
         now['settings'].setdefault('noctalia', was); save()
         quiet('noctalia', 'msg', 'theme-mode-set', look())
-    if now['on']: render.render(); show(); return
+    if now['on']: render.render({theme(), *map(part, PARTS)}); show(); return
     # The programs that ask the desktop still hear of light and dark, and GTK 3, which only knows two themes.
-    setting('color-scheme', f'prefer-{look()}')
-    if quiet('gsettings', 'get', IFACE, 'gtk-theme').startswith("'adw-gtk3"): setting('gtk-theme', 'adw-gtk3' + '-dark' * (look() == 'dark'))
+    setting('color-scheme', f'prefer-{tone()}')
+    if quiet('gsettings', 'get', IFACE, 'gtk-theme').startswith("'adw-gtk3"): setting('gtk-theme', 'adw-gtk3' + '-dark' * (tone() == 'dark'))
 
 def main(words):
     do = words[0] if words else ''
@@ -452,7 +549,7 @@ def main(words):
             if word in ('--light', '--dark'): new.update(look=word[2:], sun=False)
             elif word[2:] in PARTS and word.startswith('--') and rest: parts[word[2:]] = rest.pop(0)
             else: new['theme'] = word
-        wrong = [t for t in ([new['theme']] if 'theme' in new else []) + [t for t in parts.values() if t != 'own'] if t not in known()]
+        wrong = [t for t in ([new['theme']] if 'theme' in new else []) + [t for t in parts.values() if t != 'own'] if t not in known() | {f'{t}:{kind}' for t in known() for kind in kinds(t)}]
         if wrong: sys.exit(f'no such theme: {" ".join(wrong)}. There are: {" ".join(sorted(known()))}')
         mine = new.setdefault('mix', {}).setdefault(new.get('theme', 'menu'), {})
         for name, t in parts.items():

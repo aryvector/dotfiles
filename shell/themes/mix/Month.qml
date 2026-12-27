@@ -2,13 +2,13 @@ import QtQuick
 import Quickshell
 import qs.services
 
-// A month, from the first day of the week the owner has chosen. The wheel turns the pages. Days with something in the to-do file are underlined.
+// A month, from the first day of the week the owner has chosen. The wheel turns the pages. Days with something in the to-do file have a heart.
 Column {
     id: root
     required property var t
     required property var c
     property int turn: 0                 // months from now
-    property real row: 30
+    property real row: 34
     property int hovered: -1
     readonly property var first: new Date(clock.date.getFullYear(), clock.date.getMonth() + turn, 1)
     readonly property string name: Qt.locale("en").toString(first, "MMMM yyyy").toLowerCase()
@@ -25,7 +25,7 @@ Column {
     Row {
         Repeater {
             model: Settings.weekdays
-            Mono { required property string modelData; t: root.t; width: root.width / 7; height: root.row; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: modelData; color: root.c.muted; font.pixelSize: 14 }
+            Mono { required property string modelData; t: root.t; width: root.width / 7; height: root.row; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: modelData; color: root.c.muted }
         }
     }
     Grid {
@@ -39,9 +39,9 @@ Column {
                 readonly property bool today: day.toDateString() === clock.date.toDateString()
                 width: root.width / 7
                 height: root.row
-                Rectangle { visible: cell.today || root.hovered === cell.index; anchors { fill: parent; bottomMargin: 2 } color: cell.today ? root.c.acc : root.c.ghost }
-                Rectangle { visible: root.tasks(cell.day).length > 0; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } width: parent.width - 12; height: 3; color: cell.today ? root.c.fg : root.c.acc }
-                Mono { t: root.t; anchors.centerIn: parent; text: cell.day.getDate(); color: cell.today ? root.t.dark.onAcc : cell.day.getMonth() === root.first.getMonth() ? root.c.fg : root.c.muted; font { pixelSize: root.row > 40 ? 20 : 16; bold: cell.today } }
+                Rectangle { visible: cell.today || root.hovered === cell.index; anchors { fill: parent; bottomMargin: 2 } color: cell.today ? root.c.lit : root.c.ghost }
+                Hearts { visible: root.tasks(cell.day).length > 0; anchors { right: parent.right; top: parent.top; margins: -4 } count: 1; size: 9; value: 1; on: cell.today === !root.c.onLit ? "lit" : "" }
+                Mono { t: root.t; anchors.centerIn: parent; text: cell.day.getDate(); color: cell.today ? root.c.ink : cell.day.getMonth() === root.first.getMonth() ? root.c.fg : root.c.mid }
                 HoverHandler { onHoveredChanged: if (hovered) root.hovered = cell.index; else if (root.hovered === cell.index) root.hovered = -1 }
             }
         }

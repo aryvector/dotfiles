@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -11,9 +10,9 @@ import qs.services
 import "hair.js" as Red
 import "words.js" as Words
 
-// The dashboard: her face from close by. The fringe is the load of the last two minutes, a longer lock is more work.
-// One eye holds the day, the other what plays: it is shut when nothing does. The red hair falls between them, down to
-// the window you are in.
+// The dashboard: one eye that sees the whole day. Its iris is the 24 hours, midnight at the top, and from the hour of every task
+// of today a red hair grows to its words. The fringe above is the load of the last two minutes, a longer lock is more work.
+// Rain falls as hair, and a switch that is on has its eye open.
 PanelWindow {
     id: root
     required property var t
@@ -21,17 +20,18 @@ PanelWindow {
     readonly property bool light: Look.light
     readonly property var k: Object.assign({}, t, { c: light ? Object.assign({}, t.dark, t.light) : t.dark })
     readonly property var c: k.c
-    readonly property color ink: t.dark.bg             // in the eyes: always ink on paper
+    readonly property color ink: t.dark.bg             // in the eye: always ink on paper
     readonly property color paper: t.dark.fg
-    readonly property bool tall: screen.height > screen.width      // a screen that stands upright: the eyes one above the other
-    readonly property real unit: tall ? Math.min(screen.width / 1280, screen.height / 2240) : Math.min(screen.height / 1440, screen.width / 2260)
+    readonly property real unit: Math.min(screen.height / 1440, screen.width / 2560)
     readonly property real wide: screen.width / unit
+    readonly property real rise: (screen.height / unit - 1440) / 2      // the room above and below on a screen that is less wide
+    readonly property var desk: board          // inside a component `board: board` would mean itself
     property real openedAt: Date.now()
     property bool full: false              // the hair comes a frame after the rest, so that it opens at once
     property bool woken: Look.motion !== "full"
     Timer { running: true; interval: 16; onTriggered: root.full = true }
     Timer { running: !root.woken; interval: 110; onTriggered: root.woken = true }
-    Component.onCompleted: { past = Stats.past; Hyprland.refreshToplevels(); Updates.look() }
+    Component.onCompleted: past = Stats.past
     // The fringe grows every ten seconds: 720 strands are the dearest thing here to draw.
     property var past
     property int looks: 0
@@ -42,91 +42,99 @@ PanelWindow {
     color: c.bg
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: 40 * unit                 // the bar stays in view
+    margins.top: 36 * screen.height / 1440                 // the bar stays in view
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-dashboard"
     HyprlandFocusGrab { active: true; windows: [root, root.bar]; onCleared: root.leave() }
     Loader { active: Quickshell.env("ARYSHELL_BENCH") === "1"; sourceComponent: FrameLog { openedAt: root.openedAt; running: Busy.sheet === "dashboard" } }
 
-    SystemClock { id: clock; precision: SystemClock.Minutes }
-    FileView { id: os; path: "/etc/os-release"; blockLoading: true; printErrors: false }
-    FileView { id: kernel; path: "/proc/sys/kernel/osrelease"; blockLoading: true; printErrors: false }
-    FileView { id: up; path: "/proc/uptime"; blockLoading: true; printErrors: false }
-    Connections { target: clock; function onDateChanged() { up.reload() } }
-    readonly property int minutes: Math.floor(parseFloat(up.text()) / 60) || 0
-
     readonly property var sky: Weather.now
-    readonly property string said: {
+    readonly property string sun: {
         if (!sky) return Weather.place ? "The weather is not here yet. It tries again every minute." : "With a town it says here when the sun goes down.";
-        const now = clock.date, [rise, set, next] = [sky.daily.sunrise[0], sky.daily.sunset[0], sky.daily.sunrise[1]].map(s => new Date(s));
+        const now = board.now, [rise, set, next] = [sky.daily.sunrise[0], sky.daily.sunset[0], sky.daily.sunrise[1]].map(s => new Date(s));
         const day = now >= rise && now < set, to = day ? set : now < rise ? rise : next;
         return (day ? "The sun goes down at " : "The sun comes up at ") + Settings.time(to) + ". " + Words.left(to - now, day ? "day" : "night");
     }
+    // What the focus is for, else what comes next.
+    readonly property var main: Pomodoro.task ?? (Pomodoro.begun ? null : Todo.next ?? Todo.tasks[0] ?? null)
 
+    // ---- pieces
     component M: Mono { k: root.k }
     component Dim: Mono { k: root.k; color: root.c.muted }
-    component Under: Rectangle { z: -1; visible: parent.width > 0; anchors { fill: parent; margins: -4 } color: root.c.bg }      // the red hair goes behind the words
+    component B: Brush { k: root.k; elide: Text.ElideRight; maximumLineCount: 1 }
+    // A key, and what it opens. Lit while its part has the keys.
+    component Cap: Rectangle {
+        id: cap
+        property string part
+        property string key: part
+        property color ink: root.c.fg
+        property color ground: root.c.bg
+        property var act: () => part === "t" ? board.write() : part === "n" ? board.note() : board.goTo(part)
+        readonly property bool lit: !!part && board.part === part
+        width: Math.max(24, letter.implicitWidth + 12); height: 24
+        color: lit ? root.c.deep : over.containsMouse ? ink : "transparent"
+        border { width: lit ? 0 : 2; color: ink }
+        M { id: letter; anchors.centerIn: parent; text: cap.key; color: cap.lit ? "#ffffff" : over.containsMouse ? cap.ground : cap.ink; font { pixelSize: 14; bold: true } }
+        MouseArea { id: over; anchors { fill: parent; margins: -7 } hoverEnabled: true; onClicked: cap.act() }
+    }
     component Head: Item {
+        property alias part: cap.part
+        property alias key: cap.key
+        property alias act: cap.act
         property alias title: title.text
         property alias note: note.text
         property alias room: note.anchors.rightMargin      // for what stands at the right of it
-        height: 30
-        Dim { id: title; Under {} }
-        Dim { id: note; Under {} anchors.right: parent.right; width: Math.min(implicitWidth, parent.width - title.width - 20 - anchors.rightMargin) }
+        property alias loud: note.color
+        width: parent?.width ?? 0
+        height: 28
+        Cap { id: cap }
+        Dim { id: title; x: cap.width + 12; y: 1; font.pixelSize: 16 }
+        Dim { id: note; y: 1; anchors.right: parent.right; width: Math.min(implicitWidth, parent.width - title.x - title.width - 20 - anchors.rightMargin) }
     }
-    // Her hair at the edges. One file holds both sides, so that the empty middle costs no memory.
-    component Edge: Image { source: root.k.dir + (root.light ? "art/face-day.png" : "art/face.png") }
-    // One eye, around its middle. What it looks with is put into it.
+    component Entry: BoardField {
+        id: entry
+        board: root.desk
+        height: 34
+        verticalAlignment: TextInput.AlignVCenter
+        color: root.c.fg; selectionColor: root.c.fg; selectedTextColor: root.c.bg
+        font { family: root.k.fonts.mono; pixelSize: 16; bold: true }
+        cursorDelegate: Rectangle { visible: entry.activeFocus; width: 3; color: root.c.deep }
+    }
+    component Tick: Rectangle {
+        id: tick
+        required property var task
+        property color ink: root.c.fg
+        width: 16; height: 16
+        color: task?.done ? root.c.muted : near.containsMouse ? ink : "transparent"
+        border { width: task?.done ? 0 : 2; color: ink }
+        MouseArea { id: near; anchors { fill: parent; margins: -10 } hoverEnabled: true; onClicked: tick.task.done ? Todo.untick(tick.task) : Todo.tick(tick.task) }
+    }
+    component Cross: M {           // takes a line away
+        id: cross
+        signal pressed
+        text: "×"; font { pixelSize: 22; bold: true }
+        opacity: at.containsMouse ? 1 : 0.6
+        MouseArea { id: at; anchors { fill: parent; margins: -8 } hoverEnabled: true; onClicked: cross.pressed() }
+    }
     component Layer: Image { property string from; x: -470; y: -330; source: root.k.dir + "art/" + from }
-    component Gaze: Item {
-        id: eye
-        property string lid: "open"
-        default property alias iris: iris.data
-
-        Layer { visible: eye.lid !== "shut"; from: "face-ball.png" }
-        Item { id: iris; y: -50; visible: eye.lid !== "shut" }
-        Layer { visible: eye.lid === "open"; from: "face-lid-open.png" }
-        Layer { visible: eye.lid === "half"; from: "face-lid-half.png" }
-        Layer { visible: eye.lid === "shut"; from: "face-lid-shut.png" }
-    }
     component Disc: Rectangle { property real r; x: -r; y: -r; width: 2 * r; height: width; radius: r; antialiasing: true; color: root.ink }
-    // A line in an iris: from this far out, that long.
-    component Fibre: Rectangle {
-        id: fibre
-        property real angle
-        property real from
-        x: -width / 2; y: -from - height
-        antialiasing: true
-        color: root.ink
-        transform: Rotation { origin { x: fibre.width / 2; y: fibre.from + fibre.height } angle: fibre.angle }
-    }
+    component Edge: Image { source: root.k.dir + (root.light ? "art/face-day.png" : "art/face.png") }
 
-    Item {
+    FocusScope {
         id: page
-        y: -40 * root.unit
-        width: root.wide
-        height: 1440
+        x: (root.wide - 2560) / 2 * root.unit
+        y: root.rise * root.unit - root.margins.top
+        width: 2560; height: 1440
         scale: root.unit
         transformOrigin: Item.TopLeft
         focus: true
-        Keys.onPressed: event => {
-            if (!activeFocus) return;        // somebody types
-            event.accepted = true;
-            if (event.key === Qt.Key_Escape) root.leave();
-            else if (event.key === Qt.Key_Space) Media.toggle();
-            else if (event.key === Qt.Key_Left) month.turn--;
-            else if (event.key === Qt.Key_Right) month.turn++;
-            else if (event.key === Qt.Key_Home) month.turn = 0;
-            else event.accepted = false;
-        }
-        readonly property real mid: width / 2
-        readonly property real low: root.tall ? 1900 : 1112       // the lists
-        // A click elsewhere ends the typing.
-        MouseArea { anchors.fill: parent; onPressed: page.forceActiveFocus() }
+        Keys.onPressed: event => board.key(event)
+        Board { id: board; onLeave: root.leave() }
+        MouseArea { x: -2000; y: -root.rise; width: 6560; height: 1440 + 2 * root.rise; onClicked: board.stop() }      // a click elsewhere ends the typing
 
-        Edge { visible: !root.tall; x: parent.mid - 1280; sourceClipRect: Qt.rect(0, 0, 240, 1440) }
-        Edge { visible: !root.tall; x: parent.mid + 1040; sourceClipRect: Qt.rect(240, 0, 240, 1440) }
+        Edge { sourceClipRect: Qt.rect(0, 0, 240, 1440) }
+        Edge { x: 2320; sourceClipRect: Qt.rect(240, 0, 240, 1440) }
 
         // ---------- the fringe: the newest lock is at the right of each part
         Repeater {
@@ -137,10 +145,9 @@ PanelWindow {
                 required property int index
                 readonly property real load: [Stats.cpu, Stats.gpu, Stats.memory][index]
                 readonly property real heat: [Stats.cpuHeat, Stats.gpuHeat, NaN][index]
-                x: root.tall ? page.mid - 600 + 410 * index : page.mid - 1160 + 790 * index; y: 40
-                width: root.tall ? 380 : 740
+                x: 120 + 790 * index; y: 40
+                width: 740
                 Shape {
-                    id: strands
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeWidth: -1
@@ -151,297 +158,540 @@ PanelWindow {
                 }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 204
-                    spacing: 14
-                    Dim { id: called; anchors.baseline: number.baseline; text: lock.modelData; font.pixelSize: 20 }
-                    Brush { id: number; k: root.k; text: isNaN(lock.load) ? "no sensor" : lock.index === 2 ? lock.load.toFixed(1) : Math.round(lock.load) + "%"; font.pixelSize: 52 }
-                    Dim { anchors.baseline: number.baseline; visible: text && !isNaN(lock.load); text: lock.index === 2 ? `of ${Math.floor(Stats.memoryAll)} gb` : isNaN(lock.heat) ? "" : Math.round(lock.heat) + "°"; font.pixelSize: 20 }
+                    y: 168
+                    spacing: 12
+                    Dim { id: called; anchors.baseline: number.baseline; text: lock.modelData; font.pixelSize: 18 }
+                    B { id: number; text: isNaN(lock.load) ? "no sensor" : lock.index === 2 ? lock.load.toFixed(1) : Math.round(lock.load) + "%"; color: lock.index < 2 && lock.load > 80 ? (root.light ? root.c.deep : "#ff5a5f") : root.c.fg; font.pixelSize: 44 }
+                    Dim { anchors.baseline: number.baseline; visible: text && !isNaN(lock.load); text: lock.index === 2 ? `of ${Math.floor(Stats.memoryAll)} gb` : isNaN(lock.heat) ? "" : Math.round(lock.heat) + "°"; font.pixelSize: 18 }
                 }
             }
         }
 
-        // ---------- the eye of the day: one line for each quarter of an hour, from midnight at the top. What is over is heavy
-        Gaze {
-            x: page.mid - (root.tall ? 0 : 700); y: 660
-            lid: root.woken ? "open" : "half"
-            Disc { r: 166 }
-            Disc { r: 150; color: root.paper }
-            Repeater {
-                model: root.full ? 96 : 0
-                Fibre {
+        // ==================== left: to do, focus, note, screenshots
+        Item {
+            id: todo
+            x: 216; y: 316
+            width: 540
+            Head { part: "t"; title: "to do"; note: Todo.tasks.length ? Todo.tasks.length + " left" : "all done" }
+            // The line for a new one, and what its words become.
+            Item {
+                y: 34
+                width: parent.width; height: 36
+                readonly property bool on: board.typing === "new"
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: parent.on ? root.c.deep : root.c.line }
+                M { anchors.verticalCenter: parent.verticalCenter; text: "+"; font { pixelSize: 20; bold: true } }
+                Dim { visible: !parent.on; x: 28; anchors.verticalCenter: parent.verticalCenter; text: "a new one, like: tomorrow 9:30 dentist" }
+                MouseArea { anchors.fill: parent; enabled: !parent.on; cursorShape: Qt.IBeamCursor; onClicked: board.write() }
+                M { id: read; visible: parent.on; anchors { right: parent.right; verticalCenter: parent.verticalCenter } color: root.c.accText; text: board.meaning; font { pixelSize: 14; bold: true } }
+                Entry { x: 28; width: parent.width - 28 - (read.text ? read.width + 12 : 0); what: "new" }
+            }
+            ListView {
+                id: list
+                y: 76
+                width: parent.width; height: 304
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: board.tasks.length          // a number: the list stays where it is when one changes
+                readonly property int at: board.part === "t" ? board.at : -1
+                onAtChanged: if (at >= 0) positionViewAtIndex(at, ListView.Contain)
+                delegate: Item {
+                    id: row
                     required property int index
-                    readonly property bool over: index < clock.date.getHours() * 4 + clock.date.getMinutes() / 15
-                    readonly property bool day: !!root.sky && index / 4 >= hours(root.sky.daily.sunrise[0]) && index / 4 < hours(root.sky.daily.sunset[0])
-                    function hours(text) { const at = new Date(text); return at.getHours() + at.getMinutes() / 60 }
-                    angle: 3.75 * index + 1.9
-                    from: 96
-                    width: over ? 5 : 1.5; height: day ? 46 : 28
+                    readonly property var task: board.tasks[index] ?? null
+                    readonly property bool mine: !!task && board.task === task && board.typing !== "new"
+                    readonly property bool edits: board.typing === "edit" && board.edited === task
+                    readonly property bool soon: !!task?.when && !task.done && (board.iso(task.when) === board.iso(board.now) || Todo.late(task))
+                    readonly property color tint: mine && !edits ? root.c.bg : task?.done ? root.c.muted : root.c.fg
+                    width: list.width; height: 38
+                    Rectangle { anchors.fill: parent; color: row.mine && !row.edits ? root.c.fg : over.hovered ? root.c.ghost : "transparent"; border { width: row.edits ? 2 : 0; color: root.c.deep } }
+                    HoverHandler { id: over }
+                    Tick { x: 10; y: 11; task: row.task; ink: row.tint }
+                    M { visible: !row.edits; x: 40; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, due.x - 56); text: row.task?.what ?? ""; color: row.tint; font { pixelSize: 16; strikeout: row.task?.done ?? false } }
+                    MouseArea { x: 34; width: parent.width - 80; height: parent.height; enabled: !row.edits; cursorShape: Qt.IBeamCursor; onClicked: board.edit(row.task) }
+                    M { id: due; visible: !row.edits; x: parent.width - width - (over.hovered ? 36 : 10); anchors.verticalCenter: parent.verticalCenter; text: row.task?.done ? "done" : (Todo.late(row.task) ? "late " : "") + board.when(row.task); color: row.mine ? root.c.bg : row.soon ? root.c.accText : row.task?.done ? root.c.muted : root.c.fg; font { pixelSize: 15; bold: row.soon } }
+                    Cross { visible: over.hovered && !row.edits; x: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; color: row.tint; onPressed: Todo.remove(row.task) }
+                    Loader { active: row.edits; x: 40; y: 2; sourceComponent: Entry { width: 480; what: "edit" } }
                 }
             }
-            Disc { r: 92 }
-            Disc { r: 13; x: -72; y: -76; color: root.paper }
-            Mono { k: root.k; anchors.centerIn: parent; text: Settings.time(clock.date); color: root.paper; font { pixelSize: Settings.twelve ? 32 : 46; bold: true; letterSpacing: -1 } }
+            Dim { readonly property int below: board.tasks.length - Math.round((list.contentY + list.height) / 38); visible: below > 0; anchors.right: parent.right; y: 382; font.pixelSize: 13; text: below + " more below" }
         }
-        Column {
-            x: page.mid - (root.tall ? 0 : 700) - width / 2; y: 894
-            z: town.open ? 1 : 0
-            width: 860
-            Brush { k: root.k; anchors.horizontalCenter: parent.horizontalCenter; text: Settings.date(clock.date, "dddd d MMMM"); font.pixelSize: 42 }
+
+        Item {
+            x: 216; y: 728
+            width: 540; height: 130
+            Head { part: "f"; title: Pomodoro.task ? "focus" : Pomodoro.begun ? Pomodoro.name : "focus"; note: !Pomodoro.begun && root.main ? "for what comes next" : Pomodoro.task ? "" : Pomodoro.about }
+            B { y: 32; text: Pomodoro.time; font.pixelSize: 64; color: Pomodoro.running ? root.c.accText : root.c.fg }
+            B { x: 216; y: 38; width: 324; text: root.main?.what ?? "nothing to do"; font.pixelSize: 23 }
             Row {
+                x: 216; y: 76
+                spacing: 10
+                Btn { k: root.k; on: true; text: Pomodoro.running ? "pause" : Pomodoro.begun ? "go on" : "start"; onClicked: !Pomodoro.begun && root.main ? Pomodoro.on(root.main) : Pomodoro.toggle() }
+                Btn { visible: Pomodoro.begun; k: root.k; text: Pomodoro.task ? "finish" : "reset"; onClicked: Pomodoro.task ? Pomodoro.finish() : Pomodoro.reset() }
+            }
+        }
+
+        // The note lies there as paper by night and as ink by day.
+        Item {
+            x: 216; y: 882
+            width: 540; height: 200
+            Rectangle { anchors.fill: parent; color: root.c.slab; border { width: board.typing === "note" ? 4 : 0; color: root.c.deep } }
+            Cap { x: 16; y: 14; part: "n"; ink: root.c.onSlab; ground: root.c.slab }
+            M { x: 52; y: 15; text: "note"; color: root.c.onSlab; font { pixelSize: 16; bold: true } }
+            M { anchors { right: parent.right; rightMargin: 16 } y: 16; color: root.c.onSlab; opacity: 0.75; font.pixelSize: 14; text: Memo.trouble || (board.typing === "note" ? "kept while you write" : Memo.text ? "" : "nothing written yet") }
+            Flickable {
+                id: leaf
+                x: 18; y: 50; width: 504; height: 138
+                clip: true
+                contentHeight: Math.max(height, note.implicitHeight)
+                boundsBehavior: Flickable.StopAtBounds
+                BoardText {
+                    id: note
+                    board: root.desk
+                    width: leaf.width; height: leaf.contentHeight
+                    color: root.c.onSlab; selectionColor: root.c.onSlab; selectedTextColor: root.c.slab
+                    font { family: root.k.fonts.mono; pixelSize: 16 }
+                    onCursorRectangleChanged: if (writes) leaf.contentY = Math.max(0, Math.min(cursorRectangle.y, Math.max(leaf.contentY, cursorRectangle.y + cursorRectangle.height - leaf.height)))
+                    cursorDelegate: Rectangle { visible: note.writes; width: 3; color: root.c.deep }
+                }
+            }
+        }
+
+        Item {
+            x: 216; y: 1106
+            width: 540
+            Head { part: "s"; title: "screenshots"; loud: Shots.said ? root.c.accText : root.c.muted; note: Shots.said || (board.shot ? "enter copies, e draws, o opens" : board.shots.length ? "the newest " + board.shots[0].when : "none yet") }
+            Repeater {
+                model: Math.min(3, board.shots.length)
+                Item {
+                    id: photo
+                    required property int index
+                    readonly property int first: board.part === "s" ? Math.max(0, Math.min(board.shots.length - 3, board.at - 1)) : 0
+                    readonly property var one: board.shots[first + index] ?? null
+                    readonly property bool mine: !!one && board.shot === one
+                    x: index * 185; y: 38; width: 170; height: 100
+                    Rectangle { anchors.fill: parent; color: root.c.card }
+                    Image { anchors.fill: parent; source: photo.one?.url ?? ""; sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
+                    Rectangle { anchors { fill: parent; margins: photo.mine ? -4 : 0 } color: "transparent"; border { width: photo.mine ? 4 : 2; color: photo.mine ? root.c.deep : root.c.fg } }
+                    MouseArea { anchors.fill: parent; onClicked: { board.goTo("s"); board.at = photo.first + photo.index } onDoubleClicked: board.run() }
+                }
+            }
+        }
+
+        // ==================== the middle: the eye, the day, the rain, the song
+        Item {
+            id: eye
+            x: 1280; y: 618
+            readonly property var asks: board.question
+            readonly property string lid: root.woken ? "open" : "half"
+            Layer { from: "face-ball.png" }
+            Item {
+                y: -50
+                Disc { r: 166 }
+                Disc { r: 150; color: root.paper }
+                // One line for each quarter of an hour, from midnight at the top. What is over is heavy, the day is long.
+                Repeater {
+                    model: root.full ? 96 : 0
+                    Rectangle {
+                        id: fibre
+                        required property int index
+                        readonly property bool over: index < board.now.getHours() * 4 + board.now.getMinutes() / 15
+                        readonly property bool day: !!root.sky && index / 4 >= hours(root.sky.daily.sunrise[0]) && index / 4 < hours(root.sky.daily.sunset[0])
+                        function hours(text) { const at = new Date(text); return at.getHours() + at.getMinutes() / 60 }
+                        x: -width / 2; y: -96 - height
+                        width: over ? 5 : 1.5; height: day ? 46 : 28
+                        antialiasing: true
+                        color: root.ink
+                        transform: Rotation { origin { x: fibre.width / 2; y: 96 + fibre.height } angle: 3.75 * fibre.index + 1.9 }
+                    }
+                }
+                Disc { r: 92; color: eye.asks ? root.c.deep : root.ink }
+                Disc { r: 13; x: -72; y: -76; color: root.paper }
+                Mono { k: root.k; anchors.centerIn: parent; text: Settings.time(board.now); color: root.paper; font { pixelSize: Settings.twelve ? 32 : 46; bold: true; letterSpacing: -1 } }
+            }
+            Layer { visible: eye.lid === "open"; from: "face-lid-open.png" }
+            Layer { visible: eye.lid === "half"; from: "face-lid-half.png" }
+        }
+        // The hairs from the hours to the tasks of the next 24 hours that are in view.
+        Repeater {
+            model: root.full ? board.tasks.length : 0
+            Hair {
+                id: hair
+                required property int index
+                readonly property var task: board.tasks[index] ?? null
+                readonly property real level: todo.y + list.y + 38 * index + 19 - list.contentY
+                readonly property real far: task?.when ? (task.when - board.now) / 3600000 : NaN
+                visible: !!task?.time && !task.done && far >= -1 && far < 24 && level > todo.y + list.y && level < todo.y + list.y + list.height
+                thick: board.task === task ? 5 : 2.5
+                path: {
+                    if (!visible) return [];
+                    const a = (task.when.getHours() + task.when.getMinutes() / 60) * Math.PI / 12;
+                    return Red.thread(eye.x + 146 * Math.sin(a), eye.y - 50 - 146 * Math.cos(a), todo.x + todo.width + 8, level, index);
+                }
+            }
+        }
+
+        Item {
+            id: say
+            x: 800; y: 880
+            width: 960
+            visible: !board.question
+            B { anchors.horizontalCenter: parent.horizontalCenter; text: Settings.date(board.now, "dddd d MMMM"); font.pixelSize: 42 }
+            Row {
+                y: 58
+                height: 26
                 anchors.horizontalCenter: parent.horizontalCenter
-                height: 34
                 z: 1
+                Dim { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 17; text: "week " + board.week + " · " }
                 Town {
                     id: town
                     anchors.verticalCenter: parent.verticalCenter
                     t: root.t
-                    size: 18
+                    size: 17
                     width: open ? 440 : named.advanceWidth + 4
-                    TextMetrics { id: named; font { family: root.t.fonts.mono; pixelSize: 18 } text: Weather.town || "set a town" }
+                    TextMetrics { id: named; font { family: root.t.fonts.mono; pixelSize: 17 } text: Weather.town || "set a town" }
                 }
-                Dim {
-                    visible: !!root.sky && !town.open
-                    anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 18
-                    text: root.sky ? ` · ${Weather.name(root.sky.current.weather_code)} ${Math.round(root.sky.current.temperature_2m)}° · wind ${Math.round(root.sky.current.wind_speed_10m)} km/h` : ""
-                    TapHandler { onTapped: town.open = true }
-                }
+                Dim { anchors.verticalCenter: parent.verticalCenter; visible: !!root.sky && !town.open; font.pixelSize: 17; text: root.sky ? ` · ${Weather.name(root.sky.current.weather_code)} ${Math.round(root.sky.current.temperature_2m)}°${Weather.feels ? ", feels " + Weather.feels : ""} · wind ${Math.round(root.sky.current.wind_speed_10m)} km/h` : "" }
             }
-            Brush { k: root.k; topPadding: 6; width: 850; anchors.horizontalCenter: parent.horizontalCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; lineHeight: 28; lineHeightMode: Text.FixedHeight; text: root.said; Under {} }
-            // The next hours, and after them the next days.
-            Row {
-                topPadding: 10
-                anchors.horizontalCenter: parent.horizontalCenter
+            B { y: 88; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.sun; font.pixelSize: 21 }
+            // Rain is hair that hangs from the hour it falls in.
+            Item {
+                y: 124
+                width: parent.width; height: 90
+                visible: Weather.rain.length > 0
                 Repeater {
-                    model: [...Weather.hours, ...Weather.days]
+                    model: Weather.rain.length
+                    Item {
+                        id: hour
+                        required property int index
+                        readonly property var one: Weather.rain[index] ?? ({ at: "", rain: 0 })
+                        readonly property bool wet: one.rain >= 0.1
+                        x: 40 + index * 52; width: 52; height: 90
+                        Rectangle { width: 46; height: 2; color: hour.wet ? root.c.fg : root.c.line }
+                        Repeater {
+                            model: hour.wet ? 9 : 0
+                            Rectangle { required property int index; x: 2 + index * 5; width: 2; height: Math.min(54, 14 + hour.one.rain * 16) * (0.62 + 0.38 * Math.abs(Math.sin(index * 2.4 + hour.index))); color: root.c.fg }
+                        }
+                        Dim { x: 23 - width / 2; y: 60; text: hour.one.at; font.pixelSize: 15; color: hour.wet ? root.c.fg : root.c.muted }
+                    }
+                }
+                Repeater {
+                    model: Math.min(3, Weather.days.length)
                     Item {
                         id: then
-                        required property var modelData
                         required property int index
-                        width: 104; height: 54
-                        Under {}
-                        Rectangle { visible: then.index === Weather.hours.length && then.index > 0; x: 0; y: 4; width: 1; height: 46; color: root.c.muted }
-                        Dim { anchors.horizontalCenter: parent.horizontalCenter; text: then.modelData.at; font.pixelSize: 16 }
+                        readonly property var one: Weather.days[index] ?? Weather.days[0]
+                        x: 690 + index * 88; width: 80
+                        Dim { anchors.horizontalCenter: parent.horizontalCenter; text: then.one.at; font.pixelSize: 15 }
                         Row {
                             y: 24
                             anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 7
-                            Brush { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: Words.sky(then.modelData.code); font.pixelSize: 22 }
-                            M { anchors.verticalCenter: parent.verticalCenter; text: then.modelData.warm; font { pixelSize: 18; bold: true } }
+                            spacing: 6
+                            B { anchors.verticalCenter: parent.verticalCenter; text: Words.sky(then.one.code); font.pixelSize: 22 }
+                            M { anchors.verticalCenter: parent.verticalCenter; text: then.one.warm; font { pixelSize: 17; bold: true } }
                         }
                     }
                 }
+                Dim { x: 690; y: 60; width: 270; text: Weather.rainWords || "no rain in sight"; font.pixelSize: 15 }
             }
         }
 
-        // ---------- the red hair
-        Hair {
-            id: red
-            z: -1
-            readonly property point to: map.landing
-            anchors.fill: parent
-            path: root.full && !root.tall ? Red.fall(page.mid - 236, 40, to.x, to.y, 78) : []
-        }
-
-        // ---------- between them: the month
-        Item {
-            x: root.tall ? page.width - 472 : page.mid - 200; y: root.tall ? page.low : 470
-            width: 400
-            Head { width: parent.width; title: "// " + month.name; note: month.turn ? "home: this month" : "week " + month.week; room: 64 }
-            Turn { k: root.k; month: month; anchors.right: parent.right; y: -5 }
-            Month { id: month; y: 34; k: root.k; width: parent.width; small: 15 }
-            Dim { y: 316; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: month.plan || "← → another month" }
-        }
-
-        // ---------- under it the words of the song
-        Column {
-            visible: Lyrics.here && !root.tall
-            x: page.mid - 200; y: 838
-            width: 400
-            spacing: 10
-            Head { width: parent.width; title: "// words" }
-            Brush { k: root.k; width: parent.width; height: 72; verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap; elide: Text.ElideRight; maximumLineCount: 2; lineHeight: 34; lineHeightMode: Text.FixedHeight; text: Lyrics.line || "♪"; font.pixelSize: 28; Under {} }
-            Dim { width: parent.width; text: Lyrics.next; font.pixelSize: 16; Under {} }
-        }
-
-        // ---------- the eye of the sound: what came out of the speaker in the last five seconds, round the cover
+        // ---------- the song
         Item {
             id: song
             readonly property var player: Media.player
-            readonly property bool seeks: !!player?.canSeek && player.lengthSupported && player.length > 0
-            // Only a picture on this machine is shown: one from elsewhere would tell a stranger what plays.
-            readonly property string cover: Media.cover
+            readonly property bool measured: !!player?.lengthSupported && player.length > 0
             readonly property var times: Media.time.split(" / ")
-            x: page.mid + (root.tall ? 0 : 700); y: root.tall ? 790 : 0
-            Gaze {
-                y: 660
-                lid: !song.player ? "shut" : Media.playing && root.woken ? "open" : "half"
-                Disc { r: 166 }
-                Disc { r: 150; color: root.paper }
-                Repeater {
-                    model: root.full && song.player ? 64 : 0
-                    Fibre {
-                        required property int index
-                        angle: 5.625 * index
-                        from: 104
-                        width: 7; height: 4 + 42 * Math.sqrt(Media.playing ? Media.wave[index] : 0)
-                    }
-                }
-                Disc { r: 104 }
-                ClippingRectangle {
-                    visible: art.status === Image.Ready
-                    x: -98; y: -98; width: 196; height: 196; radius: 98
-                    color: root.ink
-                    Image { id: art; anchors.fill: parent; source: song.cover; sourceSize: Qt.size(392, 392); fillMode: Image.PreserveAspectCrop; asynchronous: true }
-                }
-                Disc { visible: art.status !== Image.Ready; r: 15; x: -72; y: -80; color: root.paper }
+            x: 800; y: 1100
+            width: 960
+            visible: !board.question
+            Head { key: "space"; act: () => Media.toggle(); title: song.player ? "playing" : "nothing is playing"; note: Mpris.players.values.length > 1 ? Notifs.clean(song.player?.identity ?? "", 16).toLowerCase() + " ›" : ""
+                MouseArea { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 170; enabled: Mpris.players.values.length > 1; onClicked: { const all = Mpris.players.values; Media.chosen = all[(all.indexOf(song.player) + 1) % all.length].dbusName } }
             }
-            Column {
-                x: -430; y: 894
-                width: 860
-                Brush { k: root.k; width: Math.min(implicitWidth, 860); elide: Text.ElideRight; maximumLineCount: 1; anchors.horizontalCenter: parent.horizontalCenter; text: song.player ? Notifs.clean(Media.title, 90) : "Nothing is playing."; font.pixelSize: 42 }
-                Dim { width: Math.min(implicitWidth, 860); height: 34; verticalAlignment: Text.AlignVCenter; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 18; text: song.player ? [song.player.trackArtist, song.player.trackAlbum].filter(s => s).map(s => Notifs.clean(s, 60)).join(" · ").toLowerCase() || "unknown artist" : "this eye opens when music plays" }
+            ClippingRectangle {
+                visible: art.status === Image.Ready
+                y: 40; width: 104; height: 104; radius: 52
+                color: root.ink
+                Image { id: art; anchors.fill: parent; source: Media.cover; sourceSize: Qt.size(208, 208); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+            }
+            Item {
+                visible: !!song.player
+                x: art.status === Image.Ready ? 128 : 0; y: 34
+                width: parent.width - x
+                B { width: parent.width - 250; text: Notifs.clean(Media.title, 90); font.pixelSize: 32 }
+                Row {
+                    anchors.right: parent.right
+                    y: 4
+                    spacing: 8
+                    Btn { k: root.k; text: "before"; enabled: Media.canPrevious; onClicked: Media.previous() }
+                    Btn { k: root.k; on: true; text: Media.playing ? "pause" : "play"; onClicked: Media.toggle() }
+                    Btn { k: root.k; text: "after"; enabled: Media.canNext; onClicked: Media.next() }
+                }
                 Item {
-                    visible: !!song.player
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 620; height: 34
+                    y: 48
+                    width: parent.width; height: 26
                     M { anchors.verticalCenter: parent.verticalCenter; text: song.times[0] || "--:--"; font.bold: true }
                     Dim { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: song.times[1] || "--:--" }
-                    Rectangle { x: 70; anchors.verticalCenter: parent.verticalCenter; width: 480; height: 1; color: root.c.fg }
-                    Rectangle { x: 70; anchors.verticalCenter: parent.verticalCenter; height: 8; color: root.c.fg; width: 480 * (song.player?.lengthSupported && song.player.length > 0 ? Math.min(1, song.player.position / song.player.length) : 0) }
-                    MouseArea {
-                        x: 70; width: 480; height: parent.height
-                        enabled: song.seeks
-                        preventStealing: true
-                        function go(x) { song.player.position = song.player.length * Math.max(0, Math.min(1, x / width)) }
-                        onPressed: event => go(event.x)
-                        onPositionChanged: event => go(event.x)
-                    }
-                }
-                Item { width: 1; height: 8 }
-                Row {
-                    visible: !!song.player
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 10
-                    Btn { k: root.k; text: "before"; enabled: song.player?.canGoPrevious ?? false; onClicked: song.player.previous() }
-                    Btn { k: root.k; on: true; text: "space · " + (Media.playing ? "pause" : "play"); enabled: song.player?.canTogglePlaying ?? false; onClicked: song.player.togglePlaying() }
-                    Btn { k: root.k; text: "after"; enabled: song.player?.canGoNext ?? false; onClicked: song.player.next() }
-                    // Who can play. One alone has nothing to choose.
-                    Item { visible: who.count > 0; width: 20; height: 1 }
-                    Repeater {
-                        id: who
-                        model: Mpris.players.values.length > 1 ? Mpris.players.values.slice(0, 3) : []
-                        Btn { required property var modelData; k: root.k; text: Notifs.clean(modelData.identity, 10).toLowerCase(); on: modelData === song.player; onClicked: Media.chosen = modelData.dbusName }
-                    }
-                }
-            }
-        }
-
-        // ---------- below: what is left to do
-        Item {
-            x: 72; y: page.low
-            width: 500
-            Head { width: parent.width; title: "// to do"; note: Todo.tasks.length ? Todo.tasks.length + " left" : "" }
-            Tasks { y: 30; width: 500; k: root.k; home: page }
-        }
-
-        // ---------- every workspace with its eye, and the red hair round the window in front
-        Item {
-            id: map
-            readonly property var teams: Windows.teams.slice(0, 9)
-            readonly property int count: teams.reduce((n, team) => n + team.windows.length, 0)
-            readonly property real side: Math.min(430, (width - 28 * (teams.length - 1)) / Math.max(1, teams.length))
-            readonly property real from: (width - teams.length * (side + 28) + 28) / 2
-            property var hovered: null       // the window under the pointer
-            // Where the red hair arrives: over the window in front, or it hangs free.
-            readonly property point landing: {
-                const i = teams.findIndex(team => team.windows.includes(Windows.front)), o = Windows.front?.lastIpcObject;
-                if (i < 0 || !o?.at) return Qt.point(page.mid - 236, 980);
-                const m = Windows.front.monitor, left = (o.at[0] - m.x) * side / (m.width / m.scale);
-                return Qt.point(x + from + i * (side + 28) + (left < 90 ? -10 : left - 4), y + 66);      // beside the name, not through it
-            }
-            visible: !root.tall
-            x: 650; y: page.low
-            width: page.width - 650 - 590
-            Head {
-                width: parent.width
-                title: "// workspaces"
-                note: map.hovered ? Apps.of(map.hovered).name.toLowerCase() + (Apps.title(map.hovered) ? " · " + Apps.title(map.hovered) : "")
-                    : !map.count ? "no window is open" : `${map.count} ${map.count === 1 ? "window" : "windows"} · a click goes there`
-            }
-            Repeater {
-                model: map.teams
-                Item {
-                    id: space
-                    required property var modelData
-                    required property int index
-                    readonly property bool here: index === Windows.current
-                    readonly property var monitor: Hyprland.workspaces.values.find(s => Windows.idOf(s) === modelData.id)?.monitor ?? Hyprland.focusedMonitor
-                    readonly property real scaled: width / ((monitor?.width ?? 2560) / (monitor?.scale ?? 1))
-                    readonly property real tall: (monitor?.height ?? 1440) / (monitor?.scale ?? 1) * scaled
-                    x: map.from + index * (map.side + 28); y: 34
-                    width: map.side; height: 32 + tall
-                    Image { width: 34; height: 20; y: 2; sourceSize: Qt.size(34, 20); source: root.k.dir + `art/bar-${space.here ? "here" : space.modelData.windows.length || over.containsMouse ? "open" : "shut"}${root.light ? "-light" : ""}.svg`; Under {} }
-                    M { Under {} x: 44; y: 1; width: Math.min(implicitWidth, parent.width - x - many.width - 8); text: Windows.called(space.modelData); font { pixelSize: 16; bold: space.here } }
-                    Dim { id: many; Under {} anchors.right: parent.right; y: 2; text: space.modelData.windows.length || "empty" }
-                    Rectangle {
-                        y: 30
-                        width: parent.width; height: space.tall
-                        color: root.c.card
-                        border { width: over.containsMouse ? 3 : space.here ? 2 : 1; color: over.containsMouse || space.here ? root.c.fg : root.c.muted }
-                        Written { visible: !space.modelData.windows.length; anchors.centerIn: parent; k: root.k; words: "空"; color: root.c.line; font.pixelSize: parent.height * 0.42 }
-                        MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: { const s = space.modelData; root.leave(); Windows.enter(s) } }
-                        Repeater {
-                            // As they lie on the desktop: what floats over what is tiled, fullscreen over both.
-                            model: [...space.modelData.windows].reverse().sort((a, b) => space.depth(a) - space.depth(b))
-                            Item {
-                                id: win
-                                required property var modelData
-                                readonly property var at: modelData.lastIpcObject
-                                visible: !!at.at
-                                x: Math.max(6, ((at.at?.[0] ?? 0) - (space.monitor?.x ?? 0)) * space.scaled); y: Math.max(6, ((at.at?.[1] ?? 0) - (space.monitor?.y ?? 0)) * space.scaled)
-                                width: Math.max(24, Math.min(space.width - x - 6, (at.size?.[0] ?? 0) * space.scaled - 4)); height: Math.max(20, Math.min(space.tall - y - 6, (at.size?.[1] ?? 0) * space.scaled - 4))
-                                Rectangle { anchors.fill: parent; color: root.c.bg; border { width: near.containsMouse ? 3 : 1; color: near.containsMouse ? root.c.fg : root.c.muted } }
-                                WindowView { id: still; anchors { fill: parent; margins: 1 } w: win.modelData; capture: root.full && map.count <= 16 }
-                                Rectangle { visible: near.containsMouse; anchors.fill: parent; color: "transparent"; border { width: 3; color: root.c.fg } }
-                                Rectangle { visible: still.hasContent; width: 32; height: 32; anchors { left: parent.left; bottom: parent.bottom } color: root.c.bg }
-                                Emblem { k: root.k; w: win.modelData; paper: root.light; width: Math.min(still.hasContent ? 26 : 60, 0.7 * win.height, 0.7 * win.width); height: width
-                                    x: still.hasContent ? 3 : (win.width - width) / 2; y: still.hasContent ? win.height - height - 3 : (win.height - height) / 2 }
-                                Hair { visible: win.modelData === Windows.front; path: visible ? Red.loop(-4, -4, win.width + 4, win.height + 4, 2.5, 5, null) : [] }
-                                MouseArea { id: near; anchors.fill: parent; hoverEnabled: true
-                                    onContainsMouseChanged: if (containsMouse) map.hovered = win.modelData; else if (map.hovered === win.modelData) map.hovered = null
-                                    onClicked: { const to = win.modelData; root.leave(); Windows.go(to) } }
-                            }
-                        }
-                    }
-                    function depth(w) { return w.lastIpcObject.fullscreen ? 2 : w.lastIpcObject.floating ? 1 : 0 }
-                }
-            }
-        }
-
-        // ---------- the machine in words
-        Item {
-            visible: !root.tall
-            x: page.width - 72 - 440; y: page.low
-            width: 440
-            Head { width: parent.width; title: "// machine"; note: (/^PRETTY_NAME="?([^"\n]*)/m.exec(os.text())?.[1] ?? "linux").toLowerCase() }
-            Column {
-                y: 32
-                Repeater {
-                    model: [
-                        ["disk", Stats.diskAll ? `${Math.round(Stats.disk)} of ${Math.round(Stats.diskAll)} gb` : "--"],
-                        ["network", Net.online ? `↓ ${Net.rate} mb/s` : "offline"],
-                        ["vpn", Vpn.state === "connected" ? Vpn.place : Vpn.state === "disconnected" ? "off" : Vpn.state || "none"],
-                        ["kernel", kernel.text().trim()],
-                        ["awake for", (root.minutes >= 1440 ? Math.floor(root.minutes / 1440) + " d " : "") + (root.minutes >= 60 ? Math.floor(root.minutes / 60) % 24 + " h " : "") + root.minutes % 60 + " min"],
-                        ...Updates.here ? [["updates", Updates.busy ? "looking" : Updates.state === "failed" ? "could not look" : Updates.state ? Updates.list.length || "none" : "not looked yet"]] : [],
-                        ["sound", !Audio.speaker ? "no speaker" : Audio.muted ? "muted" : Audio.volume + "%"]]
                     Item {
                         id: line
-                        required property var modelData
-                        width: 440; height: 37
-                        Dim { anchors.verticalCenter: parent.verticalCenter; text: line.modelData[0]; font.pixelSize: 16 }
-                        M { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, 320); text: line.modelData[1]; font { pixelSize: 16; bold: true } }
+                        x: 66; width: parent.width - 132; height: parent.height
+                        Rectangle { y: 13; width: parent.width; height: 1; color: root.c.fg }
+                        Rectangle { y: 9; height: 9; color: root.c.fg; width: parent.width * (song.measured ? Math.min(1, song.player.position / song.player.length) : 0) }
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: song.measured && song.player.canSeek
+                            preventStealing: true
+                            function go(x) { song.player.position = song.player.length * Math.max(0, Math.min(1, x / width)) }
+                            onPressed: event => go(event.x)
+                            onPositionChanged: event => go(event.x)
+                        }
                     }
+                }
+                Dim { visible: !Lyrics.here; y: 82; width: parent.width; text: Media.artist.toLowerCase(); font.pixelSize: 16 }
+                B { visible: Lyrics.here; y: 80; width: parent.width; text: Lyrics.line; font.pixelSize: 23 }
+            }
+        }
+
+        // ---------- the question: she looks at you, and waits
+        Rectangle {
+            readonly property var q: board.question
+            visible: !!q
+            x: 880; y: 890; width: 800; height: 246
+            color: root.c.slab
+            Rectangle { width: parent.width; height: 5; color: root.c.deep }
+            B { y: 40; width: parent.width - 60; x: 30; horizontalAlignment: Text.AlignHCenter; color: root.c.onSlab; text: parent.q?.title ?? ""; font.pixelSize: 44 }
+            M { y: 106; width: parent.width - 60; x: 30; horizontalAlignment: Text.AlignHCenter; color: root.c.onSlab; text: parent.q?.line ?? ""; font.pixelSize: 17 }
+            Row {
+                y: 146
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 16
+                Repeater {
+                    model: parent.parent.q ? [parent.parent.q.no, parent.parent.q.yes] : []
+                    Rectangle {
+                        id: answer
+                        required property string modelData
+                        required property int index
+                        readonly property bool on: board.sure === (index === 1)
+                        width: said.implicitWidth + 44; height: 46
+                        color: on ? index ? root.c.deep : root.c.onSlab : "transparent"
+                        border { width: 2; color: on && index ? root.c.deep : root.c.onSlab }
+                        M { id: said; anchors.centerIn: parent; text: answer.modelData; color: !answer.on ? root.c.onSlab : answer.index ? "#ffffff" : root.c.slab; font { pixelSize: 18; bold: true } }
+                        MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: board.sure = answer.index === 1; onClicked: board.answer(answer.index === 1) }
+                    }
+                }
+            }
+            M { y: 208; anchors.horizontalCenter: parent.horizontalCenter; color: root.c.onSlab; opacity: 0.75; text: "← → choose, enter does it, esc is no"; font.pixelSize: 14 }
+        }
+
+        // ==================== right: days, loudness, programs, machine, updates
+        Item {
+            id: days
+            x: 1804; y: 316
+            width: 540
+            function turn(by) { const to = new Date(board.day.getFullYear(), board.day.getMonth() + by, 1); board.pick(to.getFullYear() === board.now.getFullYear() && to.getMonth() === board.now.getMonth() ? new Date() : to) }
+            Head { part: "d"; title: Settings.date(board.day, "MMMM yyyy").toLowerCase() }
+            Row {
+                anchors.right: parent.right
+                spacing: 4
+                Repeater {
+                    model: ["‹", "›"]
+                    Rectangle {
+                        id: way
+                        required property string modelData
+                        required property int index
+                        width: 30; height: 28
+                        color: turns.containsMouse ? root.c.fg : "transparent"
+                        M { anchors { centerIn: parent; verticalCenterOffset: -2 } text: way.modelData; color: turns.containsMouse ? root.c.bg : root.c.fg; font { pixelSize: 24; bold: true } }
+                        MouseArea { id: turns; anchors.fill: parent; hoverEnabled: true; onClicked: days.turn(way.index ? 1 : -1) }
+                    }
+                }
+            }
+            Repeater { model: Settings.weekdays; Dim { required property string modelData; required property int index; x: index * 77; y: 38; width: 77; horizontalAlignment: Text.AlignHCenter; text: modelData; font.pixelSize: 15 } }
+            Repeater {
+                model: 42
+                Rectangle {
+                    id: cell
+                    required property int index
+                    readonly property var one: board.month[index]
+                    readonly property bool dark: one.marked || one.today
+                    x: index % 7 * 77; y: 64 + Math.floor(index / 7) * 40; width: 77; height: 38
+                    color: one.marked ? root.c.deep : one.today ? root.c.fg : near.containsMouse ? root.c.ghost : "transparent"
+                    border { width: one.picked ? 3 : 0; color: one.today || one.marked ? root.c.acc : root.c.fg }
+                    M { anchors { centerIn: parent; verticalCenterOffset: -1 } text: cell.one.date.getDate(); color: cell.one.marked ? "#ffffff" : cell.one.today ? root.c.bg : cell.one.inside ? root.c.fg : root.c.muted; font { pixelSize: 17; bold: cell.dark || cell.one.tasks > 0 } }
+                    Row {
+                        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 3 }
+                        spacing: 3
+                        Repeater { model: Math.min(4, cell.one.tasks); Rectangle { width: 9; height: 3; color: cell.one.marked ? "#ffffff" : root.c.deep } }
+                    }
+                    MouseArea { id: near; anchors.fill: parent; hoverEnabled: true; onClicked: board.pick(cell.one.date); onDoubleClicked: board.open(cell.one.date); onWheel: event => board.move(event.angleDelta.y > 0 ? -7 : 7) }
+                }
+            }
+            Item {
+                y: 312
+                width: parent.width; height: 36
+                readonly property bool on: board.typing === "day"
+                readonly property var there: board.on(board.day).filter(task => !task.done)
+                Rectangle { visible: parent.on; anchors.bottom: parent.bottom; width: parent.width; height: 2; color: root.c.deep }
+                M { id: dated; visible: parent.on; anchors.verticalCenter: parent.verticalCenter; color: root.c.accText; font { pixelSize: 14; bold: true } text: board.meaning }
+                Entry { x: dated.width + 12; width: parent.width - x; what: "day" }
+                M { visible: !parent.on; anchors.verticalCenter: parent.verticalCenter; width: parent.width; color: board.part === "d" ? root.c.fg : root.c.muted; font.pixelSize: 15
+                    text: board.part !== "d" ? "a click opens a day, a second one writes on it" : Settings.date(board.day, "ddd d MMM").toLowerCase() + ": " + (parent.there.map(task => task.what).join(", ") || "free, enter writes on it") }
+            }
+        }
+
+        Item {
+            x: 1804; y: 686
+            width: 540
+            Head { part: "v"; title: "loudness"; note: Audio.name(Audio.speaker).toLowerCase() + (Audio.speakers.length > 1 ? " ›" : ""); MouseArea { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 260; onClicked: board.output() } }
+            Repeater {
+                model: Math.min(4, board.voices.length)
+                Rectangle {
+                    id: voice
+                    required property int index
+                    readonly property int first: board.part === "v" ? 4 * Math.floor(board.at / 4) : 0
+                    readonly property int nth: first + index
+                    readonly property var one: board.voices[nth] ?? null
+                    readonly property bool mine: board.part === "v" && board.at === nth
+                    visible: !!one
+                    y: 34 + index * 36; width: 540; height: 34
+                    color: mine ? root.c.ghost : "transparent"
+                    Rectangle { visible: voice.mine; width: 4; height: parent.height; color: root.c.deep }
+                    M { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 124; text: voice.one?.name ?? ""; font.bold: voice.nth === 0 }
+                    Item {
+                        x: 144; width: 310; height: parent.height
+                        Rectangle { y: 17; width: parent.width; height: 1; color: root.c.fg }
+                        Rectangle { y: 12; width: parent.width * Math.min(1, voice.one?.volume ?? 0); height: 11; color: voice.one?.muted ? root.c.line : root.c.fg }
+                        MouseArea {
+                            anchors.fill: parent
+                            preventStealing: true
+                            function go(x) { board.goTo("v"); board.at = voice.nth; board.loud(voice.one, x / width) }
+                            onPressed: event => go(event.x)
+                            onPositionChanged: event => go(event.x)
+                            onWheel: event => board.loud(voice.one, voice.one.volume + (event.angleDelta.y > 0 ? 0.05 : -0.05))
+                        }
+                    }
+                    M { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: voice.one?.muted ? "muted" : Math.round(100 * (voice.one?.volume ?? 0)) + "%"; color: voice.one?.muted ? root.c.muted : root.c.fg; font.bold: true; MouseArea { anchors { fill: parent; margins: -8 } onClicked: board.mute(voice.one) } }
+                }
+            }
+        }
+
+        Item {
+            x: 1804; y: 886
+            width: 540
+            Head { part: "p"; title: "busiest programs"; note: board.programs.length ? "x asks first" : "counting" }
+            Repeater {
+                model: board.programs.length
+                Rectangle {
+                    id: work
+                    required property int index
+                    readonly property var one: board.programs[index] ?? null
+                    readonly property bool mine: board.part === "p" && board.at === index
+                    readonly property color tint: mine ? root.c.bg : root.c.fg
+                    visible: !!one
+                    y: 34 + index * 40; width: 540; height: 38
+                    color: mine ? root.c.fg : on.containsMouse ? root.c.ghost : "transparent"
+                    MouseArea { id: on; anchors.fill: parent; hoverEnabled: true; onClicked: { board.goTo("p"); board.at = work.index } onDoubleClicked: board.run() }
+                    Emblem { x: 8; y: 5; width: 28; height: 28; k: root.k; paper: work.mine !== root.light; app: work.one ?? ({ name: " ", emblem: "", icon: "" }) }
+                    M { x: 48; anchors.verticalCenter: parent.verticalCenter; width: 150; text: work.one?.name ?? ""; color: work.tint; font { pixelSize: 16; bold: true } }
+                    // One strand for each two per cent.
+                    Row {
+                        x: 206; anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Repeater { model: 25; Rectangle { required property int index; width: 3; height: 16; color: index * 4 < (work.one?.cpu ?? 0) ? (work.one.cpu > 80 ? root.c.deep : work.tint) : Qt.alpha(work.tint, 0.22) } }
+                    }
+                    M { x: 340; width: 56; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: Math.round(work.one?.cpu ?? 0) + "%"; color: work.tint; font { pixelSize: 16; bold: true } }
+                    M { x: 404; width: 84; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: (work.one?.memory ?? 0).toFixed(1) + " gb"; color: work.mine ? root.c.bg : root.c.muted }
+                    Cross { x: 510; anchors.verticalCenter: parent.verticalCenter; color: work.tint; onPressed: { board.goTo("p"); board.at = work.index; Busiest.ask(work.one) } }
+                }
+            }
+        }
+
+        Item {
+            x: 1804; y: 1134
+            width: 540
+            // The disks: a click opens one. And the net.
+            Repeater {
+                model: Math.min(2, Stats.disks.length)
+                Item {
+                    id: disk
+                    required property int index
+                    readonly property var one: Stats.disks[index] ?? Stats.disks[0]
+                    y: index * 30; width: 540; height: 28
+                    Dim { anchors.verticalCenter: parent.verticalCenter; width: 124; text: disk.one.path === "/" ? "disk" : disk.one.name; font.underline: opens.containsMouse }
+                    Item { x: 144; width: 200; height: parent.height; Rectangle { y: 14; width: parent.width; height: 1; color: root.c.fg } Rectangle { y: 10; width: parent.width * disk.one.used / disk.one.all; height: 9; color: disk.one.used / disk.one.all > 0.9 ? root.c.deep : root.c.fg } }
+                    M { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: Math.round(disk.one.all - disk.one.used) + " gb free" }
+                    MouseArea { id: opens; anchors.fill: parent; hoverEnabled: true; onClicked: { root.leave(); Quickshell.execDetached(["xdg-open", disk.one.path]) } }
+                }
+            }
+            Item {
+                y: 30 * Math.min(2, Stats.disks.length)
+                width: 540; height: 28
+                Dim { anchors.verticalCenter: parent.verticalCenter; text: "network" }
+                M { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: Net.online ? `↓ ${Net.rate} mb/s${Net.up ? "  ↑ " + Net.up : ""}` : "no connection" }
+            }
+            Item {
+                y: 30 * Math.min(2, Stats.disks.length) + 36
+                width: 540; height: 36
+                Cap { y: 6; part: "u" }
+                M { x: 36; y: 7; width: 300; text: Updates.busy ? "looking for updates" : Updates.state === "failed" ? "updates: no answer" : Updates.state !== "known" ? "updates: not known" : !Updates.list.length ? "up to date" : Updates.list.length + (Updates.list.length === 1 ? " update" : " updates") + (Updates.restart ? ", then a restart" : ""); font.pixelSize: 16
+                    MouseArea { anchors { fill: parent; margins: -6 } enabled: Updates.list.length > 0; onClicked: Busy.toggle("config", "updates") } }
+                Btn { visible: Updates.list.length > 0; anchors.right: parent.right; k: root.k; on: board.part === "u"; text: "install"; onClicked: { board.goTo("u"); Updates.install() } }
+            }
+        }
+
+        // ==================== the eight switches: an open eye is on
+        Repeater {
+            model: 8
+            Item {
+                id: sw
+                required property int index
+                readonly property var one: board.switches[index]
+                x: 90 + index * 272; y: 1296; width: 264; height: 112
+                opacity: one.here ? 1 : 0.45
+                Rectangle { visible: hit.containsMouse; anchors.fill: parent; color: root.c.ghost }
+                Item {
+                    x: 62; y: 56
+                    Rectangle { visible: root.light; anchors.centerIn: parent; width: 108; height: 84; color: root.ink }
+                    Eye { k: root.k; w: 76; lid: sw.one.on ? "open" : "shut" }
+                }
+                Cap { x: 122; y: 18; key: String(sw.index + 1); act: () => sw.one.press() }
+                M { x: 154; y: 19; width: 108; text: sw.one.label; font { pixelSize: 15; bold: true } }
+                Dim { x: 122; y: 52; width: 140; text: sw.one.detail; color: sw.one.on ? root.c.accText : root.c.muted; font.pixelSize: 14 }
+                MouseArea { id: hit; z: -1; anchors.fill: parent; enabled: sw.one.here; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: event => event.button === Qt.RightButton ? sw.one.more() : sw.one.press() }
+            }
+        }
+        Column {
+            x: 2286; y: 1312
+            spacing: 12
+            Repeater {
+                model: [["esc", "close"], ["?", "all keys"]]
+                Row {
+                    id: way2
+                    required property var modelData
+                    spacing: 10
+                    Cap { key: way2.modelData[0]; act: () => way2.modelData[0] === "?" ? board.help = true : root.leave() }
+                    Dim { y: 1; text: way2.modelData[1] }
+                }
+            }
+        }
+
+        // ---------- the keys
+        Rectangle { visible: board.help; x: -2000; y: -root.rise; width: 6560; height: 1440 + 2 * root.rise; color: Qt.alpha(root.ink, 0.72); MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: board.help = false } }
+        Rectangle {
+            visible: board.help
+            x: 780; y: 420; width: 1000; height: 560
+            color: root.c.slab
+            Rectangle { width: parent.width; height: 5; color: root.c.deep }
+            B { x: 50; y: 36; text: "Every key"; color: root.c.onSlab; font.pixelSize: 44 }
+            M { anchors { right: parent.right; rightMargin: 50 } y: 60; text: "any key closes this"; color: root.c.onSlab; opacity: 0.75 }
+            Repeater {
+                model: board.keys
+                Item {
+                    id: hint
+                    required property var modelData
+                    required property int index
+                    x: 50 + 470 * (index >> 3); y: 126 + 50 * (index & 7)
+                    Cap { key: hint.modelData[0]; ink: root.c.onSlab; ground: root.c.slab; act: () => {} }
+                    M { x: 124; y: 1; text: hint.modelData[1]; color: root.c.onSlab; font.pixelSize: 17 }
                 }
             }
         }

@@ -1,9 +1,10 @@
 import QtQuick
 
-// What is scanned: labels, numbers, keys.
+// The pixel face. It is sharp at 22 and at no other small size, so everything small is 22.
 Text {
     required property var t
     textFormat: Text.PlainText
     elide: Text.ElideRight
-    font { family: t.fonts.mono; pixelSize: 16; features: ({ calt: 0 }) }   // no joined "//"
+    renderType: Text.NativeRendering
+    font { family: t.fonts.mono; pixelSize: 22; hintingPreference: Font.PreferNoHinting }
 }

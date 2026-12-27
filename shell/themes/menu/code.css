@@ -1,0 +1,12 @@
+/* menu: letters and lines lean, what is chosen is a block of lime. */
+.monaco-workbench {
+  --head: italic 400 19px/22px var(--display); --heads: italic 400 15px/18px var(--display); --title: var(--fg); --opened: var(--fg); --stripe: inset 0 3px {{acc}}; --between: var(--seam); --weight: 400; --cast: -8px 8px 0 {{deep}};
+  --onbar: var(--muted); --lean: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.monaco-workbench .part.sidebar .pane-header .title { text-transform: uppercase !important; padding-right: 5px; }
+.monaco-workbench .part.sidebar .monaco-list-row.selected { clip-path: polygon(10px 0, calc(100% - 4px) 0, calc(100% - 10px) 100%, 4px 100%); }
+.monaco-workbench .part.sidebar .monaco-list-row.selected .label-name { font-weight: 700; }
+.monaco-workbench .part.sidebar > .header-or-footer .action-item.checked > .active-item-indicator { clip-path: var(--lean); left: -4px !important; width: calc(100% + 8px) !important; }
+.monaco-workbench :is(.quick-input-list, .suggest-widget, .workbench-suggest-widget) .monaco-list-row.focused { clip-path: var(--lean); font-weight: 700; }
+.monaco-workbench .part.statusbar .statusbar-item[id="status.scm.0"] { background: {{acc}} !important; clip-path: var(--lean); padding: 0 6px; }
+.monaco-workbench .part.statusbar .statusbar-item[id="status.scm.0"] * { color: #0e0e0e !important; }

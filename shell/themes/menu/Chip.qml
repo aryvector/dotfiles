@@ -9,6 +9,9 @@ Row {
     property string label
     property color fill: t.now.fg
     property bool button: false
+    property real most: 100000           // how wide a label may get
+    readonly property real wish: natural.advanceWidth + 18
+    TextMetrics { id: natural; text: root.key; font { family: root.t.fonts.mono; pixelSize: root.size; bold: true } }
     signal clicked
     spacing: size < 16 ? 7 : 12
 
@@ -19,7 +22,7 @@ Row {
             Slant {
                 id: one
                 required property string modelData
-                width: text.implicitWidth + 18
+                width: Math.min(text.implicitWidth + 18, root.most)
                 height: 24
                 Rectangle { anchors.fill: parent; antialiasing: true; color: press.containsMouse ? root.t.now.acc : root.fill }
                 Slant {
@@ -28,6 +31,8 @@ Row {
                     Text {
                         id: text
                         anchors.centerIn: parent
+                        width: Math.min(implicitWidth, one.width - 18)
+                        elide: Text.ElideRight
                         text: one.modelData
                         textFormat: Text.PlainText
                         color: press.containsMouse || Qt.colorEqual(root.fill, root.t.now.acc) ? root.t.now.black : root.t.now.bg

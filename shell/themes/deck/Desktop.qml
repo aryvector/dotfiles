@@ -424,7 +424,7 @@ PanelWindow {
                 Btn { k: root.k; text: "next"; enabled: audio.player?.canGoNext ?? false; onClicked: audio.player.next() }
             }
             Line { anchors { bottom: parent.bottom; bottomMargin: 45 } width: parent.width }
-            Dim { anchors { bottom: parent.bottom; bottomMargin: 12 } text: audio.player ? "from " + audio.player.identity.toLowerCase() : "standing by" }
+            Dim { anchors { bottom: parent.bottom; bottomMargin: 12 } width: Math.min(implicitWidth, parent.width); text: audio.player ? "from " + audio.player.identity.toLowerCase() : "standing by" }
         }
 
         // ---------- the day
@@ -467,7 +467,7 @@ PanelWindow {
                     M {
                         x: 9; y: 2
                         visible: width > 90 || width === implicitWidth     // the header names the next one in any case
-                        width: Math.max(0, Math.min(implicitWidth, (root.today[event.index + 1] ? day.at(root.today[event.index + 1].when) : day.width - 42) - event.x - 14))
+                        width: Math.max(1, Math.min(implicitWidth, (root.today[event.index + 1] ? day.at(root.today[event.index + 1].when) : day.width - 42) - event.x - 14))
                         text: Settings.time(event.modelData.when) + " " + event.modelData.what
                         color: event.next ? root.c.accText : root.c.muted
                         font.pixelSize: 14

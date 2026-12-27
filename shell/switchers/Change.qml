@@ -63,7 +63,7 @@ Scope {
                 width: pane.width / pane.unit; height: 1440
                 scale: pane.unit; transformOrigin: Item.TopLeft
                 Component.onCompleted: {
-                    setSource(({ gaze: "Lids.qml", loop: "Train.qml", onair: "Dots.qml" })[root.face], { change: root });
+                    setSource(({ gaze: "Lids.qml", loop: "Train.qml" })[root.face] ?? "Dots.qml", { change: root });
                     if (status !== Loader.Ready) Qt.callLater(root.end);      // then it is a cut
                 }
             }
@@ -75,6 +75,9 @@ Scope {
         Scope {
             FontLoader { source: "fonts/Gelasio.ttf" }
             FontLoader { source: "fonts/Gelasio-Italic.ttf" }
+            FontLoader { source: "fonts/Oswald.ttf" }
+            FontLoader { source: "fonts/Caprasimo-Regular.ttf" }
+            FontLoader { source: "../themes/menu/fonts/Anton-Regular.ttf" }
         }
     }
 

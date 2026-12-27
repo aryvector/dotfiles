@@ -12,7 +12,7 @@ PanelWindow {
     required property var t
     readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property real side: 24 * (screen?.height ?? 1440) / 1440
-    readonly property real edge: side + (Busy.on ? 0 : 56 * Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000))     // above the bar
+    readonly property real edge: side + (Busy.on ? 0 : 46 * Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000))     // above the bar
     readonly property real unit: (screen?.height ?? 1440) / 1440 * (Busy.on ? 0.7 : 1)
     property bool microphone: false
     readonly property bool off: microphone ? Audio.deaf : Audio.muted

@@ -1,0 +1,35 @@
+// samurai: the flame beside this computer. The name stands on a red slab with one leaning end, as in the bar, and a red cord parts the
+// groups. The meters are cuts that lean the same way.
+// Colours are palette slots only: 32 red, 34 the flame, 90 muted, 105 the slab.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 1, "left": 1, "right": 4 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "1;32", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num", "bar"], "color": { "green": "default", "yellow": "default", "red": "default" } },
+    "bar": { "width": 18, "char": { "elapsed": "╱", "total": "╱" }, "border": { "left": "", "right": "" }, "color": { "elapsed": "34", "total": "90", "border": "default" } }
+  },
+  "modules": [
+    "break",
+    { "type": "title", "format": "{#0;1;30;105}  {user-name}/{host-name} {#0;95}◤{#}" },
+    { "type": "custom", "format": "{#0;32}╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱{#}" },
+    { "type": "os", "key": "os       ", "format": "{#1}{pretty-name}{#}" },
+    { "type": "kernel", "key": "kernel   ", "format": "{release}" },
+    { "type": "wm", "key": "windows  ", "format": "{pretty-name} {version}" },
+    { "type": "shell", "key": "shell    ", "format": "{pretty-name} {version}" },
+    { "type": "packages", "key": "packages ", "format": "{all}" },
+    { "type": "uptime", "key": "awake    ", "format": "{formatted}" },
+    { "type": "custom", "format": "{#0;32}╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱{#}" },
+    { "type": "cpu", "key": "cpu      ", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "gpu", "key": "gpu      ", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "memory", "key": "memory   ", "format": "{percentage-bar}  {used} of {total}" },
+    { "type": "disk", "key": "disk     ", "folders": "/", "format": "{size-percentage-bar}  {size-used} of {size-total}" },
+    "break",
+    { "type": "custom", "format": "{#0;32}◢◤{#0;33}◢◤{#0;34}◢◤{#0;36}◢◤{#0;90}◢◤{#}" }
+  ]
+}

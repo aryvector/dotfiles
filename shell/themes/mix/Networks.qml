@@ -54,9 +54,9 @@ Column {
             Rectangle {
                 visible: root.asked === net.modelData
                 width: parent.width
-                height: 44
+                height: 48
                 color: root.c.card
-                border { width: 2; color: root.c.fg }
+                border { width: 2; color: root.c.lit }
                 onVisibleChanged: { word.clear(); if (visible) { root.before = root.before ?? word.Window.activeFocusItem; word.forceActiveFocus() } }
                 TextInput {
                     id: word
@@ -65,10 +65,10 @@ Column {
                     clip: true
                     echoMode: TextInput.Password
                     passwordMaskDelay: 0
-                    passwordCharacter: "■"
+                    passwordCharacter: "*"
                     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhHiddenText | Qt.ImhNoPredictiveText
                     color: root.c.fg
-                    font { family: root.t.fonts.mono; pixelSize: 16 }
+                    font { family: root.t.fonts.mono; pixelSize: 22 }
                     onAccepted: { net.modelData.connectWithPsk(text); clear(); root.asked = null }
                     Keys.onEscapePressed: root.asked = null
                 }

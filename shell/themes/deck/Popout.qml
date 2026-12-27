@@ -34,7 +34,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true }
-    margins { top: 72 * unit; left: Math.max(0, Math.min(room - wide - 24, middle - wide / 2)) * unit }
+    margins { top: 56 * unit; left: Math.max(0, Math.min(room - wide - 24, middle - wide / 2)) * unit }
     implicitWidth: wide * unit
     implicitHeight: Math.min(hold.childrenRect.height + 78, (screen?.height ?? 1440) / unit - 72 - 60) * unit
     WlrLayershell.layer: WlrLayer.Top

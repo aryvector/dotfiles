@@ -374,10 +374,10 @@ PanelWindow {
                 color: root.s.black
                 selectionColor: root.s.acc
                 selectedTextColor: root.s.black
-                font { family: root.s.display; pixelSize: text.length > 13 ? 34 : 62 }
+                font { family: root.s.digits; pixelSize: text.length > 13 ? 34 : 62 }
                 // Does not blink: an open launcher that nobody uses draws nothing.
                 cursorDelegate: Item {
-                    Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: input.text.length > 13 ? 5 : 8; height: input.text.length > 13 ? 32 : 54; color: root.s.black }
+                    Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: input.text.length > 13 ? 5 : 8; height: input.text.length > 13 ? 32 : 42; color: root.s.black }
                 }
                 Keys.onPressed: event => {
                     if (Command.pick(event, root.first, root.shown)) return;

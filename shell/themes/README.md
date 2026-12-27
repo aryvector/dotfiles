@@ -48,6 +48,11 @@ A part may have `property bool ready`: the change waits for it, up to 3 seconds,
 - Config must have: every switch of `Switches.here` (`label`, `on`, `detail`; a press is `Switches.press(name)`), `Switches.said` (what the last press did),
   the question `Switches.ask` with its answers `Switches.answer(true)` and `answer(false)`, `Switches.profiles`, and lock, sleep, log out, restart and shut down
   through `Switches.lock()` and `Switches.question("suspend")`, `"logout"`, `"reboot"`, `"poweroff"`. The question also stands in the lists under the bar.
+- **A dashboard has a `Board`** (`services/Board.qml`): the parts, the keys and what each does are the same in every theme, the theme only draws them.
+  `Board { id: board; onLeave: root.leave() }` and `readonly property var desk: board` in a `FocusScope` with `focus: true; Keys.onPressed: event => board.key(event)`, a `BoardField { board: root.desk; what: "new" }` for each of
+  `"new"`, `"day"` and `"edit"`, a `BoardText` for the note. A click calls the same functions as a key: `board.pick(date)`, `board.edit(task)`, `board.goTo("p")`.
+  Show which part has the keys (`board.part`), its line (`board.at`), the question (`board.asks` with `Busiest.hard`, and `Switches.ask`) with the answer that is
+  chosen (`board.sure`), and `board.keys` while `board.help`. `tools/check-board.py` checks the shared part.
 - **The VPN and the power always ask.** Never call `Vpn.disconnect()` or start `systemctl` yourself, and keep "yes" away from the place that was clicked.
 - Sound is `Audio`, brightness `Brightness` (while `note` is not empty show that text instead of the number), the timer `Pomodoro`, updates `Updates`; see "What the parts can use".
 - Nothing may move under the pointer: the list of programs that play keeps its height while config is open.
@@ -55,16 +60,18 @@ A part may have `property bool ready`: the change waits for it, up to 3 seconds,
 ## theme.json
 
 - `id` (the folder), `order`, `name`, `kanji`, `line` (a few words) and `say` (a sentence) for the switcher
-- also for the switcher, all optional: `changes` (what the theme brings), `prints` and `hangs` (what it does with a wallpaper and where that hangs), `face`: how the switcher looks and changes away from this theme, `gaze` (also when it is missing), `loop` or `onair`
+- also for the switcher, all optional: `changes` (what the theme brings), `prints` and `hangs` (what it does with a wallpaper and where that hangs), `face`: how the switcher looks and changes away from this theme, `gaze` (also when it is missing), `loop`, `onair`, `lineup`, `tryon` or `cards`. `mid`: the column of 2560 where the face is, for the switchers that show a desktop upright; a picture with its face elsewhere has a `mid` of its own in `pictures`
 - `dark` and `light`: colours. `light` only names what differs
 - `settings`: how the settings window looks while this theme is on. Colours are names from `dark` and `light`, or `#rrggbb`. All optional: `on` ([fill, text] of what is chosen),
   `edge` and `line` (the border and its width), `radius`, `cast` ([x, y, colour], the hard block behind it), `head` (`plate`, `tab`, `rule`, `line`, `wedge`, `rip`, `bracket`, `band`, or none)
   with `mark` and `onMark` for its colour, `big` (the font of the title: `display`), `size`, `bold`, `words` (the font of the text: `mono`), `names`, `nameSize`, `caps` and `lean` for the pages at the left, `slip` (a colour that shows under the chosen one)
 - `fonts`: `mono`, `display`, and `files` to load. JetBrains Mono is always loaded
-- `bar`: `edge` (top, bottom, left, right), `size`, and `zone` when it reserves less than it draws, in 1/1440 of the screen height
+- `bar`: `edge` (top, bottom, left, right), `size`, and `zone` when it reserves less than it draws, in 1/1440 of the screen height. `high`: how much of the screen it takes, when that is not what it is drawn at: the bar is scaled to it, words and all
 - `parts`: what others may borrow, each with a name and a few words: `window`, `icons`, `clock`, `sounds`, `cursor`, `fetch`
+- `cursors`: more cursors than the one in `parts`, `"katana": ["its name", "a few words"]`. The files stand in `cursor-katana/` (`tools/cursor-cut.py` makes them from four drawings), its picture is `preview/cursor-katana.png`, and the mix calls it `samurai:katana`
 - `widgets`: names the owner can switch off. Ask `Look.shows("music")`
 - `picture`: the wallpaper to start with. `pictures`: for a file name, `eye`: where the eyes are in it, 0 to 1
+  Samurai also takes figures that are cut out (`at`, `face` and `low`, see its Desktop.qml): they stand in front of the time, on `pieces/<name>.jpg`.
 - `eye` and `cut`: the height of the eyes on your desktop and the left edge of the band the switcher cuts out there, in 1/1440
 - `apps`, `cursor`, `fetch`: see `tools/render.py`
 
@@ -75,13 +82,18 @@ A part may have `property bool ready`: the change waits for it, up to 3 seconds,
 - Workspaces: `Windows.enter(team)` goes to one, `Windows.front` is the window in front, and `Windows.idOf(workspace)` is what `team.id` compares with.
   Hyprland gives every named and special workspace the same `id`, so never compare or address one by that. `Apps.title(w)` is the title, empty when it only repeats the name of the app.
 - The switcher lets the mouse drag a window to another workspace, `Windows.send(w, team.to)`, and to a new one, `Windows.send(w, Windows.fresh)`.
+- The bar is made of signs. `Marks` (services) knows what is to be told: for each of `Marks.names`, and `bell` and `settings`, if it is there at all, which
+  sign, a number at most, and one word. `BarMark { what; from: Qt.resolvedUrl("signs/"); tip }` draws it and does the clicks and the wheel; `opens(list)`
+  asks for the list of the theme: networks, vpn, devices, profiles or notes. The theme gives the ink, the font and a ground as a child with `z: -1`.
+  `BarTray` is the tray, `BarRun` the line that follows the song, `BarWord` the word under the pointer. The signs are SVG files of 24 x 24 in `signs/`, and
+  the same with `-ink` for a pale ground. `Marks.sum(row, "bare")` adds up what the things in a row need, to find out what has to give way.
 - The bar shows `NetMark { ink: ... }`, how the machine is connected (`square: true` for a pixel face, `Net.words` in words), and while `Film.on` a red
   dot with `Film.time`; a click on that is `Film.toggle()`. It may take the place of something else, but nothing may jump or be cut off.
 - The words of the song: `Lyrics.line` with `before` and `next`, on the desktop and the dashboard, only while `Lyrics.here`. `line` is empty while only the music
   plays. They come from a stranger: plain text, cut to one or two lines. A new line may slide or fade in once, less than half a second; nothing runs in between.
 - `qs.core`: `Look.light`, `Look.motion` (full, less, none), `Look.shows(widget)`, `Look.picture(id)` (a file url or ""). `Themes` and `Choice` belong to the switcher.
 - Pictures by other artists stand in `wallpapers/others/<id>/`, apart from the theme, and `install.sh` copies them to `~/.local/share/aryshell/<id>/` for those who want them. Without one the theme must still look whole.
-  The switcher takes its own still of your desktop once it has been on; until then it shows `preview.jpg` from that folder, or a plain band.
+  The switcher takes its own still of your desktop once it has been on; until then it shows `preview.jpg` from that folder, and `previews/<name>.jpg` for any other of its pictures.
 
 ## What the parts can use
 
@@ -94,7 +106,7 @@ All of these are in `qs.services`. What other programs say (titles, names, words
 - `called(team)`: what a workspace is called, "2 work", "7" for one without a word, "music" for a named one. `called(team, true)`: the short form, "2".
   Both take a number too, also of a workspace that does not exist yet: `called(3)`.
 - The icon of a window in a bar or dock: a click is `go(w)`, a middle click `close(w)`, a right click shows `choices(w)`: [{ name, run }], "close", "float or
-  tile", "to 2 work", "to a new workspace". You draw the list and close it.
+  tile", "keep on top", "to 2 work", "to a new workspace". You draw the list and close it.
 
       MouseArea {
           acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
@@ -109,7 +121,8 @@ All of these are in `qs.services`. What other programs say (titles, names, words
       if (Command.pick(event, root.first, root.shown)) return;
 
 - `tabs` ends with "actions": wifi, screenshot, timer, sleep and so on. They are in "all" too, like the shortcuts.
-- An entry with `stay` leaves the launcher open (brightness). `id: "web"` is the last row of "all" and searches the web; `id: "sum"` may stand first in "all".
+- An entry with `stay` leaves the launcher open (brightness). `id: "web"` is the last row of "all" and searches the web; `id: "sum"` and `id: "timer"` may stand first in "all".
+- Signs in front: "=" a sum, ">" a command, ":" an emoji, "+" a task for the to-do list. All come as rows; `about` says which it is.
 
 ### Binds: the shortcuts
 
@@ -131,6 +144,7 @@ All of these are in `qs.services`. What other programs say (titles, names, words
 
   `Lock.qml` has no services: `import "../../services/when.js" as When`, then `When.time(clock.date, t.twelve)`, `When.date(clock.date, "ddd d MMM", t.monthFirst)`, `When.hour(clock.date, t.twelve)`.
 - **The settings window**: `Settings.show()`, or on a page `Settings.show("weather")`: general, weather, programs, notifications, timer, theme, shortcuts, about. Config has a button for it. It closes config and the launcher itself.
+- **Drawing on a screenshot** (`switchers/Draw.qml`) stands in the same frame and takes its colours from the same `settings`: nothing to build.
 - **The town of the weather**: `Town { t: root.t; width: 420 }` in the dashboard, beside the weather. It shows the town, or "set a town" without one, and turns into the field and its list on a click.
   The list lies over what is below it (`up: true`: above it), so nothing may clip it, and the item it stands in comes after its neighbours or has a higher `z`. The weather opens it too: `Town { id: town; ... }` and `TapHandler { onTapped: town.open = true }`.
   `size`, `ink`, `faint`, `ground`, `accent` and `family` can be set. Never write "aryshell weather <town>" for the owner to type.
@@ -161,6 +175,7 @@ Pictures are never written to disk. The lock screen gets the number of unread on
 
 - `shows`: whether the display may come. False while the screen is shared or recorded, true over a film. `stay`: how long, in ms (shorter over a film). `Busy.on`: make it small.
 - `onChanged(ofMicrophone)` says when. `volume` (0 to 100), `muted`, `deaf` (the microphone), `step(2)`, `mute()`, `wheel(event)` for a sound sign.
+- `listener`: the name of a program that hears the microphone, or "". The mark `rec` shows it; a bar without marks draws a dot of its own.
 - Louder unmutes, whoever does it. A slider only sets `Audio.speaker.audio.volume`.
 
       Connections { target: Audio; function onChanged(ofMicrophone) { if (!Audio.shows) return; stay.restart() } }

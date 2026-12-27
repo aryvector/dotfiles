@@ -435,7 +435,13 @@ take_back() {
   done
   ((!pictures)) || tell "remove the $pictures pictures that were copied to  $data"
   # What the shell made while it ran.
-  for path in "$data"/{gen,current,fetch,aryshell.fish} "$state"/{mode,apps.json,apps.lock}; do
+  local editor=code
+  # Text that was never saved in the editor exists only there.
+  if grep -qs '"draft"' "$state"/code/folders/*.json; then
+    editor=code/logs
+    [[ $doing ]] || line "leave  $state/code/folders, because it holds text that was never saved"
+  fi
+  for path in "$data"/{gen,current,fetch,aryshell.fish,code} "$state"/{mode,apps.json,apps.lock,"$editor"} "${XDG_CACHE_HOME:-$HOME/.cache}/aryshell/code"; do
     [[ -e $path || -L $path ]] || continue
     if [[ $doing ]]; then rm -rf -- "${path:?}"; else tell "remove  $path"; fi
   done

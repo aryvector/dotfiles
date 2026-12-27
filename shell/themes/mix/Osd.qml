@@ -5,18 +5,17 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 
-// The volume after it changed: one panel of the page, bottom right. The sound is written into it as a manga writes it, from
-// シーン, which is silence, to ドドド, and the red tape runs through its foot, played as far as it is loud. Small over a film.
+// The volume after it changed, at the lower right: heart lights on a wire by night, a name tag with five hearts by day. Small over
+// a film.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
+    readonly property var c: Object.assign({}, t.dark, Look.light ? t.light : {})
     readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property real size: unit * (Busy.on ? 0.62 : 1)
     property bool microphone: false
     readonly property bool off: microphone ? Audio.deaf : Audio.muted
     readonly property real loud: off ? 0 : microphone ? 1 : Math.min(1, Audio.volume / 100)
-    readonly property string sound: loud === 0 ? "シーン" : microphone ? "ハイ" : loud < 0.25 ? "ヒソ" : loud < 0.5 ? "ザワ" : loud < 0.75 ? "ドン" : "ドドド"
 
     Connections {
         target: Audio
@@ -33,40 +32,31 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: (Busy.on ? 24 : 88) * unit; right: 24 * unit }
-    implicitWidth: 430 * size
-    implicitHeight: 150 * size
+    margins { bottom: 24 * unit; right: 24 * unit }
+    implicitWidth: 760 * size
+    implicitHeight: 200 * size
     WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-osd"
     mask: Region {}
 
     Item {
-        width: 430; height: 150
+        width: 760; height: 200
         scale: root.size
         transformOrigin: Item.TopLeft
-
-        Comb { width: 34; height: parent.height; toLeft: true; ink: root.c.acc }
-        Rectangle { x: 30; width: 400; height: 150; color: root.c.bg; border { width: 4; color: root.c.fg } }
-
-        // ---- the sound, and what the other field of the tape kept of it
-        Item {
-            id: word
-            x: 52; y: 10
-            width: 220; height: 88
-            component Written: Kana { width: word.width; height: word.height; verticalAlignment: Text.AlignVCenter; text: root.sound; font.pixelSize: root.sound.length > 2 ? 62 : 52 + 28 * root.loud }
-            Written { visible: root.loud > 0; x: 7; color: root.c.acc }
-            Written { color: root.loud > 0 ? root.c.fg : root.c.muted }
+        Repeater {      // the light of the lamps
+            model: Look.light ? 0 : 5
+            Art { required property int index; visible: root.loud * 5 - index > 0.3; name: "halo"; x: lamps.xs[index] - 34; y: lamps.ys[index] - 34 }
         }
-        Mono { t: root.t; anchors { right: parent.right; rightMargin: 22 } y: 14; text: root.microphone ? "microphone" : "vol"; color: root.c.muted; font { pixelSize: 15; letterSpacing: 1.2 } }
-        Figure { t: root.t; anchors { right: parent.right; rightMargin: 20 } y: 32; text: root.off ? "off" : root.microphone ? "on" : Audio.volume; color: root.off ? root.c.muted : root.c.fg }
-
-        // ---- the tape, from edge to edge of the panel
-        Item {
-            x: 34; y: 106
-            width: 392; height: 32
-            Rectangle { y: 14; width: parent.width; height: 4; color: root.c.back }
-            Rectangle { y: 11; width: parent.width * root.loud; height: 10; color: root.c.acc }
-            Rectangle { x: Math.max(0, parent.width * root.loud - 7); width: 7; height: 32; color: root.off ? root.c.muted : root.c.fg }
+        Art { name: "volume"; paper: true; x: Look.light ? 60 : 0; y: Look.light ? 30 : 0 }
+        Hand { size: 14; x: Look.light ? 124 : 52; y: Look.light ? 56 : 62; text: root.microphone ? "mic" : Look.light ? "vol" : "volume"; color: root.c.litFg }
+        Hand { size: 24; x: Look.light ? 124 : 52; y: Look.light ? 86 : 90; text: root.off ? "off" : root.microphone ? "on" : Audio.volume; color: root.c.litFg }
+        Repeater {
+            id: lamps
+            // Where the hearts hang: on the wire, or in a row that is not quite straight.
+            readonly property var xs: [0, 1, 2, 3, 4].map(i => Look.light ? 256 + 80 * i : 2 * (138 + 46 * i))
+            readonly property var ys: [0, 1, 2, 3, 4].map(i => Look.light ? 66 + i % 2 * 4 : 2 * Math.round(23 + 17.6 * Math.sin((141 + 46 * i) / 350 * Math.PI)))
+            model: 5
+            Hearts { required property int index; x: lamps.xs[index] - 4; y: lamps.ys[index] - 4; count: 1; size: 34; value: root.loud * 5 - index; paper: true }
         }
     }
 }

@@ -1,6 +1,6 @@
 /* What GTK 3 and GTK 4 share. Straight boxes with a line round them, a strong title strip, one colour for "chosen". */
 * { outline-color: {{accText}}; }
-window, popover, menu, tooltip, dialog { font-family: "{{mono}}", monospace; }
+window, popover, menu, tooltip, dialog { font-family: "{{ui}}", monospace; }
 .monospace, textview.monospace { font-family: "{{mono}}", monospace; }
 
 headerbar, .titlebar:not(headerbar) {

@@ -5,11 +5,12 @@
                              each line on its input is its new status (Passive, Active, NeedsAttention) or paints the square: black, white
   stand-in.py polkit         a polkit service; each line on its input is a message to ask the password for
   stand-in.py system         network, Bluetooth and power profiles, with invented devices
-  stand-in.py player <name>  a music player; "brave" is a browser with a video
+  stand-in.py player <name>  a music player; "brave" is a browser with a video; each line on its input is another song, as JSON: what changes in
+                             the metadata, and "name" for that of the player
   stand-in.py battery        the battery of a laptop; each line on its input is "<percent> <charging, discharging or full> <minutes>"
 What happens to them goes to the output.
 """
-import os, sys
+import json, os, sys
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
@@ -174,6 +175,7 @@ class Player(Live):
     def Seeked(self, to): pass
 
 if sys.argv[1] == 'system':
+    with open(os.environ['XDG_RUNTIME_DIR'] + '/system.pid', 'w') as file: file.write(str(os.getpid()))     # a check may put another machine in its place
     bus, names = dbus.SystemBus(), []
     def card(n, kind, name, **more): return Card(bus, f'{HOME}/Devices/{n}', {NM + '.Device': dict(
         Interface=name, DeviceType=u(kind), HwAddress='02:00:00:00:00:0' + str(n), State=u(30), StateReason=dbus.Struct((u(30), u(0)), signature='uu'), Managed=True,
@@ -230,6 +232,12 @@ elif sys.argv[1] == 'player':
                             'xesam:album': '' if sys.argv[2] == 'brave' else 'Timetables', 'mpris:artUrl': sys.argv[3] if len(sys.argv) > 3 else ''}, signature='sv')
     player = Player(bus, '/org/mpris/MediaPlayer2', {PLAYER: dict(Identity=sys.argv[2], CanQuit=False, CanRaise=False, HasTrackList=False, DesktopEntry='', SupportedUriSchemes=dbus.Array([], signature='s'), SupportedMimeTypes=dbus.Array([], signature='s')),
         PLAYER + '.Player': dict(PlaybackStatus='Playing', Rate=1.0, MinimumRate=1.0, MaximumRate=1.0, Metadata=song, Volume=1.0, Position=dbus.Int64(112000000), CanGoNext=True, CanGoPrevious=True, CanPlay=True, CanPause=True, CanSeek=True, CanControl=True)})
+    def other(*_):
+        line = sys.stdin.readline()
+        if not line: return False
+        new = json.loads(line); player.put(PLAYER, Identity=new.pop('name', sys.argv[2])); song.update(new); player.put(PLAYER + '.Player', Metadata=song)
+        return True
+    GLib.io_add_watch(0, GLib.IO_IN, other)
 elif sys.argv[1] == 'tray':
     bus = dbus.SessionBus()
     name = dbus.service.BusName(f'{ITEM}-{os.getpid()}-1', bus)

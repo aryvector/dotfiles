@@ -12,7 +12,7 @@ Item {
     property color ink: s.bg
     property real drop: 0          // the shadow, to the lower right
     property color shade: s.acc
-    readonly property font face: Qt.font({ family: s.display, pixelSize: size, letterSpacing: -0.01 * size })
+    readonly property font face: Qt.font({ family: /[^\u0000-\u024f]/.test(text) ? s.display : s.digits, pixelSize: size, letterSpacing: -0.01 * size })
     implicitWidth: metrics.advanceWidth
     implicitHeight: size
     TextMetrics { id: metrics; font: root.face; text: root.text }

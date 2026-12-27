@@ -25,6 +25,11 @@ ShellRoot {
 
     readonly property var services: ({ Notifs, Todo, Clipboard, Pomodoro, Media, Sounds })
     readonly property var lists: ({ Notifs: Notifs.all, Todo: Todo.all, Clipboard: Clipboard.items })
+    property string drawing: ""     // the screenshot that is drawn on
+    IpcHandler {
+        target: "draw"
+        function open(file: string): bool { if (!Mode.full || root.drawing) return false; root.drawing = file; return true }
+    }
     IpcHandler {
         target: "shell"
         function ready(): bool { return !Themes.lost }
@@ -87,8 +92,10 @@ ShellRoot {
             Part { name: "Said" }
             Change {}
             LazyLoader { active: Settings.open; source: "switchers/SettingsWindow.qml" }
+            Connections { target: Shots; function onDraw(path) { if (!root.drawing) root.drawing = path } }
+            LazyLoader { active: root.drawing !== ""; Draw { file: root.drawing; onFinished: root.drawing = "" } }
             // They tell something by themselves, also when no theme asks them.
-            QtObject { readonly property var awake: [Todo, Battery, Sounds, Clipboard] }
+            QtObject { readonly property var awake: [Todo, Battery, Sounds, Clipboard, News] }
         }
     }
     Variants {
@@ -97,20 +104,22 @@ ShellRoot {
         PanelWindow {
             id: top
             required property var modelData
-            readonly property real unit: Math.min(modelData.height / 1440, modelData.width / 2000)     // a screen that stands upright is narrow
             readonly property var shape: Object.assign({ edge: "top", size: 56 }, Themes.of(bar.theme || "menu").bar)
+            readonly property real rest: shape.zone ?? shape.size
+            // A screen that stands upright is narrow. `high` is what a theme gives of the screen for its bar: it is drawn at `size` and scaled.
+            readonly property real unit: Math.min(modelData.height / 1440, modelData.width / 2000) * (shape.high ?? rest) / rest
             screen: modelData
             anchors { left: shape.edge !== "right"; right: shape.edge !== "left"; top: shape.edge !== "bottom"; bottom: shape.edge !== "top" }
             implicitWidth: shape.size * unit
             implicitHeight: shape.size * unit
-            exclusiveZone: Math.round((shape.zone ?? shape.size) * unit)
+            exclusiveZone: Math.round(rest * unit)
             color: "transparent"
             WlrLayershell.namespace: "aryshell-bar"
 
             Item {
                 width: top.width / top.unit; height: top.height / top.unit
                 scale: top.unit; transformOrigin: Item.TopLeft
-                // The wheel anywhere on the bar goes through the workspaces of this screen; a sound sign keeps it for itself.
+                // The wheel anywhere on the bar goes through the workspaces of this screen, up to the next one; a sound sign keeps it for itself.
                 MouseArea {
                     property int turned: 0      // a touchpad sends many small steps
                     anchors.fill: parent
@@ -118,7 +127,7 @@ ShellRoot {
                     onWheel: event => {
                         turned += event.angleDelta.y;
                         if (Math.abs(turned) < 120) return;
-                        Hyprland.dispatch(`hl.dsp.focus({ workspace = "${turned < 0 ? "m+1" : "m-1"}" })`);
+                        Hyprland.dispatch(`function() require("aryshell.go").turn(${turned > 0 ? 1 : -1}) end`);
                         turned = 0;
                     }
                 }

@@ -85,8 +85,8 @@ PanelWindow {
             readonly property bool front: modelData === Windows.front
             readonly property string letter: Words.LETTERS[root.letters.indexOf(modelData)] ?? ""
             x: box.at[0] - (root.modelData?.x ?? 0) - 1
-            y: box.at[1] - (root.modelData?.y ?? 0) - 1 - 34
-            width: box.size[0] + 2; height: 35
+            y: box.at[1] - (root.modelData?.y ?? 0) - 1 - 28
+            width: box.size[0] + 2; height: 29
             color: root.s.strip
             border { width: 1; color: front ? root.s.fg : root.s.line }
             Crumbs {
@@ -210,8 +210,8 @@ PanelWindow {
                     MouseArea { enabled: !!job.task && !job.more; width: 50; height: 50; onClicked: job.done ? Todo.untick(job.task) : Todo.tick(job.task) }
                     MouseArea { x: 50; width: 750; height: 50; onClicked: Busy.toggle("dashboard") }
                     Serif {
-                        x: 142
-                        width: 640 - far.implicitWidth; height: 49
+                        x: Settings.twelve ? 156 : 142           // after "11:55 pm"
+                        width: 782 - x - far.implicitWidth; height: 49
                         verticalAlignment: Text.AlignVCenter
                         s: root.s
                         color: job.task && !job.done ? root.s.fg : root.s.muted

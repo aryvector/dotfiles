@@ -26,6 +26,23 @@ Singleton {
         const all = now?.hourly, first = all?.time?.findIndex(time => new Date(time) > clock.date) ?? -1;
         return first < 0 || !all.temperature_2m || !all.weather_code ? [] : all.time.slice(first, first + 6).map((time, i) => say(Settings.hour(new Date(time)) + Settings.half(new Date(time)), all.temperature_2m[first + i], all.weather_code[first + i]));
     }
+    // What one hour is like, for a day drawn as a line: { warm: "4°", code, name, rain (mm) }, null where nothing is known.
+    readonly property var known: new Map((now?.hourly?.time ?? []).map((time, i) => [new Date(time).getTime(), i]))
+    function hourOf(date) {
+        const all = now?.hourly, i = known.get(new Date(date).setMinutes(0, 0, 0));
+        return i === undefined || !all.temperature_2m || !all.weather_code ? null : Object.assign(say("", all.temperature_2m[i], all.weather_code[i]), { rain: all.precipitation?.[i] ?? 0 });
+    }
+    // The next twelve hours, [{ at: "21", date, rain }], and what they mean: "rain from 21, dry again at 04", "" when it stays dry.
+    readonly property var rain: !now ? [] : Array.from({ length: 12 }, (_, i) => {
+        const date = new Date(new Date(clock.date).setMinutes(0, 0, 0) + i * 3600000);
+        return { at: Settings.hour(date) + Settings.half(date), date, rain: hourOf(date)?.rain ?? 0 };
+    })
+    readonly property string rainWords: {
+        const wet = one => one.rain >= 0.1, first = rain.findIndex(wet);
+        if (first < 0) return "";
+        const dry = rain.findIndex((one, i) => i > first && !wet(one));
+        return first ? `rain from ${rain[first].at}` + (dry < 0 ? "" : `, dry again at ${rain[dry].at}`) : dry < 0 ? "rain all the time" : `rain until ${rain[dry].at}`;
+    }
     // The five days after today: [{ at: "thu", date, warm: "6°", cold: "2°" or "", code, name }]
     readonly property var days: {
         const all = now?.daily;
@@ -113,7 +130,7 @@ Singleton {
     Process {
         id: ask
         command: ["curl", "-q", "-fsS", "-m", "20", "-A", "weather", "https://api.open-meteo.com/v1/forecast?latitude=" + root.place?.[1] + "&longitude=" + root.place?.[2]
-            + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min&forecast_days=6&timezone=auto"]
+            + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min&forecast_days=6&timezone=auto"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!text) return;

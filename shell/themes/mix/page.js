@@ -1,8 +1,8 @@
 .pragma library
 
-// Lays the windows of a workspace out as the koma of one page: rows of whole pictures, as large as the page allows and
-// never larger than life. windows: [{ w, h, pic }] in key order; without `pic` a window gets a small square koma.
-// Returns [{ x, y, w, h, pw, ph }]: the koma, and the picture in the middle of it. Under each is room for its caption.
+// Lays the windows of a workspace out like the pictures of one page: rows of whole pictures, as large as the page allows and
+// never larger than life. windows: [{ w, h, pic }] in key order; without `pic` a window gets a small square.
+// Returns [{ x, y, w, h, pw, ph }]: the window, and the picture in the middle of it. Under each is room for its name.
 const CAPTION = 46, GAP = 52, LEAST = 240;
 
 const sum = a => a.reduce((x, y) => x + y, 0);

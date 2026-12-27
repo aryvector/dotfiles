@@ -1,20 +1,22 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/cover-dark.webp"><img src="pics/cover-light.webp" alt="aryshell: eleven desktops for Hyprland, one shell" width="838"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/cover-dark.webp"><img src="pics/cover-light.webp" alt="aryshell: fourteen desktops for Hyprland, one shell" width="838"></picture></p>
 
 <p>
 <a href="#watch"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-watch-dark.webp"><img src="pics/word-watch-light.webp" alt="Watch: the video" width="838"></picture></a>
 <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-install-dark.webp"><img src="pics/word-install-light.webp" alt="Install: ./install.sh" width="838"></picture></a>
-<a href="#party"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-party-dark.webp"><img src="pics/word-party-light.webp" alt="Party: eleven members" width="838"></picture></a>
+<a href="#party"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-party-dark.webp"><img src="pics/word-party-light.webp" alt="Party: fourteen members" width="838"></picture></a>
 <a href="#equip"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-equip-dark.webp"><img src="pics/word-equip-light.webp" alt="Equip: mix the parts" width="838"></picture></a>
 <a href="#keys"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-keys-dark.webp"><img src="pics/word-keys-light.webp" alt="Keys: the move list" width="838"></picture></a>
 </p>
 
-**aryshell** is eleven complete desktops for Hyprland, in one Quickshell shell. Each one brings its own bar, window switcher, launcher, dashboard,
+**aryshell** is fourteen complete desktops for Hyprland, in one Quickshell shell. Each one brings its own bar, window switcher, launcher, dashboard,
 lock screen, icons, cursors, clock, terminal greeting and colours for your programs, in dark and in light.
 Pick one like a party member. Then give it the cursor of another.
 
 <a name="watch"></a>
 
 https://github.com/user-attachments/assets/98c56a9a-c364-47bc-9885-90826876030e
+
+The film shows the first eleven. Samurai, plush and jam came later.
 
 <a name="install"></a>
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-install-dark.webp"><img src="pics/head-install-light.webp" alt="Install" width="838"></picture></p>
@@ -60,7 +62,7 @@ Then it lists every package, every file and every line it will touch, and waits 
 </details>
 
 <a name="party"></a>
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-party-dark.webp"><img src="pics/head-party-light.webp" alt="Party: eleven members, each a whole desktop" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-party-dark.webp"><img src="pics/head-party-light.webp" alt="Party: fourteen members, each a whole desktop" width="838"></picture></p>
 
 Press <kbd>Super</kbd> + <kbd>&#96;</kbd> (the key left of 1) to pick a member, or name one: `aryshell theme torn`. `aryshell light` and `aryshell dark` change its look.
 
@@ -69,10 +71,10 @@ Press <kbd>Super</kbd> + <kbd>&#96;</kbd> (the key left of 1) to pick a member, 
 **01 main menu** メニュー · `aryshell theme menu`<br>
 Your computer is the main menu of a game: five huge words, and your windows are a party.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-manga-dark.webp"><img src="pics/member-manga-light.webp" alt="02 manga page: ink panels on a printed page" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-manga-dark.webp"><img src="pics/member-manga-light.webp" alt="02 manga page: a room drawn in ink and one spot colour" width="838"></picture></p>
 
 **02 manga page** 漫画 · `aryshell theme manga`<br>
-The desktop is one page of a magazine, printed in black and one spot colour.
+One panel fills the screen: her room, with the time bent along the wall behind her and the day on panels around her.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-index-dark.webp"><img src="pics/member-index-light.webp" alt="03 index_: your site as a desktop" width="838"></picture></p>
 
@@ -84,25 +86,25 @@ The desktop is one more page of the site: a breadcrumb, dashed rows, and the day
 **04 obi** 帯 · `aryshell theme obi`<br>
 Ink, paper and one chartreuse band. It carries the blurbs while the page is empty and folds to a strip when you work.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-sticker-dark.webp"><img src="pics/member-sticker-light.webp" alt="05 sticker shell: ink, tape, stickers, a mascot" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-sticker-dark.webp"><img src="pics/member-sticker-light.webp" alt="05 sticker shell: peel it off, she is underneath" width="838"></picture></p>
 
 **05 sticker shell** シール · `aryshell theme sticker`<br>
-A cutting mat full of stickers. Every app is one, notes are paper under tape, and blink's face shows how the machine is doing.
+The desktop is a sheet of vinyl with the day printed on it, half peeled off, and she looks out from under it. Windows are labels with a bar code, every app is a sticker.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-deck-dark.webp"><img src="pics/member-deck-light.webp" alt="06 command deck: a 1990s mecha control room" width="838"></picture></p>
 
 **06 command deck** 司令室 · `aryshell theme deck`<br>
 Everything is a readout. One bracket marks the thing that has the lock, and only what is inside it is in colour.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-ink-dark.webp"><img src="pics/member-ink-light.webp" alt="07 ink: her hair in ink, full of eyes" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-ink-dark.webp"><img src="pics/member-ink-light.webp" alt="07 ink: her hair in ink" width="838"></picture></p>
 
 **07 ink** 墨 · `aryshell theme ink`<br>
-The empty desktop is her hair, and it has eyes in it. The moment a window opens there is a bar and a thin line, and nothing else.
+The empty desktop is her hair. The moment a window opens there is a bar and a thin line, and nothing else.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-mix-dark.webp"><img src="pics/member-mix-light.webp" alt="08 koma: a manga page on a paused tape" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-mix-dark.webp"><img src="pics/member-mix-light.webp" alt="08 koma: a dating sim on an old computer" width="838"></picture></p>
 
 **08 koma** コマ · `aryshell theme mix`<br>
-koma, one frame. A manga page was recorded on tape and is held on pause: two fields at once, the second one red.
+koma, one scene. Your desktop is a dating sim on an old computer: she waits in the picture, reads you the weather and your messages, and what you open is a gift.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-wired-dark.webp"><img src="pics/member-wired-light.webp" alt="09 wired: a lonely late-night computer" width="838"></picture></p>
 
@@ -119,11 +121,31 @@ A test card after the last programme. Every block is a widget, one eye is presse
 **11 torn** 裂け目 · `aryshell theme torn`<br>
 A face on a paused tape, ripped into bands. Where one was, the desktop says what it knows. She stays where she is.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-stage-dark.webp"><img src="pics/head-stage-light.webp" alt="Stage select: three theme switchers" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-samurai-dark.webp"><img src="pics/member-samurai-light.webp" alt="12 samurai: the hour in slabs, and a sword that cuts it" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/stages-dark.webp"><img src="pics/stages-light.webp" alt="The three theme switchers: gaze, loop line and on air" width="838"></picture></p>
+**12 samurai** 侍 · `aryshell theme samurai`<br>
+She stands in front of the time. The flame beside her knows how hard the machine works, and the sword leaves its scabbard as far as it is loud.
 
-Three theme switchers show the eleven desktops in three ways: **gaze**, **loop line** and **on air**. <kbd>Tab</kbd> changes between them, <kbd>P</kbd> keeps the one that is shown.
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-plush-dark.webp"><img src="pics/member-plush-light.webp" alt="13 plush: a hug, and everything is sewn" width="838"></picture></p>
+
+**13 plush** ぬいぐるみ · `aryshell theme plush`<br>
+She holds her shark and will not let go. The windows wear her collar, the switches are fins, and at night everybody sleeps.
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-jam-dark.webp"><img src="pics/member-jam-light.webp" alt="14 jam: breakfast, and rabbits live on the table" width="838"></picture></p>
+
+**14 jam** いちごジャム · `aryshell theme jam`<br>
+A breakfast table seen from above. The time is written in jam on the toast, chocolate runs down from the bar, and a slider fills with jam.
+
+Every member comes with wallpapers made to fit it, most of them with a dozen or more. `aryshell wallpaper` shows them; your own pictures work too.
+
+> **None of the art is mine.** The wallpapers and the characters in them belong to the people who made them, in the screenshots here too. The MIT licence of this repo does not cover them.
+> [The list, with sources where I know them](wallpapers/others/README.md). Is one of them yours? Open an issue and I will name you or take it out, as you wish.
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-stage-dark.webp"><img src="pics/head-stage-light.webp" alt="Stage select: six theme switchers" width="838"></picture></p>
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/stages-dark.webp"><img src="pics/stages-light.webp" alt="The six theme switchers: gaze, loop line, on air, line-up, try it on and hand of cards" width="838"></picture></p>
+
+Six theme switchers show the fourteen desktops: **gaze**, **loop line**, **on air**, **line-up**, **try it on** and **hand of cards**. The arrows go the way the themes lie on the screen: <kbd>←</kbd> <kbd>→</kbd> theme and <kbd>↑</kbd> <kbd>↓</kbd> wallpaper, in gaze the other way round. The other keys are the same in all of them: <kbd>C</kbd> cursor, <kbd>L</kbd> light or dark, <kbd>M</kbd> mix, <kbd>T</kbd> which themes to go through. <kbd>Enter</kbd> puts it on. <kbd>Tab</kbd> shows the next switcher, <kbd>P</kbd> keeps the one that is shown.
 
 <table>
 <tr><td><kbd>Super</kbd> + <kbd>&#96;</kbd></td><td>theme switcher</td></tr>
@@ -133,7 +155,7 @@ Three theme switchers show the eleven desktops in three ways: **gaze**, **loop l
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-pause-dark.webp"><img src="pics/head-pause-light.webp" alt="Pause: the lock screens" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/locks-dark.webp"><img src="pics/locks-light.webp" alt="The lock screens of the eleven themes" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/locks-dark.webp"><img src="pics/locks-light.webp" alt="The lock screens of the fourteen themes" width="838"></picture></p>
 
 Every member has its own lock screen. <kbd>Super</kbd> + <kbd>L</kbd> or `aryshell lock` locks.
 
@@ -146,6 +168,7 @@ A member has six parts: window, icons, clock, sounds, cursor and fetch. Take any
 
 ```
 aryshell mix cursor torn
+aryshell mix cursor samurai:katana
 aryshell mix icons sticker
 aryshell mix clock index
 aryshell mix fetch closedown
@@ -158,30 +181,72 @@ aryshell mix cursor own
 | | Member | Window | Icons | Clock | Cursor | Fetch |
 |--:|---|---|---|---|---|---|
 | 01 | `menu` | party | tiles | the big one | selector | status |
-| 02 | `manga` | overview | stickers | impact | balloon tail | one panel |
+| 02 | `manga` | overview | stickers | round the room | balloon tail | one panel |
 | 03 | `index` | hop letters | one line | old style | outline | a page |
 | 04 | `obi` | contents | seals | the title | paper | colophon |
-| 05 | `sticker` | the fan | stickers | the tag | cut-outs | blink |
+| 05 | `sticker` | the label sheet | stickers | the print | slaps | the photo |
 | 06 | `deck` | tactical map | insignia | readout | sight | readout |
 | 07 | `ink` | the parting | brush | written time | pen | nine eyes |
-| 08 | `mix` | koma okuri | koma | tape counter | two fields | held on pause |
+| 08 | `mix` | the house with nine windows | pixel plates | bubble digits | heart arrow | a heart |
 | 09 | `wired` | the whole wire | nodes | pixel clock | pixel arrow | node |
 | 10 | `closedown` | the lamp | negatives | either side | register | test card |
 | 11 | `torn` | between her eyes | two rows slid | burnt in | sixteen cells | three bands |
+| 12 | `samurai` | the row | lacquer | four slabs | ear and paw | the flame |
+| 13 | `plush` | the school | toys | pillows | little shark | the whale |
+| 14 | `jam` | the whole table | breakfast | written in jam | strawberry | rabbit in the jar |
 
 </details>
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-weapons-dark.webp"><img src="pics/head-weapons-light.webp" alt="Weapons: the cursors" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/weapons-dark.webp"><img src="pics/weapons-light.webp" alt="The cursors of the eleven themes: arrow and hand" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/weapons-dark.webp"><img src="pics/weapons-light.webp" alt="The 50 cursors of the fourteen themes: the arrow and hand each one starts with, and the others under it" width="838"></picture></p>
 
-Eleven cursor sets, one for each member. Every shape of a set is drawn: arrow, hand, text, wait, resize and the rest.
+50 cursors: one for every member, and one to seven more for each. Each is a whole set: arrow, hand, text, wait, resize and the rest. <kbd>C</kbd> in the theme switcher goes through those of a member, and `aryshell mix cursor samurai:katana` takes one by name.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-emblems-dark.webp"><img src="pics/head-emblems-light.webp" alt="Emblems: the icons" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/emblems-dark.webp"><img src="pics/emblems-light.webp" alt="The icons of the eleven themes" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/emblems-dark.webp"><img src="pics/emblems-light.webp" alt="The icons of the fourteen themes" width="838"></picture></p>
 
-Every member draws the icons of your programs its own way. `aryshell apps on` also gives terminal, editor and files the colours of the member.
+Every member draws the icons of your programs its own way.
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/editors-dark.webp"><img src="pics/editors-light.webp" alt="Code in the look of samurai, plush, jam and torn" width="838"></picture></p>
+
+`aryshell apps on` dresses your programs too: terminal, files, and the editor. Code from the Arch package `code` gets the whole look, with tabs, side bar and letters. VSCodium and Visual Studio Code get the colours.
+
+`aryshell edit` opens a second editor beside them, to try out: Neovim in a terminal window, made to work like Code. You type at once, Shift and the arrows select, Ctrl+S saves, Ctrl+P finds a file, the right button has a menu. In Dolphin it stands under the right button of a file or folder, as "Open in Neovim". It follows the theme while it is open. A Neovim setup of your own is not touched.
+
+<details>
+<summary>What it needs, what it fetches, what it cannot do</summary>
+
+- Neovim 0.13, kitty and git. `ripgrep` for the search in all files, and a C compiler (`gcc`) for the colours of most languages.
+- It has these without an extension:
+
+  | | |
+  |---|---|
+  | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> | replace in all files, with a look at each line before |
+  | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Git: stage, compare, commit. It never pushes |
+  | <kbd>F9</kbd>, <kbd>F5</kbd>, <kbd>F10</kbd>, <kbd>F11</kbd> | debug C, C++ and Python: breakpoint, start, step over, step into |
+  | <kbd>F7</kbd>, <kbd>Ctrl</kbd>+<kbd>F5</kbd> | build a CMake project, run it. A single C, C++ or Python file runs too |
+  | <kbd>Ctrl</kbd>+<kbd>Esc</kbd>, <kbd>Alt</kbd>+<kbd>K</kbd> | Claude Code beside the file, send it the selected lines |
+  | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | all TODO and FIXME |
+  | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd>, <kbd>L</kbd>, <kbd>J</kbd> | bookmark, the next one, the one before |
+  | <kbd>Alt</kbd>+<kbd>A</kbd> | align the selected lines at their signs |
+  | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> | a comment for Doxygen above the function |
+  | <kbd>Ctrl</kbd>+<kbd>.</kbd> | repair an error or a misspelled word. The spelling is checked in English |
+
+- The first start fetches five plugins from GitHub, each at a fixed commit: [nvim-tree.lua](https://github.com/nvim-tree/nvim-tree.lua) for the list of files (GPL-3.0), [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) for the marks of Git (MIT), [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter), of which it uses the rules for colours (Apache-2.0), [nvim-dap](https://github.com/mfussenegger/nvim-dap) for debugging (GPL-3.0), and [claudecode.nvim](https://github.com/coder/claudecode.nvim) for Claude Code (MIT). The first file of a language fetches its grammar. [The list with all commits](apps/nvim/lua/ary/plugins.lua).
+- Errors, suggestions from the code, "go to definition" and "rename" come from a language server. It uses the ones you have. In the Arch repositories: `pyright`, `ruff`, `typescript-language-server`, `bash-language-server`, `lua-language-server`, `gopls`, `taplo-cli`, `yaml-language-server`, `marksman`, `clang`, `rust-analyzer`. `glslang` finds errors in shaders, `prettier` formats web files.
+- Debugging needs the extensions CodeLLDB (C, C++) and Python Debugger, installed in VSCodium or Code. It finds them there. It also uses Ruff, Prettier and the language server for Python from there when the system has none.
+- Not there: extensions of Code, the small map of the code, tabs you can drag, debuggers for other languages.
+- To have it for every `nvim`, also the one Git opens, and with the same memory (first move away what you have in these three places):
+  ```sh
+  ln -s "$PWD/apps/nvim" ~/.config/nvim     # in the folder of aryshell
+  mkdir -p ~/.local/{share,state}/aryshell/code
+  ln -s aryshell/code ~/.local/share/nvim; ln -s aryshell/code ~/.local/state/nvim
+  ```
+- Its keys stand in [keys.lua](apps/nvim/lua/ary/keys.lua). Ctrl+Shift+P lists the commands.
+
+</details>
 
 <a name="keys"></a>
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-keys-dark.webp"><img src="pics/head-keys-light.webp" alt="Keys: the move list" width="838"></picture></p>
@@ -193,8 +258,9 @@ Super is the Windows key.
 <table>
 <tr><th>Keys</th><th>What happens</th></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Tab</kbd></td><td>window switcher: hold, pick, release</td></tr>
-<tr><td><kbd>Super</kbd> + <kbd>Space</kbd></td><td>launcher: apps, windows, files, games, sums, settings</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>Space</kbd></td><td>launcher: apps, windows, files, games, sums, settings, and <a href="#launcher">more</a></td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>V</kbd></td><td>clipboard</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>.</kbd></td><td>emoji: type a word, <kbd>Enter</kbd> copies the sign</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>X</kbd></td><td>config: sound, switches, calendar, focus, updates, power</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd></td><td>dashboard: overview, media, performance, workspaces</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>,</kbd></td><td>settings: clock, weather, programs, notifications, timer, theme, shortcuts</td></tr>
@@ -202,14 +268,31 @@ Super is the Windows key.
 <tr><td><kbd>Super</kbd> + <kbd>L</kbd></td><td>lock the screen</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd></td><td>stay awake</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>record the screen</td></tr>
-<tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></td><td>copy the words in a part of the screen</td></tr>
+<tr><td><kbd>Print</kbd> or <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>screenshot of a part of the screen; "draw on it" in the notification adds arrows, boxes, pen lines or a black block</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>Print</kbd></td><td>screenshot of the whole screen</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></td><td>copy the words in a part of the screen, or what a QR code says</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>P</kbd></td><td>copy the colour of a point of the screen</td></tr>
+<tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>keep the window on top, on every workspace; the same again lets it go</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd> to <kbd>9</kbd></td><td>take the window along to that workspace</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd></td><td>take the window along to a new workspace</td></tr>
-<tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>sticker shell: hide or show the bar at the bottom</td></tr>
-<tr><td>scroll on the bar</td><td>the next workspace, or the one before; on the sound sign: louder, quieter</td></tr>
+<tr><td>scroll on the bar</td><td>up: the next workspace, down: the one before, round and round; on the sound sign: louder, quieter</td></tr>
 <tr><td><kbd>Alt</kbd> + <kbd>1</kbd> to <kbd>9</kbd></td><td>in the launcher: take that result</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Backspace</kbd></td><td>back to the shell from before</td></tr>
 </table>
+
+A sign in the bar shows when a program hears your microphone.
+
+<a name="launcher"></a>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/tricks-dark.webp"><img src="pics/tricks-light.webp" alt="Four launchers: an emoji by its name, 5 miles in km, a timer of 10 minutes, and a task for tomorrow" width="838"></picture></p>
+
+Type one of these into the launcher, then <kbd>Enter</kbd>:
+
+| You type | You get |
+|---|---|
+| `:heart` | every emoji with that name, ready to copy |
+| `5 miles in km` | 8.04672 km; sums work the same way |
+| `10 min`, `1h30` | a timer that starts at once |
+| `+ tomorrow 9:30 dentist` | a task on your to-do list |
 
 Super and a letter goes to one app: it starts it, jumps to it, or goes back to the window before.
 
@@ -234,11 +317,13 @@ Super and a letter goes to one app: it starts it, jumps to it, or goes back to t
 | `aryshell wallpaper` | the pictures of the theme that is on |
 | `aryshell mix <part> <theme>` | take the window, icons, clock, sounds, cursor or fetch from another theme; `own` gives it back |
 | `aryshell apps on`, `apps off` | terminal, editor, files and the other programs follow the theme, or are as before |
+| `aryshell edit [path]` | an editor that works like Code, in a terminal; `file:42` or `+42 file` opens it at that line |
 | `aryshell lock` | lock the screen |
 | `aryshell awake on\|off\|toggle` | no sleep, no lock and no dark screen until switched off |
-| `aryshell screenshot` | a picture of a part of the screen, or all of it with a click: in the clipboard and in `Pictures/screenshots` |
+| `aryshell screenshot`, or `screenshot all` | a picture of a part of the screen, or all of it: in the clipboard and in `Pictures/screenshots`. "Draw on it" in the notification opens a window with arrow, box, pen, a black block to hide things, and cut |
 | `aryshell record` | film a part of the screen; the same again stops it |
-| `aryshell text` | copy the words in a part of the screen, Japanese too |
+| `aryshell text` | copy the words in a part of the screen, Japanese too, or what a QR code in it holds |
+| `aryshell colour` | click a point of the screen: its colour, as `#1f1f28`, is in the clipboard |
 | `aryshell weather <town>` | the weather on the desktop |
 | `aryshell lyrics on\|off` | the words of the song that plays |
 | `aryshell shell on\|beside\|off` | the whole shell, only the window keys, or the desktop from before |
@@ -255,7 +340,10 @@ Super and a letter goes to one app: it starts it, jumps to it, or goes back to t
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-credits-dark.webp"><img src="pics/head-credits-light.webp" alt="Credits" width="838"></picture></p>
 
-- Fonts, all under the SIL Open Font License: Anton, Dela Gothic One, Gelasio, DotGothic16, Zen Antique, JetBrains Mono, IBM Plex Mono.
-- The characters in the pictures belong to their artists, not to me, and MIT does not cover them. [The list, with sources where I know them](wallpapers/others/README.md).
+- Fonts, all under the SIL Open Font License: Anton, Caprasimo, Cherry Bomb One, Dela Gothic One, DotGothic16, Fredoka, Gelasio, IBM Plex Mono, JetBrains Mono, Kiwi Maru, Londrina Solid, Maple Mono, Oswald, Potta One, Reggae One, Rubik, Unbounded, Yusei Magic, Zen Antique.
+- Fonts under other terms: Departure Mono (MIT). Koma Hand is Short Stack (SIL Open Font License) cut into pixels.
+- The idea for koma: the [Miku Dating Sim GRUB theme](https://github.com/Thang1191/Miku-Dating-Sim-GRUB-Theme). None of its drawings are in here.
+- The names of the emoji: [gemoji](https://github.com/github/gemoji) by GitHub, MIT.
+- Wallpapers and characters: not mine, they belong to the people who made them. [The list, with sources where I know them](wallpapers/others/README.md).
 - Code: MIT.
 - The AwesomeWM setup that used to be here is on the branch [old-setup](https://github.com/aryvector/dotfiles/tree/old-setup).

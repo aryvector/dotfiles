@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../services/share.js" as Share
 
 // One notification as a speech balloon, the program beside what it says. A click opens it and it stays in the list, a long
 // one unfolds first; the x, a right click or a push to the right takes it out.
@@ -140,12 +141,15 @@ Item {
                 }
             }
             Row {
+                id: acts
+                readonly property real most: Share.most(acts, parent.width)
                 visible: root.note.actions.length > 0
                 topPadding: 8
                 spacing: 10
                 Repeater {
                     model: root.note.actions
                     Key {
+                        width: Math.min(implicitWidth, acts.most)
                         required property var modelData
                         required property int index
                         s: root.s

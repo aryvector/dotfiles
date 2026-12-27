@@ -7,7 +7,7 @@
   "dark": {
     "bg": "#040504", "card": "#0a0b09", "fg": "#e9eddc", "muted": "#8e9685", "line": "#2f332c", "ghost": "#151712",
     "acc": "#c6ff00", "deep": "#474d43", "accText": "#c6ff00", "slab": "#f1f4e4", "onSlab": "#0a0a08",
-    "dim": "#5f6659", "wound": "#c9a227", "warn": "#c9a227", "edge": "#474d43", "lifted": "#868f7e", "fade": "#4a5046",
+    "dim": "#5f6659", "wound": "#c9a227", "warn": "#c9a227", "gold": "#e0b21c", "edge": "#474d43", "lifted": "#868f7e", "fade": "#4a5046",
     "strip": "#1c1f19", "tile": "#2f332c", "stripText": "#c9cfbd", "stripSub": "#8e9685",
     "cast": "#000000", "castOdd": "#1a1c18", "past": "#92958a", "pastOdd": "#7b7e75", "onPast": "#0b0b08", "hour": "#000000", "onHour": "#ffffff"
   },
@@ -22,6 +22,10 @@
     "dark": ["#f1f4e4", "#cfd5c2", "#aab3a0", "#868f7e", "#646c5e", "#474d43", "#2f332c", "#151712"],
     "light": ["#151712", "#2f332c", "#474d43", "#646c5e", "#868f7e", "#aab3a0", "#cfd5c2", "#f1f4e4"]
   },
+  "cells": {
+    "dark": { "many": [["#151712", "#8e9685"], ["#1f221c", "#c9cfbd"], ["#2f332c", "#e9eddc"], ["#3a3f36", "#f1f4e4"], ["#474d43", "#f1f4e4"]], "row": ["#151712", "#2f332c", "#474d43", "#868f7e", "#bcc3b1", "#f1f4e4"] },
+    "light": { "many": [["#d0d5c1", "#4a5145"], ["#c3c9b4", "#1f221b"], ["#b3baa5", "#0d0f0b"], ["#a4ab98", "#0d0f0b"], ["#969e8a", "#0d0f0b"]], "row": ["#cdd2bf", "#b3baa5", "#939b87", "#5b6353", "#2f332c", "#0a0a08"] }
+  },
   "rest": {
     "dark": ["#191c16", "#151712", "#11130f", "#0d0e0b", "#0d0e0b", "#0a0b09", "#0a0b09"],
     "light": ["#c5cab7", "#cdd2bf", "#d2d7c4", "#d7dbc9", "#d7dbc9", "#dde1ce", "#dde1ce"]
@@ -29,13 +33,17 @@
   "settings": { "head": "wedge", "edge": "edge", "on": ["slab", "onSlab"], "size": 58, "names": "display", "nameSize": 26, "caps": true },
   "fonts": { "mono": "JetBrains Mono", "display": "Anton", "files": ["fonts/Anton-Regular.ttf"] },
   "picture": "eye.jpg",
-  "pictures": { "eye.jpg": { "eye": 0.5 } },
+  "pictures": { "eye.jpg": { "eye": 0.5 }, "iris.jpg": { "eye": 0.5 }, "stare.jpg": { "eye": 0.55 }, "witness.jpg": { "eye": 0.4, "row": 582 }, "ritsuko.jpg": { "eye": 0.47, "row": 677 }, "laser.jpg": { "eye": 0.36, "row": 518 }, "fur.jpg": { "eye": 0.48, "row": 691 }, "tamayo.jpg": { "eye": 0.58, "row": 835 }, "shade.jpg": { "eye": 0.38, "row": 547 }, "demon.jpg": { "eye": 0.54, "row": 778 }, "glow.jpg": { "eye": 0.5, "row": 720 }, "eclipse.jpg": { "eye": 0.5, "row": 720 }, "horizon.jpg": { "eye": 0.5, "row": 720 }, "moon.jpg": { "eye": 0.5, "row": 720 }, "ship.jpg": { "eye": 0.5, "row": 720 }, "bell.jpg": { "eye": 0.5, "row": 720 }, "stair.jpg": { "eye": 0.5, "row": 720 } },
   "prints": "One eye, close to the lens: the greys of a tube, white where the lamp hits it, black at the rim.",
   "hangs": "in the circle of the test card",
-  "eye": 720, "cut": 170,
+  "eye": 720, "mid": 1280, "cut": 170,
   "hypr": true,
-  "bar": { "edge": "bottom", "size": 44, "zone": 40 },
+  "bar": { "edge": "bottom", "size": 44, "zone": 42, "high": 36 },
   "widgets": ["month", "hours", "clock", "weather", "todo", "workspaces", "music", "system"],
+  "cursors": {
+    "test-bars": ["test bars", "cut from the bars of the test card"],
+    "lost-sync": ["lost sync", "one strip of the picture has slipped"]
+  },
   "parts": {
     "window": ["the lamp", "the chosen window in the circle, the others beside it"],
     "icons": ["negatives", "sixteen signs, each in the lamp of the card"],
@@ -45,21 +53,24 @@
   },
   "apps": {
     "dark": {
+      "page": "#0a0b09",
       "head": "#151712", "onHead": "#e9eddc", "edge": "#474d43", "soft": "#cfd5c2", "sand": "#d8c99a",
       "0": "#040504", "1": "#ff5a4f", "3": "#c9a227", "4": "#aab3a0", "5": "#d8c99a", "7": "#f1f4e4", "8": "#8e9685", "14": "#474d43",
       "graphLow": "#868f7e", "graphMid": "#cfd5c2", "graphHigh": "#c9a227", "cyan": "#aab3a0",
       "win": "#151712", "list": "#0a0b09", "alt": "#0f110d", "select": "#383d35", "onSelect": "#f1f4e4"
     },
     "light": {
+      "page": "#e6ead8",
       "head": "#cdd2bf", "onHead": "#0d0f0b", "edge": "#868f7e", "soft": "#2f332c", "sand": "#5b4a12",
       "0": "#151712", "3": "#7f6100", "4": "#474d43", "5": "#5b4a12", "7": "#f1f4e4", "8": "#4a5145", "14": "#474d43",
       "graphLow": "#868f7e", "graphMid": "#474d43", "graphHigh": "#7f6100", "cyan": "#474d43",
       "win": "#dde1ce", "list": "#e6ead8", "alt": "#e0e4d1", "select": "#bcc4ae", "onSelect": "#0d0f0b"
     },
     "border": 2, "caps": false, "tabs": "separator",
+    "map": true,
     "prompt": "{#1;33}{path}{#}{git}{err} {#1;32}_{#} ",
     "git": " {#90}{branch}{#}", "error": " {#1;31}{status}{#}",
-    "syntax": {"keyword": "accText bold", "string": "#d8c99a", "number": "#e0a060", "function": "#9fd0bc", "type": "#c3b5d6 bold", "comment": "muted italic"},
+    "syntax": {"keyword": "fg bold", "string": "amber", "number": "#d8c99a", "function": "#9fd0bc", "type": "#c3b5d6", "comment": "muted italic"},
     "files": { "view": "details", "columns": ["size", "modificationtime", "type"], "widths": [460, 110, 170, 230], "row": 28, "glyph": 16, "font": "Adwaita Sans", "size": 11, "words": "Adwaita Sans" }
   }
 }

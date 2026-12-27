@@ -8,7 +8,7 @@ if light then rule, faint, hair, sheet = "rgb(1a1a1a)", "rgb(6b6b6b)", "rgb(cfcb
 
 hl.config({
   general = {
-    gaps_in = 7, gaps_out = { top = 34, right = 56, bottom = 16, left = 20 }, border_size = 2,
+    gaps_in = 5, gaps_out = { top = 26, right = 34, bottom = 10, left = 12 }, border_size = 2,
     col = { active_border = rule, inactive_border = hair },
   },
   decoration = {

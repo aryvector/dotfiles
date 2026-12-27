@@ -1,156 +1,61 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Services.SystemTray
+import qs.core
 import qs.services
 
-// The right side of the breadcrumb, in words: volume, network, VPN, tray, notes, date, the sign of control, time.
+// The right side of the bar: cells of one table row, with a hair between them. The song, what is worth a look, volume, network,
+// VPN, tray, notes.
 Row {
     id: root
     required property var s
     property var bar: null
-    property real room: 10000        // how wide it may get: the song takes what the rest leaves
-    spacing: 20
+    property int level: 0           // 0 to 3: how much of it has to give way
+    readonly property alias tip: tip
+    readonly property color hair: Qt.alpha(s.fg, 0.16)
+    // How wide it gets at a level. The song has a sign before its title.
+    function need(n) { return Marks.sum(root, "bare", song) + Marks.sum(root, "one", song) * (n ? 24 : 30) + (Marks.all.song.here ? Math.min(song.full, n ? 160 : 250) + (n ? 58 : 64) : 0) }
 
-    component Fact: MouseArea {
-        id: fact
-        property string name
-        property string value
-        property color ink: root.s.fg
-        property Component mark: null      // a picture in place of the name
-        signal wheeled(var event)
-        anchors.verticalCenter: parent.verticalCenter
-        width: inside.width; height: 50
-        enabled: !!root.bar
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onWheel: event => { event.accepted = false; wheeled(event) }
-        Row {
-            id: inside
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 9
-            Loader { visible: active; active: !!fact.mark; anchors.verticalCenter: parent.verticalCenter; sourceComponent: fact.mark }
-            Mono { visible: text; s: root.s; color: root.s.muted; text: fact.name }
-            Mono { s: root.s; color: fact.ink; text: fact.value }
+    // Something urgent is the other way round, new notes stand on the colour.
+    component Cell: BarMark {
+        id: cell
+        property color ground: mark.hot ? root.s.fg : containsMouse ? root.hair : "transparent"
+        readonly property bool turned_: mark.hot || what === "bell" && mark.value !== ""
+        from: Qt.resolvedUrl("signs/")
+        tip: root.tip
+        gap: root.level ? 24 : 30
+        pale: turned_ !== Look.light
+        ink: turned_ ? root.s.bg : root.s.fg
+        font { family: root.s.mono; pixelSize: 16 }
+        onOpens: list => root.open(list, cell)
+        Rectangle { z: -1; anchors.fill: parent; color: cell.ground }
+        Rectangle { visible: !cell.turned_; width: 1; height: parent.height; color: root.hair }
+    }
+    // The power profiles have no list here: they stand in control.
+    function open(name, item) { const list_ = ({ networks, vpn: off, devices, notes: list })[name]; if (!list_) Busy.toggle("config"); else if (list_.toggle(item) !== false && name === "vpn") Switches.question("vpn") }
+    BarWord {
+        id: tip
+        bar: root.bar; reach: 52
+        look: Rectangle {
+            property alias text: word.text
+            width: word.implicitWidth + 26; height: 32
+            color: root.s.fg
+            Mono { id: word; s: root.s; anchors.centerIn: parent; color: root.s.bg; font.pixelSize: 15 }
         }
     }
 
-    // While the screen is recorded. It stands at the end that moves nothing else; a click stops it.
-    Fact {
-        visible: Film.on
-        mark: Rectangle { width: 13; height: 13; radius: 7; color: "#ff3b30" }
-        value: Film.time
-        onClicked: Film.toggle()
+    Cell { id: song; what: "song"; visible: mark.here && root.level < 3; most: root.level ? 160 : 250; opacity: mark.off ? 0.5 : 1; paint: root.s.accText; spacing: 9; font.pixelSize: 15 }
+    Repeater { model: Marks.names.slice(1); Cell { required property string modelData; what: modelData } }
+    Item {
+        readonly property real bare: tray.bare - 16
+        readonly property int one: 1
+        visible: tray.many > 0
+        width: tray.width + 14; height: parent.height
+        Rectangle { width: 1; height: parent.height; color: root.hair }
+        BarTray { id: tray; x: 7; side: 30; ink: root.s.fg; lit: root.s.acc; tip: root.tip; onAsks: (item, sign) => trayMenu.ask(item, sign) }
     }
-
-    // The song, in the room that is left between the workspaces and the rest. A click pauses it.
-    MouseArea {
-        id: song
-        readonly property real free: { let used = 0; for (const other of root.children) if (other !== song && other.visible && other.width) used += other.width + root.spacing; return root.room - used }
-        visible: Media.here && free > 110
-        anchors.verticalCenter: parent.verticalCenter
-        width: note_.width; height: 50
-        opacity: Media.playing ? 1 : 0.5
-        enabled: !!root.bar
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: event => event.button === Qt.RightButton ? Busy.toggle("dashboard") : Media.toggle()
-        Row {
-            id: note_
-            height: parent.height
-            spacing: 9
-            Mono { id: sign; height: parent.height; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.accText; text: Media.playing ? "▸" : "‖" }
-            Mono { height: parent.height; width: Math.min(implicitWidth, Math.min(song.free, 420) - sign.width - 9); verticalAlignment: Text.AlignVCenter; s: root.s; text: Media.title }
-        }
-    }
-
-    // Only while the computer is kept awake. A click opens control with the switch: one wrong click must not end a night of downloads.
-    Fact { visible: Switches.here.some(s => s.name === "awake" && s.on); name: "sleep"; value: "off"; ink: root.s.accText; onClicked: Busy.toggle("config") }
-    Fact { visible: Pomodoro.begun; name: Pomodoro.name; value: Math.ceil(Pomodoro.left / 60) + " min"; ink: Pomodoro.running ? root.s.fg : root.s.muted; onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Pomodoro.toggle() }
-    Fact { visible: Updates.list.length > 0; name: "upd"; value: Updates.list.length; onClicked: Busy.toggle("config", "updates") }
-    Fact { visible: Battery.here; name: "bat"; value: Battery.level + "%" + (Battery.charging ? " ↑" : ""); ink: Battery.low ? root.s.accText : root.s.fg; onClicked: Busy.toggle("config") }
-    Fact {
-        visible: !!Audio.speaker
-        name: "vol"
-        value: Audio.muted ? "off" : String(Audio.volume)
-        ink: Audio.muted ? root.s.muted : root.s.fg
-        onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Audio.mute()
-        onWheeled: event => Audio.wheel(event)
-    }
-    Fact {
-        id: net
-        visible: Net.cards.length > 0
-        mark: NetMark { ink: net.ink }
-        // A fixed width, so the bar does not twitch with every digit.
-        value: Net.online ? "↓ " + Net.rate.padStart(4) + " mb/s" : "offline"
-        ink: Net.online ? root.s.fg : root.s.muted
-        onClicked: networks.toggle(net)
-    }
-    Fact {
-        id: vpn
-        visible: Vpn.state !== ""
-        name: "vpn"
-        value: ({ connected: Vpn.place || "on", connecting: "…", disconnecting: "…", error: "blocked" })[Vpn.state] ?? "off"
-        ink: Vpn.state === "connected" ? root.s.accText : root.s.fg
-        // A click never switches it off: it would show the real address. It asks.
-        onClicked: if (Vpn.state === "disconnected") Vpn.connect(); else if (off.toggle(vpn) !== false) Switches.question("vpn")
-    }
-    Row {
-        visible: icons.count > 0
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
-        Repeater {
-            id: icons
-            model: SystemTray.items
-            Tile {
-                id: icon
-                required property var modelData
-                width: 26; height: 26
-                s: root.s
-                bare: true
-                app: Apps.ofTray(modelData)
-                visible: modelData.status !== Status.Passive
-                on: modelData.status === Status.NeedsAttention
-                MouseArea {
-                    anchors { fill: parent; topMargin: -12; bottomMargin: -12 }
-                    enabled: !!root.bar
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    onClicked: event => {
-                        const item = icon.modelData;
-                        if (event.button === Qt.MiddleButton) return item.secondaryActivate();
-                        if (event.button === Qt.LeftButton && !item.onlyMenu) return item.activate();
-                        if (!item.hasMenu) return;
-                        const same = trayMenu.item === item;
-                        trayMenu.visible = false;
-                        if (same) return;
-                        trayMenu.item = item;
-                        trayMenu.toggle(icon);
-                    }
-                }
-            }
-        }
-    }
-    Fact {
-        id: bell
-        name: "notes"
-        value: Notifs.quiet ? "quiet" : String(Notifs.unread)
-        ink: Notifs.quiet || !Notifs.unread ? root.s.muted : root.s.accText
-        onClicked: event => event.button === Qt.RightButton ? Notifs.toggleQuiet() : list.toggle(bell)
-    }
-    Mono { anchors.verticalCenter: parent.verticalCenter; s: root.s; color: root.s.muted; text: Settings.date(clock.date, "ddd d MMM").toLowerCase()
-        MouseArea { anchors { fill: parent; topMargin: -14; bottomMargin: -14 } enabled: !!root.bar; onClicked: Busy.toggle("dashboard") }
-    }
-    Tile {
-        anchors.verticalCenter: parent.verticalCenter
-        width: 26; height: 26
-        s: root.s
-        bare: true
-        app: ({ emblem: "settings", name: "control" })
-        on: Busy.sheet === "config"
-        MouseArea { anchors { fill: parent; margins: -12; leftMargin: -10; rightMargin: -10 } enabled: !!root.bar; onClicked: Busy.toggle("config") }
-    }
-    Mono { anchors.verticalCenter: parent.verticalCenter; s: root.s; font.bold: true; text: Settings.time(clock.date)
-        MouseArea { anchors { fill: parent; topMargin: -14; bottomMargin: -14; leftMargin: -10; rightMargin: -24 } enabled: !!root.bar; onClicked: Busy.toggle("dashboard") }
-    }
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    Cell { id: bell; what: "bell"; ground: mark.value ? root.s.accText : containsMouse ? root.hair : "transparent"; font.bold: mark.value !== "" }
+    Rectangle { width: 1; height: parent.height; color: root.hair }
 
     Connections {
         target: Hyprland
@@ -174,6 +79,15 @@ Row {
         }
     }
     Popout {
+        id: devices
+        s: root.s
+        bar: root.bar
+        wide: 520
+        crumbs: [Quickshell.env("USER"), "bluetooth"]
+        onVisibleChanged: if (visible) found.setSource("Devices.qml", { s: root.s, width: 472 }); else found.source = ""
+        Item { width: parent.width; height: found.height + 24; Loader { id: found; x: 22; y: 16 } }
+    }
+    Popout {
         id: off
         s: root.s
         bar: root.bar
@@ -194,6 +108,7 @@ Row {
         crumbs: ["tray", item ? Apps.ofTray(item).name : ""]
         onVisibleChanged: if (!visible) item = null
         onItemChanged: if (!item) visible = false
+        function ask(one, sign) { const same = item === one; visible = false; if (!same) { item = one; toggle(sign) } }
         Loader {
             width: parent.width
             active: !!trayMenu.item?.menu

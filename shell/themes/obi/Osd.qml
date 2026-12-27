@@ -31,7 +31,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
     // Over a film in the corner, on an empty page under the tall band, else on top of the strip.
-    margins { bottom: (Busy.on || Windows.bare.includes(screen?.name) ? 24 : 76) * unit; right: 24 * unit }
+    margins { bottom: (Busy.on || Windows.empty.includes(screen?.name) ? 24 : 66) * unit; right: 24 * unit }
     implicitWidth: 400 * size
     implicitHeight: 60 * size
     WlrLayershell.layer: Busy.layer

@@ -1,16 +1,30 @@
 import QtQuick
 
-// The cap of a key.
-Item {
+// A square button on a label. The one that is on, or that matters, is dark on paper and light at night.
+Rectangle {
     id: root
     required property var t
+    required property var c
     property string text
+    property string sign
     property bool on: false
-    property real size: 14
-    readonly property var c: t.dark
-    implicitWidth: Math.max(implicitHeight, name.implicitWidth + size * 1.2)
-    implicitHeight: size * 2.1
-    Rectangle { y: 3; width: parent.width; height: parent.height; radius: root.size * 0.56; color: root.c.ink }
-    Rectangle { anchors.fill: parent; radius: root.size * 0.56; color: root.on ? root.c.acc : root.c.cream; border { width: 2; color: root.c.ink } }
-    Mono { id: name; t: root.t; anchors.centerIn: parent; text: root.text; color: root.c.ink; font { pixelSize: root.size; bold: true } }
+    property bool button: true
+    property real size: 21
+    property real most: 400
+    property color letters: on ? c.card : c.fg
+    readonly property alias hovered: over.containsMouse
+    signal clicked
+    signal more
+    implicitWidth: inside.width + (text ? 40 : 20)
+    implicitHeight: 44
+    color: on ? c.fg : c.ghost
+    Rectangle { anchors.fill: parent; visible: over.containsMouse; color: root.letters; opacity: 0.16 }
+    Row {
+        id: inside
+        anchors.centerIn: parent
+        spacing: 9
+        Sign { visible: root.sign; anchors.verticalCenter: parent.verticalCenter; name: root.sign; size: root.size + 3; color: root.letters }
+        Txt { visible: text; t: root.t; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, root.most); text: root.text; color: root.letters; font { pixelSize: root.size; weight: Font.ExtraBold } }
+    }
+    MouseArea { id: over; anchors.fill: parent; enabled: root.button; hoverEnabled: enabled; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: event => event.button === Qt.RightButton ? root.more() : root.clicked() }
 }

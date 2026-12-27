@@ -6,5 +6,5 @@ Text {
     color: s.fg
     textFormat: Text.PlainText
     elide: Text.ElideRight
-    font { family: s.serif; pixelSize: 28 }
+    font { family: s.hand; pixelSize: 28 }
 }

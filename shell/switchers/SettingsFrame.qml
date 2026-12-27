@@ -2,11 +2,13 @@ import QtQuick
 import qs.core
 import qs.services
 
-// The edge of the settings window and its head, the way each theme draws its own windows: "settings" in the theme.json.
+// The edge of a ThemedWindow and its head, the way each theme draws its own windows: "settings" in the theme.json.
 Item {
     id: root
-    required property var w              // SettingsWindow
+    required property var w              // ThemedWindow
+    property string title: "settings"
     property string section
+    signal closed
     readonly property var s: w.s
     readonly property var c: w.c
     readonly property string head: s.head
@@ -70,7 +72,7 @@ Item {
         y: plate ? -34 : root.head === "tab" ? 40 : root.head === "wedge" ? 20 : 8
         height: plate ? 96 : root.head === "tab" ? 78 : 96
         verticalAlignment: Text.AlignVCenter
-        text: "settings"
+        text: root.title
         color: plate ? root.c.bg : root.head === "band" || root.head === "rip" ? root.w.colour(root.s.onMark) : root.c.fg
         font { family: root.w.t.fonts[root.s.big]; pixelSize: root.s.size; bold: root.s.bold ?? false; capitalization: root.s.caps ? Font.AllUppercase : Font.MixedCase }
         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, name.plate ? -0.1405 : 0, 0, name.plate ? 8 : 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
@@ -88,6 +90,6 @@ Item {
         border { width: root.s.line > 1 ? 2 : 1; color: over.hovered ? root.w.fill : root.head === "band" || root.head === "rip" ? ink : root.c.muted }
         Repeater { model: [45, -45]; Rectangle { required property int modelData; anchors.centerIn: parent; width: 22; height: 2; rotation: modelData; antialiasing: true; color: close.ink } }
         HoverHandler { id: over }
-        TapHandler { onTapped: Settings.open = false }
+        TapHandler { onTapped: root.closed() }
     }
 }

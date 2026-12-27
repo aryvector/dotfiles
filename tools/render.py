@@ -63,8 +63,8 @@ def values(theme, look):
     v.setdefault('edge', v['line'])                                  # lines round boxes, buttons and fields
     v.setdefault('win', bg); v.setdefault('list', bg)                # a KDE window, and the list of files in it
     v.setdefault('alt', v['list']); v.setdefault('select', v['slab']); v.setdefault('onSelect', fg if 'select' in apps.get(look, {}) else v['onSlab'])
-    v.setdefault('tabGround', bg); v.setdefault('onTab', fg); v.setdefault('bar', bg); v.setdefault('onBar', fg)   # tab and status line of the editor
-    text = lambda c: readable(c, fg, bg, v['card'])
+    v.setdefault('side', bg); v.setdefault('tabGround', bg); v.setdefault('onTab', fg); v.setdefault('bar', bg); v.setdefault('onBar', fg); v.setdefault('page', bg)   # tab, status line and page of the editor
+    text = lambda c: readable(c, fg, bg, v['card'], v['side'])
     v.setdefault('soft', mix(fg, v['muted'], 45))                    # strings in code, second text
     for name in ('accText', 'muted', 'soft'): v[name] = text(v[name])
     v['tabTop'], v['tabFoot'] = (v['line'], v['accText']) if apps.get('tabLine') == 'bottom' else (v['accText'], v['line'])   # where the editor marks the open tab
@@ -82,12 +82,14 @@ def values(theme, look):
     v.update(red=v['c1'], amber=v['c3'], onRed=max(('#0e0e0e', '#ffffff'), key=lambda c: contrast(c, v['c1'])))
     fonts = theme.get('fonts', {}); mono = fonts.get('mono', 'JetBrains Mono')
     v.update(id=theme['id'], name=theme['name'], look=look, data=str(data), mono=mono, display=fonts.get('display', mono))
-    shape = {'radius': 0, 'border': 2, 'lean': 0, 'caps': False, 'tabs': 'separator', 'opacity': 1, 'prompt': '{#1;32}{path}{#}{git}{err} > ', 'git': ' {#90}({branch}){#}', 'error': ' {#31}{status}{#}'}
+    shape = {'ui': mono, 'radius': 0, 'border': 2, 'lean': 0, 'caps': False, 'tabs': 'separator', 'opacity': 1, 'prompt': '{#1;32}{path}{#}{git}{err} > ', 'git': ' {#90}({branch}){#}', 'error': ' {#31}{status}{#}'}
     v.update({k: apps.get(k, d) for k, d in shape.items()})
+    v['pad'] = f'window_padding_width {apps["pad"]}' if 'pad' in apps else ''   # the air round the text of a terminal
     # The file manager. icon: its size among icons; row, glyph: the height of a line in a list and the size of the drawing in it.
     files = {'view': 'icons', 'columns': ['size', 'modificationtime'], 'widths': [520, 170, 230], 'icon': 80, 'row': 34, 'glyph': 16, 'font': mono, 'size': 10, 'words': mono, 'mark': 'fill', **apps.get('files', {})}
     v['files'] = files
     v['words'], v['mark'] = files['words'], MARKS[files['mark']]
+    v['chosen'] = 'lean' if v['lean'] and files['mark'] == 'fill' else files['mark']   # the same in a terminal
     v['case'] = 'uppercase' if v['caps'] else 'none'
     v['qtEdge'] = 'palette(window-text)' if v['edge'] == fg else 'palette(mid)'
     v['breeze'] = 'breeze-dark' if look == 'dark' else 'breeze'
@@ -168,7 +170,7 @@ changed = []
 
 APPS = {  # the emblems of a theme, and what the programs call their icon
     'brave': 'brave-browser brave-desktop com.brave.Browser', 'kitty': 'kitty utilities-terminal org.kde.konsole Alacritty', 'dolphin': 'system-file-manager org.kde.dolphin org.gnome.Nautilus',
-    'code': 'com.visualstudio.code.oss com.visualstudio.code vscode visual-studio-code vscodium', 'steam': 'steam', 'heroic': 'heroic com.heroicgameslauncher.hgl',
+    'code': 'com.visualstudio.code.oss com.visualstudio.code vscode visual-studio-code vscodium aryshell-code', 'steam': 'steam', 'heroic': 'heroic com.heroicgameslauncher.hgl',
     'lutris': 'lutris net.lutris.Lutris', 'blender': 'blender org.blender.Blender', 'obs': 'com.obsproject.Studio obs', 'mpv': 'mpv io.mpv.Mpv',
     'bitwarden': 'bitwarden com.bitwarden.desktop', 'mullvad': 'mullvad-vpn', 'qbittorrent': 'qbittorrent org.qbittorrent.qBittorrent', 'claude': 'claude-desktop claude',
     'editor': 'org.gnome.TextEditor accessories-text-editor text-editor org.kde.kwrite org.kde.kate', 'settings': 'preferences-system systemsettings org.gnome.Settings',
@@ -228,8 +230,11 @@ def icons(theme, look, v, out):
     if small:
         write(out / 'row/ary-folder.svg', boxed('row-folder')); write(out / 'row/ary-file.svg', boxed('row-file'))
         for name in ' '.join(PLACES.values()).split(): link(out / f'row/{name}.svg', 'ary-folder.svg')
-    write(out / 'column/ary-place.svg', fill(part('place'), v, theme))
-    for name in ' '.join(('user-trash user-trash-full', *PLACES.values(), *DEVICES.values())).split(): link(out / f'column/{name}.svg', 'ary-place.svg')
+    # One drawing for every place, or one for each: place-<sign>.svg, place-folder.svg and place-trash.svg.
+    for sign, names in {**PLACES, **DEVICES, 'trash': 'user-trash user-trash-full'}.items():
+        one = f'place-{sign or "folder"}' if (ours / f'place-{sign or "folder"}.svg').exists() else 'place'
+        write(out / f'column/ary-{one}.svg', fill(part(one), v, theme))
+        for name in names.split(): link(out / f'column/{name}.svg', f'ary-{one}.svg')
     types = {f.stem for d in Path('/usr/share/icons').glob('*/mimetypes/*') if d.is_dir() for f in d.glob('*.svg')} | {'text-x-generic', 'unknown', 'image-x-generic', 'video-x-generic', 'audio-x-generic', 'package-x-generic', 'application-x-executable', 'text-x-script', 'text-html'}
     for name in sorted(types):
         if name == 'inode-directory' or name.endswith('-symbolic'): continue
@@ -243,6 +248,12 @@ def fetch(theme, out):
     esc = lambda text: re.sub(r'((?:\x1b|\\u001b)\[)([\d;]*)m|\{#([\d;]*)\}', lambda m: f'{m[1]}{recolour(m[2])}m' if m[1] else f'{{#{recolour(m[3])}}}' if m[3] else m[0], text)
     write(out / 'config.jsonc', esc((here / 'config.jsonc').read_text()).replace('~/.config/aryshell/fetch/current', str(data / 'fetch')))
     write(out / 'logo.txt', esc((here / 'logo.txt').read_text()))
+    # kitty shows a real picture where the letters are: logo.png of the theme, or of its folder with pictures by others.
+    picture = next((f for f in (here / 'logo.png', data / theme['id'] / 'logo.png') if f.is_file()), None)
+    if not picture: (out / 'kitty.jsonc').unlink(missing_ok=True); return
+    rows = re.sub(r'\x1b\[[\d;]*m', '', (here / 'logo.txt').read_text()).rstrip('\n').split('\n')
+    wide, high = theme.get('apps', {}).get('logo', (max(map(len, rows)), len(rows)))
+    write(out / 'kitty.jsonc', re.sub(r'"type": "file-raw", "source": "[^"]*"', f'"type": "kitty-direct", "source": "{picture}", "width": {wide}, "height": {high}', (out / 'config.jsonc').read_text()))
 
 
 def themes():
@@ -250,24 +261,32 @@ def themes():
     return sorted((t for t in found if {'bg', 'fg'} <= t.get('dark', {}).keys() and 'light' in t), key=lambda t: t.get('order', 99))
 
 
-def render():
+def render(only=None):
+    """All themes, or only these and the ones that have no files yet."""
     write(data / 'aryshell.fish', (repo / 'apps/aryshell.fish').read_text().replace('{{data}}', str(data)))
     for theme in themes():
+        if only and theme['id'] not in only and (data / 'gen' / theme['id'] / 'fetch').exists(): continue
         for look in LOOKS:
             out, v = data / 'gen' / f'{theme["id"]}-{look}', values(theme, look)
-            for name in ('kitty.conf', 'alacritty.toml', 'btop.theme', 'qt.conf', 'qt.qss', 'kde.colors', 'code.json', 'gtk4.css'):
-                write(out / name, fill((repo / 'apps' / name).read_text(), v, theme))
-            base = f'/usr/share/themes/adw-gtk3{"-dark" if look == "dark" else ""}/gtk-3.0/gtk.css'
-            v['base'] = f'file://{base}' if os.path.exists(base) else f'resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained{"-dark" if look == "dark" else ""}.css'
+            files = values(theme, v['files'].get('look', look))      # a theme may give Files and the other KDE programs its light look all day
+            for name in ('kitty.conf', 'alacritty.toml', 'btop.theme', 'qt.conf', 'qt.qss', 'kde.colors', 'code.json', 'gtk4.css', 'nvim.lua'):
+                # "terminal": "dark" in the apps of a theme: its terminal stays dark in the light look too.
+                own = values(theme, 'dark') if name in ('kitty.conf', 'alacritty.toml', 'btop.theme') and theme.get('apps', {}).get('terminal') == 'dark' else files if name.startswith(('qt.', 'kde.')) else v
+                write(out / name, fill((repo / 'apps' / name).read_text(), own, theme))
+            look_of_code = repo / 'shell/themes' / theme['id'] / 'code.css'
+            write(out / 'code.css', fill((repo / 'apps/code.css').read_text() + (look_of_code.read_text() if look_of_code.is_file() else ''), v, theme))
+            tone = 'dark' if theme.get('apps', {}).get('scheme') == 'dark' else look       # see apps.py
+            base = f'/usr/share/themes/adw-gtk3{"-dark" if tone == "dark" else ""}/gtk-3.0/gtk.css'
+            v['base'] = f'file://{base}' if os.path.exists(base) else f'resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained{"-dark" if tone == "dark" else ""}.css'
             css = stronger(fill((repo / 'apps/gtk3.css').read_text(), v, theme))
             # A GTK program asks for the second file when its own settings prefer dark. It is one look either way.
             for name in ('gtk.css', 'gtk-dark.css'): write(out / 'gtk-theme/gtk-3.0' / name, css)
             plain = base.replace('gtk-3.0', 'gtk-4.0')   # for GTK 4 programs without libadwaita; the rest of their look is gtk4.css
-            write(out / 'gtk-theme/gtk-4.0/gtk.css', f'@import url("file://{plain}");\n' if os.path.exists(plain) else '@import url("resource:///org/gtk/libgtk/theme/Default/Default-%s.css");\n' % look)
+            write(out / 'gtk-theme/gtk-4.0/gtk.css', f'@import url("file://{plain}");\n' if os.path.exists(plain) else '@import url("resource:///org/gtk/libgtk/theme/Default/Default-%s.css");\n' % tone)
             write(out / 'gtk-theme/index.theme', f'[Desktop Entry]\nType=X-GNOME-Metatheme\nName=aryshell-{theme["id"]}-{look}\n')
             v.update(left=fish(v['prompt'], v), gitPart=fish(v['git'], v), errorPart=fish(v['error'], v))
             write(out / 'prompt.fish', fill((repo / 'apps/prompt.fish').read_text(), v, theme))
-            icons(theme, look, v, out / 'icons')
+            icons(theme, look, files, out / 'icons')
         fetch(theme, data / 'gen' / theme['id'] / 'fetch')
     return changed
 

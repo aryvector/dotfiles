@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.core
 import qs.services
+import "../../services/share.js" as Share
 import "layout.js" as Layout
 import "../../services/calc.js" as Calc
 
@@ -386,6 +387,8 @@ PanelWindow {
                     }
                     return seen.slice(0, 5);
                 }
+                id: lately
+                readonly property real most: Share.most(lately, 1000)       // as wide as the circle is here
                 visible: list.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Math.max(984, root.below + (Command.tab === "clipboard" ? 84 : 62))
@@ -395,10 +398,11 @@ PanelWindow {
                     model: parent.list
                     Row {
                         id: used
+                        readonly property real wish: 54 + called.implicitWidth
                         required property var modelData
                         spacing: 10
                         Emblem { width: 44; height: 44; t: root.t; app: used.modelData.app }
-                        Mono { t: root.t; height: 44; verticalAlignment: Text.AlignVCenter; text: used.modelData.app.name.toLowerCase(); color: root.ink; font { pixelSize: 19; bold: true; underline: go.hovered } }
+                        Mono { id: called; t: root.t; width: Math.min(implicitWidth, lately.most - 54); height: 44; verticalAlignment: Text.AlignVCenter; text: used.modelData.app.name.toLowerCase(); color: root.ink; font { pixelSize: 19; bold: true; underline: go.hovered } }
                         HoverHandler { id: go }
                         TapHandler { onTapped: { root.visible = false; Windows.go(used.modelData) } }
                     }
@@ -577,7 +581,7 @@ PanelWindow {
         Block {
             id: walls
             readonly property string hung: Choice.data.wallpaper.closedown ?? root.t.picture
-            readonly property var files: folder.status !== FolderListModel.Ready ? [] : Array.from({ length: folder.count }, (_, i) => folder.get(i, "fileName")).filter(file => !/^(preview|lock)\./.test(file)).slice(0, 6)
+            readonly property var files: folder.status !== FolderListModel.Ready ? [] : Look.walls(Array.from({ length: folder.count }, (_, i) => folder.get(i, "fileName")))
             visible: files.length > 1
             x: root.at.right; y: root.at.walls
             height: 380
@@ -588,7 +592,7 @@ PanelWindow {
                 columns: 3
                 spacing: 14
                 Repeater {
-                    model: walls.files
+                    model: Look.six(walls.files, walls.hung)
                     Image {
                         id: thumb
                         required property string modelData

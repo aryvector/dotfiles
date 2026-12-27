@@ -1,12 +1,12 @@
 {
   "id": "torn",
-  "order": 11,
+  "order": 11, "face": "lineup",
   "name": "torn", "kanji": "裂け目",
   "line": "a cursed tape on pause",
   "say": "A face on a paused tape, ripped into bands. Where one was, the desktop says what it knows. She stays where she is.",
   "dark": {
     "bg": "#0a0a0b", "card": "#151516", "fg": "#e6dfcc", "muted": "#a4a4a4", "line": "#2c2c2e", "acc": "#ff1a38", "deep": "#8f0a16", "accText": "#c6ff00", "slab": "#ffffff", "onSlab": "#000000", "ghost": "#1d1d1f",
-    "void": "#8f0a16", "ink": "#ffffff", "dim": "#ffb3b8", "cut": "#000000", "cast": "#000000", "acid": "#c6ff00", "hot": "#ff1a38",
+    "void": "#8f0a16", "chunk": "#a00c1a", "ink": "#ffffff", "dim": "#ffb3b8", "cut": "#000000", "cast": "#000000", "acid": "#c6ff00", "hot": "#ff1a38",
     "tape": "#0a0a0b", "onTape": "#ffffff", "grey": "#a4a4a4", "faint": "#8c8c8c", "rim": "#3a3a3a",
     "plate": "#ffffff", "onPlate": "#000000", "onPlateSub": "#555555", "onPlateAcid": "#5a7300", "alarm": "#ff5b70"
   },
@@ -19,13 +19,17 @@
   "settings": { "head": "rip", "mark": "deep", "onMark": "#ffffff", "edge": "rim", "on": ["plate", "onPlate"], "slip": "hot", "size": 50, "words": "display", "nameSize": 24 },
   "fonts": { "mono": "JetBrains Mono", "display": "DotGothic16", "files": ["fonts/DotGothic16-Regular.ttf"] },
   "picture": "wall.jpg",
-  "pictures": { "wall.jpg": { "eye": 0.486 } },
+  "pictures": { "wall.jpg": { "eye": 0.486 }, "glance.jpg": { "eye": 0.5 }, "glare.jpg": { "eye": 0.5 }, "stare.jpg": { "eye": 0.53 }, "suit.jpg": { "eye": 0.52 }, "under.jpg": { "eye": 0.5 }, "blade.jpg": { "eye": 0.505 }, "visor.jpg": { "eye": 0.52 }, "fang.jpg": { "eye": 0.44 }, "tears.jpg": { "eye": 0.515 }, "rider.jpg": { "eye": 0.51 }, "cat.jpg": { "eye": 0.5 } },
   "prints": "A face on tape: grain, lines and grey, and one red that bled over the edges.",
   "hangs": "over the whole screen, ripped into bands that slid",
-  "eye": 700, "cut": 170,
+  "eye": 700, "mid": 1240, "cut": 170,
   "hypr": true,
-  "bar": { "edge": "bottom", "size": 64, "zone": 56 },
+  "bar": { "edge": "bottom", "size": 64, "zone": 58, "high": 46 },
   "widgets": ["clock", "weather", "todo", "workspaces", "music", "system"],
+  "cursors": {
+    "slipped-dagger": ["slipped dagger", "a long dagger that slips in bands like the tape; on a link it rips apart and shows red"],
+    "cursed-nail": ["cursed nail", "old iron through a paper charm; on a link the charm burns"]
+  },
   "parts": {
     "window": ["between her eyes", "the bands draw apart, the chosen window comes between"],
     "icons": ["two rows slid", "sixteen signs of 16 by 16 cells, each with a torn row"],
@@ -49,7 +53,7 @@
     "border": 2, "caps": false, "tabs": "separator",
     "prompt": "{#1;31}{path}{#}{git}{err} {#1;32}_{#} ",
     "git": " {#90}{branch}{#}", "error": " {#1;31}{status}{#}",
-    "syntax": {"keyword": "#ff5b70 bold", "string": "#e6c79a", "number": "#ff9a5c", "function": "accText", "type": "#a8b8ff bold", "comment": "muted italic"},
+    "syntax": {"keyword": "acc", "string": "soft", "number": "#ff9a5c", "function": "#a8b8ff", "type": "#a8b8ff", "comment": "muted italic"},
     "files": { "view": "details", "row": 30, "glyph": 20, "font": "Adwaita Sans", "size": 11, "words": "Adwaita Sans" }
   }
 }

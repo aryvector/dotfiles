@@ -21,11 +21,15 @@
     "mono": "JetBrains Mono", "display": "JetBrains Mono", "serif": "Gelasio", "kanji": "Noto Serif CJK JP",
     "files": ["fonts/Gelasio.ttf"]
   },
-  "picture": "plate.jpg",
-  "eye": 460, "cut": 340,
-  "bar": { "edge": "top", "size": 52 },
+  "picture": "plate.jpg", "pictures": { "alter.jpg": { "eye": 0.42, "row": 655 }, "bloom.jpg": { "eye": 0.24, "row": 520 }, "ember.jpg": { "eye": 0.41, "row": 720 }, "halo.jpg": { "eye": 0.31, "row": 500 }, "hush.jpg": { "eye": 0.32, "row": 550 }, "knife.jpg": { "eye": 0.39, "row": 582 }, "nightsky.jpg": { "eye": 0.42, "row": 640 }, "plate.jpg": { "eye": 0.28 }, "acheron.jpg": { "eye": 0.42, "row": 605 }, "android.jpg": { "eye": 0.32, "row": 461 }, "chains.jpg": { "eye": 0.29, "row": 418 }, "claymore.jpg": { "eye": 0.36, "row": 518 }, "crow.jpg": { "eye": 0.47, "row": 677 }, "embers.jpg": { "eye": 0.25, "row": 360 }, "hand.jpg": { "eye": 0.4, "row": 576 }, "helmet.jpg": { "eye": 0.45, "row": 648 }, "hunter.jpg": { "eye": 0.33, "row": 475 }, "lady.jpg": { "eye": 0.34, "row": 490 }, "maria.jpg": { "eye": 0.31, "row": 446 }, "smoke.jpg": { "eye": 0.4, "row": 576 }, "stairs.jpg": { "eye": 0.38, "row": 547 }, "throne.jpg": { "eye": 0.43, "row": 619 }, "train.jpg": { "eye": 0.24, "row": 346 }, "wind.jpg": { "eye": 0.52, "row": 749 } },
+  "eye": 460, "mid": 1806, "cut": 340,
+  "bar": { "edge": "top", "size": 50, "high": 42 },
   "hypr": true,
   "widgets": ["clock", "weather", "system", "todo", "music", "week"],
+  "cursors": {
+    "breadcrumb": ["breadcrumb", "the > of the path, turned to the corner"],
+    "index-lines": ["index lines", "lines of an index in the shape of a pointer"]
+  },
   "parts": {
     "window": ["hop letters", "a letter on every window, the other workspaces on a shelf"],
     "icons": ["one line", "drawn in one stroke on a black tile"],
@@ -34,12 +38,12 @@
     "fetch": ["a page", "the machine in two sentences and two sections"]
   },
   "apps": {
-    "dark": { "edge": "#8a8a8a", "soft": "#b9b7b0", "head": "#1a1a1a", "win": "#151515", "list": "#151515", "select": "#262b13" },
-    "light": { "edge": "#1a1a1a", "soft": "#3a3a3a", "line": "#cfcbbf", "head": "#ece9df", "10": "#7a9900", "win": "#ffffff", "list": "#ffffff", "select": "#e9eed3" },
+    "dark": { "edge": "#8a8a8a", "soft": "#b9b7b0", "head": "#1a1a1a", "win": "#151515", "page": "#151515", "list": "#151515", "select": "#262b13" },
+    "light": { "edge": "#1a1a1a", "soft": "#3a3a3a", "line": "#cfcbbf", "head": "#ece9df", "10": "#7a9900", "win": "#ffffff", "page": "#ffffff", "list": "#ffffff", "select": "#e9eed3" },
     "border": 1, "tabs": "separator", "tabLine": "bottom",
     "prompt": "{#90}{user} {#32}/{#90} {path} {#32}/{#}{git}{err} ",
     "git": " {#90}{branch} {#32}/{#}", "error": " {#31}{status}{#}",
-    "syntax": {"keyword": "accText bold", "string": "#ffc46b", "number": "#ff8a70", "function": "#8fd3ff", "type": "#b9a8ff bold", "comment": "muted italic"},
-    "files": { "view": "details", "row": 40, "glyph": 16, "font": "Gelasio", "size": 15 }
+    "syntax": {"keyword": "fg bold", "string": "accText", "number": "accText", "function": "#8fd3ff", "type": "#b9a8ff", "comment": "muted"},
+    "files": { "view": "details", "row": 34, "glyph": 16, "size": 11 }
   }
 }

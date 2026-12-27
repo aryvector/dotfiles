@@ -30,7 +30,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: (Busy.on ? 24 : 68) * unit; right: 24 * unit }
+    margins { bottom: (Busy.on ? 24 : 57) * unit; right: 24 * unit }
     implicitWidth: 420 * size
     implicitHeight: 72 * size
     WlrLayershell.layer: Busy.layer

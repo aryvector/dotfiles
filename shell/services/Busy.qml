@@ -33,7 +33,7 @@ Singleton {
 
     property string part: ""       // what of the sheet is wanted: Busy.toggle("config", "updates") opens config at the updates
     function toggle(name, what = "") {
-        if (on) Themes.say(`${name} stays closed ${shared ? "while the screen is shared" : "over a fullscreen window"}`, 1);
+        if (on) Command.say(name, `stays closed ${shared ? "while the screen is shared" : "over a fullscreen window"}`);
         if (on || sheet === name || Themes.next) return sheet = "";
         if (popout) popout.visible = false;
         sheetScreen = Hyprland.focusedMonitor?.name ?? "";

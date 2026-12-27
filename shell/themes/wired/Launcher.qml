@@ -28,7 +28,7 @@ PanelWindow {
     color: "transparent"
     // As large as the screen beside the bar: Hyprland may give the keys to a window under the pointer otherwise.
     anchors { left: true; right: true; top: true; bottom: true }
-    margins.top: 64 * unit
+    margins.top: 48 * unit
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: over ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -254,7 +254,7 @@ PanelWindow {
                         readonly property var game: entry && entry.id.startsWith("game:") ? Games.list[Command.games.indexOf(entry)] ?? null : null
                         readonly property bool asks: !!entry && Command.armed === entry.id
                         readonly property var clip: entry?.clip ?? null
-                        readonly property string group: root.heads && entry && (!index || Command.rows[place - 1]?.group !== entry.group) ? entry.group : ""
+                        readonly property string group: root.heads && entry && (!index || Command.rows[place - 1]?.group !== entry.group) ? entry.group ?? "" : ""
                         readonly property string kind: Command.tab !== "all" || Command.home || !entry || game ? "" : ({ app: "program", window: "window", file: "file", project: "project", do: "action", key: "shortcut", web: "web" })[entry.id.split(":")[0]] ?? ""
                         readonly property int above: group ? 42 : 0
                         visible: !!entry

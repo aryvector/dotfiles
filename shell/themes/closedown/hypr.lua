@@ -17,8 +17,8 @@ local bars = hl.plugin and hl.plugin.hyprbars
 
 hl.config({
   general = {
-    -- 35 above a window: 32 for its strip, which Desktop.qml draws there, and 3 of air.
-    gaps_in = { top = 35, right = 3, bottom = 3, left = 3 }, gaps_out = { top = 39, right = 9, bottom = 9, left = 9 },
+    -- 30 above a window: 27 for its strip, which Desktop.qml draws there, and 3 of air.
+    gaps_in = { top = 30, right = 2, bottom = 2, left = 2 }, gaps_out = { top = 32, right = 5, bottom = 9, left = 5 },
     border_size = 3, col = { active_border = rgb(wedge[1]), inactive_border = rgb(light and "aab3a0" or "474d43") },
   },
   decoration = {

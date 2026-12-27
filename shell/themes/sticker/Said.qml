@@ -1,15 +1,16 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.core
 import qs.services
 
-// What the last command did: "do not disturb: on", above the dock for two seconds. The mouse goes through it.
+// What the last command did: "do not disturb: on", at the bottom right for two seconds. The mouse goes through it.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
+    readonly property var c: t.dark
     readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     readonly property var word: Command.word
 
@@ -24,9 +25,8 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: 134 * unit; right: 16 * unit }
-    implicitWidth: (card.width + 8) * unit
-    implicitHeight: 128 * unit
+    implicitWidth: (card.width + 48) * unit
+    implicitHeight: 144 * unit
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "aryshell-said"
     mask: Region {}
@@ -34,14 +34,20 @@ PanelWindow {
     Item {
         scale: root.unit
         transformOrigin: Item.TopLeft
-        Card {
+        RectangularShadow { x: 24; y: 16; width: card.width; height: 104; offset.y: 6; blur: 16; color: "#7714183a" }
+        Rectangle {
             id: card
-            y: 46; width: 80 + name.width + says.width + 66; height: 74
-            t: root.t; c: root.c
-            shadow: root.t.dark.acc
-            Mono { id: name; t: root.t; x: 80; width: Math.min(implicitWidth, 420); height: 34; verticalAlignment: Text.AlignVCenter; text: root.word?.name ?? ""; color: root.c.fg; font.bold: true }
-            Mono { id: says; t: root.t; x: 98 + name.width; width: Math.min(implicitWidth, 900); height: 34; verticalAlignment: Text.AlignVCenter; text: root.word?.says ?? ""; color: root.c.accText }
+            x: 24; y: 16
+            width: words.width + 60; height: 104
+            color: root.c.paper
+            Rectangle { width: 10; height: parent.height; color: root.c.orange }
+            Row {
+                id: words
+                x: 34; height: 104
+                spacing: 16
+                Big { t: root.t; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 460); text: root.word?.name ?? ""; color: root.c.ink; font.pixelSize: 28 }
+                Txt { t: root.t; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 800); text: root.word?.says ?? ""; color: root.c.ink; font.pixelSize: 24 }
+            }
         }
-        Blink { t: root.t; light: Look.light; x: 14; y: 0; width: 92; mood: "idle" }
     }
 }

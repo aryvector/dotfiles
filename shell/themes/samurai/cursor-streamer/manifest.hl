@@ -1,0 +1,4 @@
+name = rice-samurai-streamer
+description = streamer, a cursor of samurai
+version = 0.1
+cursors_directory = hyprcursors

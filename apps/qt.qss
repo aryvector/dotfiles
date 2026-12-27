@@ -1,7 +1,7 @@
 /* {{name}}, {{look}}. Made by aryshell from theme.json: change it there. */
 /* Colours by their role in the palette: Files and other KDE programs keep the palette they started with, and an open
    window must not become half dark and half light. The toolbar has the colour of the window, as its icons are painted for that. */
-QMenu, QMenuBar, QToolBar, QTabBar, QStatusBar, QPushButton, QLineEdit, QComboBox, QHeaderView, QToolTip, QDockWidget { font-family: "{{mono}}"; }
+QMenu, QMenuBar, QToolBar, QTabBar, QStatusBar, QPushButton, QLineEdit, QComboBox, QHeaderView, QToolTip, QDockWidget { font-family: "{{ui}}"; }
 QToolBar { background: palette(window); color: palette(window-text); border: none; border-bottom: 1px solid rgba(128, 128, 128, 70); padding: 4px; spacing: 4px; }
 QToolBar QToolButton { background: transparent; color: palette(window-text); border: {{border}}px solid transparent; border-radius: {{radius}}px; padding: 4px; font-weight: bold; }
 QToolBar QToolButton:hover { border-color: {{qtEdge}}; }

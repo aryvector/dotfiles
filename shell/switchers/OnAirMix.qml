@@ -135,7 +135,7 @@ Item {
                         color: on ? "#c6ff00" : "transparent"
                         border { width: !on && modelData.id === root.t.id ? 2 : 0; color: gives ? "#e8e6df" : "#3a3a3a" }
                         Mono { anchors.centerIn: parent; text: step.index + 1; color: step.on ? "#0e0e0e" : step.gives ? "#8a8a8a" : "#444444"; font { pixelSize: 16; bold: step.on } }
-                        TapHandler { enabled: step.gives; onTapped: { Switch.row = strip.index; Switch.take(strip.key, step.modelData.id) } }
+                        TapHandler { enabled: step.gives; onTapped: { Switch.row = strip.index; Switch.tap(strip.key, step.modelData.id) } }
                     }
                 }
             }
@@ -207,7 +207,7 @@ Item {
                 Mono {
                     width: 218; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                     color: strip.foreign ? "#c6ff00" : "#e8e6df"
-                    text: strip.index < 6 ? !strip.from ? "no theme has this part yet" : (strip.foreign ? "from " : "") + (strip.at + 1) + " " + strip.from.name + " · " + strip.from.parts[strip.key][0]
+                    text: strip.index < 6 ? !strip.from ? "no theme has this part yet" : (strip.foreign ? "from " : "") + (strip.at + 1) + " " + [strip.from.name, strip.from.parts[strip.key][0], Switch.which(strip.from, strip.key).replace(/ /g, "\u00a0")].filter(w => w).join(" · ")
                         : strip.key === "light" ? ["dark", "light", Switch.draft.look][Switch.light] : strip.key === "widgets" ? `${strip.lit} of ${strip.widgets.length} lit` : Switch.draft.motion
                 }
                 Rectangle {

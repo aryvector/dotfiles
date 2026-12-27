@@ -1,6 +1,7 @@
 import QtQuick
 
-// One line of the settings: a name, how it stands, and a switch. ">" or a right click opens what is behind it.
+// One line of the settings: a name, how it stands, and a heart that is filled while it is on. ">" or a right click opens what is
+// behind it.
 Item {
     id: root
     required property var t
@@ -14,25 +15,16 @@ Item {
     signal more
     width: parent?.width ?? 0
     height: 40
-    Rectangle { visible: over.containsMouse; anchors { fill: parent; leftMargin: -10; rightMargin: -10 } color: root.c.ghost }
-    Mono { id: label; t: root.t; anchors.verticalCenter: parent.verticalCenter; text: root.name; color: root.c.fg; font.pixelSize: 17 }
+    Rectangle { visible: over.containsMouse; anchors { fill: parent; leftMargin: -8; rightMargin: -8 } color: root.c.ghost }
+    Mono { id: label; t: root.t; anchors.verticalCenter: parent.verticalCenter; text: root.name; color: root.c.fg }
     Mono {
         t: root.t
-        anchors { right: root.switches ? box.left : parent.right; rightMargin: root.switches ? 14 : 0; verticalCenter: parent.verticalCenter }
-        width: Math.min(implicitWidth, root.width - label.width - (root.switches ? 78 : 16))
+        anchors { right: root.switches ? box.left : parent.right; rightMargin: root.switches ? 10 : 0; verticalCenter: parent.verticalCenter }
+        width: Math.min(implicitWidth, root.width - label.width - (root.switches ? 60 : 16))
         text: root.detail + (root.opens ? " >" : "")
         color: mark.containsMouse ? root.c.fg : root.c.muted
-        font.pixelSize: 17
     }
-    Rectangle {
-        id: box
-        visible: root.switches
-        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-        width: 44; height: 22
-        color: root.c.bg
-        border { width: 2; color: root.c.fg }
-        Rectangle { x: root.on ? 26 : 4; y: 4; width: 14; height: 14; color: root.on ? root.c.fg : root.c.muted }
-    }
+    Hearts { id: box; visible: root.switches; anchors { right: parent.right; verticalCenter: parent.verticalCenter } count: 1; size: 13; value: root.on ? 1 : 0; on: root.c.onLit ? "lit" : "" }
     MouseArea {
         id: over
         anchors.fill: parent

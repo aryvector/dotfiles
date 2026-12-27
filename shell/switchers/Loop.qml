@@ -8,9 +8,9 @@ import qs.services
 Item {
     id: root
     readonly property var t: Switch.t
-    readonly property int count: Switch.themes.length
-    readonly property int here: Switch.themes.findIndex(t => t.id === Themes.now.theme)
-    readonly property int there: Switch.themes.findIndex(t => t.id === root.t.id)
+    readonly property int count: Switch.mine.length
+    readonly property int here: Switch.mine.findIndex(t => t.id === Themes.now.theme)
+    readonly property int there: Switch.mine.findIndex(t => t.id === root.t.id)
 
     // ---- the ring: a rectangle of 1440 x 660 with corners of 80. `spot` is a place on it, clockwise from the top left.
     readonly property var sides: [
@@ -32,9 +32,9 @@ Item {
             s -= corner;
         }
     }
-    // shortcut: fourteen stations fit; with more the ring needs a second one.
+    // shortcut: sixteen stations fit; with more the ring needs a second one.
     readonly property var stations: {
-        const top = count > 12 ? 5 : count > 10 ? 4 : 3, right = count > 8 ? 2 : 1, bottom = Math.min(count - top - right, count > 13 ? 5 : count > 10 ? 4 : 3);
+        const top = count > 12 ? 5 : count > 10 ? 4 : 3, right = count > 15 ? 3 : count > 8 ? 2 : 1, bottom = Math.min(count - top - right, count > 13 ? 5 : count > 10 ? 4 : 3);
         const all = [];
         let before = 0;
         [top, right, bottom, count - top - right - bottom].forEach((n, side) => {
@@ -79,7 +79,7 @@ Item {
                 color: Switch.note ? "#c6ff00" : "#8a8a8a"
                 text: Switch.note.replace(/</g, "&lt;") || (Switch.level === "pictures" ? `${Switch.pictures.length - 1} pictures at this station`
                     : Switch.level === "mix" ? `the straight line is ${root.t.name} as it comes &nbsp;·&nbsp; <font color="#e8e6df"><b>${Switch.foreign || "no"} transfer${Switch.foreign === 1 ? "" : "s"}</b></font> on this ticket`
-                    : `now at <font color="#e8e6df"><b>${Switch.number(Switch.themes[root.here])} ${Switch.themes[root.here].name}</b></font>` + (Switch.sel === root.here ? "" : ` &nbsp;·&nbsp; next <font color="#c6ff00"><b>${Switch.number(root.t)} ${next.replace(/</g, "&lt;")}</b></font>`))
+                    : `now at <font color="#e8e6df"><b>${Switch.number(Switch.mine[root.here])} ${Switch.mine[root.here].name}</b></font>` + (Switch.sel === root.here ? "" : ` &nbsp;·&nbsp; next <font color="#c6ff00"><b>${Switch.number(root.t)} ${next.replace(/</g, "&lt;")}</b></font>`))
             }
             Mono { id: time; anchors { right: parent.right; rightMargin: 60; verticalCenter: parent.verticalCenter } text: Settings.time(clock.date); color: "#e8e6df"; font { pixelSize: 26; bold: true } }
         }
@@ -89,35 +89,7 @@ Item {
         Loader { active: Switch.level === "pictures"; sourceComponent: LoopPictures { width: 2560; height: 1440 } }
         Loader { active: Switch.level === "mix"; sourceComponent: LoopMix { width: 2560; height: 1440 } }
 
-        // ---- the keys
-        Row {
-            x: 60; y: 1386
-            spacing: 34
-            Cap { visible: Switch.level === "themes"; keys: ["←", "→"]; says: "ride the ring" }
-            Cap { visible: Switch.level === "pictures"; keys: ["←", "→", "↑", "↓"]; says: "walk to an exit" }
-            Cap { visible: Switch.level === "mix"; keys: ["↑", "↓"]; says: "a row" }
-            Cap { visible: Switch.level === "mix"; keys: ["←", "→"]; says: "take it from another station" }
-            Cap { visible: Switch.level === "mix" && Switch.part === "widgets"; keys: ["space"]; says: "switch a chip"; onClicked: Switch.toggle(root.t.widgets[Switch.chip]) }
-            Cap { visible: Switch.level === "mix"; keys: ["backspace"]; says: "its own again"; onClicked: Switch.take(Switch.part, "") }
-            Cap { visible: Switch.level === "mix"; keys: ["shift", "backspace"]; says: "the straight line"; onClicked: Switch.ownAgain() }
-            Cap { visible: Switch.level === "mix"; keys: ["s"]; says: "keep as a ticket"; onClicked: Switch.nameIt() }
-            Cap { visible: Switch.level === "themes"; keys: ["1", "1234567890-"[Math.min(11, Switch.entries.length) - 1]]; between: "to"; says: "straight there" }
-            Cap { keys: ["enter"]; says: Switch.level === "pictures" ? "take it" : "go"; onClicked: Switch.apply(false) }
-            Cap { visible: Switch.level === "themes"; keys: ["↓"]; says: "exits: its wallpapers"; onClicked: Switch.enter("pictures") }
-            Cap { visible: Switch.level === "themes" && !Switch.entry.saved; keys: ["r"]; says: "mystery train"; onClicked: Switch.other("random") }
-            Cap { visible: Switch.level === "themes" && !!Switch.entry.saved; keys: ["delete"]; says: "tear up this ticket" }
-            Cap { visible: Switch.level === "pictures"; keys: ["+"]; says: "add a picture: opens the folder"; onClicked: Switch.add() }
-            Cap { visible: Switch.level === "pictures"; keys: ["s"]; says: "a new exit every 30 min: " + (Switch.draft.rotate ? "on" : "off") }
-            Cap { visible: Switch.level === "pictures"; keys: ["backspace"]; says: "back to the ring"; onClicked: Switch.back() }
-            Cap { keys: ["esc"]; says: Switch.level === "mix" ? "back to the ring" : "stay"; onClicked: Switch.level === "mix" ? Switch.back() : Switch.close() }
-        }
-        Row {
-            anchors { right: parent.right; rightMargin: 60 }
-            y: 1386
-            spacing: 34
-            Cap { keys: ["tab"]; says: "another face" }
-            Cap { visible: Switch.level === "themes"; keys: ["m"]; says: "mix"; onClicked: Switch.enter("mix") }
-        }
+        Caps { x: 60; y: 1388; scale: Math.min(1, 2440 / width); transformOrigin: Item.Left }
     }
 
     Component {
@@ -131,8 +103,8 @@ Item {
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     id: way
-                    readonly property real from: root.stations[root.here].at
-                    readonly property real reach: { const d = (root.stations[root.there].at - from + root.around) % root.around; return root.forward ? d : d - root.around }
+                    readonly property real from: root.stations[root.here]?.at ?? 0      // for a moment the list and the place in it do not fit
+                    readonly property real reach: { const d = ((root.stations[root.there]?.at ?? from) - from + root.around) % root.around; return root.forward ? d : d - root.around }
                     strokeColor: "#e8e6df"; strokeWidth: 4; fillColor: "transparent"
                     strokeStyle: ShapePath.DashLine; dashPattern: [3.5, 2]
                     PathPolyline {
@@ -154,7 +126,7 @@ Item {
                 ShapePath { fillColor: "#e8e6df"; strokeWidth: -1; startX: 0; startY: 0; PathLine { x: -26; y: -14 } PathLine { x: -26; y: 14 } }
             }
             Repeater {
-                model: Switch.themes
+                model: Switch.mine
                 Item {
                     id: station
                     required property var modelData
@@ -240,44 +212,39 @@ Item {
             // ---- inside the ring: the chosen desktop, its name board and what comes with it
             Rectangle {
                 x: 620; y: 440
-                width: 960; height: 540
+                width: 800; height: 450
                 color: root.t.dark?.bg ?? "#151515"
                 border { width: 1; color: "#2a2a2a" }
                 Image { anchors { fill: parent; margins: 1 } source: Switch.still(root.t.id).url; sourceSize.width: 1280; asynchronous: true; cache: false }
             }
-            Row {
-                x: 620; y: 992
-                spacing: 12
-                Mono { height: 24; verticalAlignment: Text.AlignVCenter; font.pixelSize: 14; text: (!Switch.built ? "a drawing, it is not built yet" : Switch.still(root.t.id).when ? `picture from the last time ${root.t.name} ran, ${Switch.still(root.t.id).when}` : "your own picture is taken when this desktop is empty") + "  ·" }
-                Cap { keys: ["space"]; says: "hold to see it full screen" }
-            }
+            Strip { x: 624; y: 908; reach: 1326; tile: 84; size: 14 }
             Rectangle {
-                x: 1612; y: 440
-                width: 338; height: 196
+                x: 1452; y: 440
+                width: 498; height: 196
                 color: "#e8e6df"
                 Rectangle {
-                    x: 258; y: 16
+                    x: 418; y: 16
                     width: 64; height: 64; radius: 8
                     color: "transparent"
                     border { width: 6; color: "#0e0e0e" }
                     Mono { anchors.horizontalCenter: parent.horizontalCenter; y: 9; text: Quickshell.env("USER").slice(0, 2).toUpperCase(); color: "#0e0e0e"; font { pixelSize: 14; bold: true } }
                     Mono { anchors.horizontalCenter: parent.horizontalCenter; y: 23; text: Switch.number(root.t); color: "#0e0e0e"; font { pixelSize: 26; bold: true } }
                 }
-                Sign { x: 20; y: 14; width: 226; height: 80; verticalAlignment: Text.AlignVCenter; text: Switch.entry.saved?.name ?? root.t.name; color: "#0e0e0e"; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 24; elide: Text.ElideRight; font { pixelSize: 64; weight: Font.Black; letterSpacing: -1 } }
-                Sign { x: 22; y: 98; width: 300; elide: Text.ElideRight; text: Switch.entry.saved ? Switch.made(Switch.entry.saved) : root.t.kanji ?? ""; color: "#0e0e0e"; font { pixelSize: 20; weight: Font.Medium } }
+                Sign { x: 20; y: 14; width: 386; height: 80; verticalAlignment: Text.AlignVCenter; text: Switch.entry.saved?.name ?? root.t.name; color: "#0e0e0e"; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 24; elide: Text.ElideRight; font { pixelSize: 64; weight: Font.Black; letterSpacing: -1 } }
+                Sign { x: 22; y: 98; width: 460; elide: Text.ElideRight; text: Switch.entry.saved ? Switch.made(Switch.entry.saved) : root.t.kanji ?? ""; color: "#0e0e0e"; font { pixelSize: 20; weight: Font.Medium } }
                 Rectangle { y: 146; width: parent.width; height: 6; color: "#0e0e0e" }
                 Rectangle {
                     y: 152
                     width: parent.width; height: 44
                     color: "#c6ff00"
-                    function neighbour(by) { const t = Switch.themes[(root.there + by + root.count) % root.count]; return Switch.number(t) + " " + t.name }
+                    function neighbour(by) { const t = Switch.mine[(root.there + by + root.count) % root.count]; return Switch.number(t) + " " + t.name }
                     Sign { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "◀ " + parent.neighbour(-1); color: "#0e0e0e"; font.pixelSize: 15 }
                     Sign { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: parent.neighbour(1) + " ▶"; color: "#0e0e0e"; font.pixelSize: 15 }
                 }
             }
             Column {
-                x: 1612; y: 662
-                width: 338
+                x: 1452; y: 662
+                width: 498
                 Mono { text: "// on arrival"; font.pixelSize: 14; bottomPadding: 10 }
                 Dashes { width: parent.width }
                 Item { width: 1; height: 14 }
@@ -292,7 +259,7 @@ Item {
                         required property var modelData
                         bottomPadding: 10
                         Mono { width: 92; text: parent.modelData[0]; lineHeightMode: Text.FixedHeight; lineHeight: 24 }
-                        Mono { width: 246; wrapMode: Text.Wrap; maximumLineCount: 5; elide: Text.ElideRight; text: parent.modelData[1]; color: "#e8e6df"; lineHeightMode: Text.FixedHeight; lineHeight: 24 }
+                        Mono { width: 406; wrapMode: Text.Wrap; maximumLineCount: 5; elide: Text.ElideRight; text: parent.modelData[1]; color: "#e8e6df"; lineHeightMode: Text.FixedHeight; lineHeight: 24 }
                     }
                 }
             }

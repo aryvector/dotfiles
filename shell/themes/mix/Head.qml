@@ -1,6 +1,6 @@
 import QtQuick
 
-// "// sound", at the other end how it stands, and a dashed rule under both. Something can be behind it.
+// "sound" in her hand, at the other end how it stands, over a dotted rule. Something can be behind it.
 Item {
     id: root
     required property var t
@@ -13,16 +13,16 @@ Item {
     signal clicked
     signal turned(int by)
     width: parent?.width ?? 0
-    height: 45
-    Mono { t: root.t; y: 12; text: "// " + root.text; color: root.c.muted; font { pixelSize: 15; letterSpacing: 1.2 } }
-    Mono { id: says; t: root.t; y: 12; anchors { right: parent.right; rightMargin: root.turns ? 76 : 0 } width: Math.min(implicitWidth, parent.width - 200); text: root.more + (root.opens ? " >" : ""); color: root.calm && !over.containsMouse ? root.c.muted : root.c.fg; font { pixelSize: 15; bold: over.containsMouse } }
+    height: 46
+    Hand { id: name; size: 14; y: 8; text: root.text; color: root.c.fg }
+    Mono { id: says; t: root.t; y: 11; anchors { right: parent.right; rightMargin: root.turns ? 80 : 0 } width: Math.min(implicitWidth, parent.width - name.width - 20 - anchors.rightMargin); text: root.more + (root.opens ? " >" : ""); color: over.containsMouse ? root.c.fg : root.c.muted }
     MouseArea { id: over; enabled: root.opens; anchors { fill: says; margins: -10 } hoverEnabled: true; onClicked: root.clicked() }
     Row {
         visible: root.turns
         anchors.right: parent.right
         y: 6
         spacing: 4
-        Repeater { model: [-1, 1]; Press { required property int modelData; t: root.t; c: root.c; calm: true; width: 30; height: 30; text: modelData < 0 ? "<" : ">"; onClicked: root.turned(modelData) } }
+        Repeater { model: [-1, 1]; Press { required property int modelData; t: root.t; c: root.c; width: 32; height: 32; onClicked: root.turned(modelData); Sign { anchors.centerIn: parent; name: modelData < 0 ? "left" : "arr"; ink: root.c.fg } } }
     }
-    Dashes { y: 44; width: parent.width; height: 1; color: root.c.line }
+    Dashes { y: 44; width: parent.width; height: 2; color: root.c.line }
 }

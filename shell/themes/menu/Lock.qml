@@ -108,7 +108,8 @@ Item {
                 font.pixelSize: 340
                 renderType: Text.CurveRendering   // the usual way rounds the corners at this size
                 textFormat: Text.StyledText
-                text: When.hour(clock.date, root.t.twelve) + `<font color="${root.t.dark.acc}">:</font>` + Qt.formatTime(clock.date, "mm") + (root.t.twelve ? `<font size="1"> ${When.half(clock.date, true)}</font>` : "")
+                text: When.hour(clock.date, root.t.twelve) + `<font color="${root.t.dark.acc}">:</font>` + Qt.formatTime(clock.date, "mm")
+                Display { t: root.t; anchors { left: parent.right; leftMargin: 20; baseline: parent.baseline } text: When.half(clock.date, root.t.twelve); color: root.t.dark.acc; font.pixelSize: 100 }
             }
         }
         Leaning {

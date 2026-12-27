@@ -1,12 +1,14 @@
 import QtQuick
+import QtQuick.Effects
 import qs.services
 
-// The second yes, for the VPN and for the power: a pink card. It stands away from the place that was clicked, so a double
-// click does not answer.
+// The second yes, for the VPN and for the power: a label of its own, away from the place that was clicked, so a double click
+// does not answer.
 Item {
     id: root
     required property var t
-    readonly property color ink: t.dark.ink
+    required property var c
+    property bool light: true
     readonly property var words: ({
         vpn: ["vpn off?", "your real address becomes visible at once.", "yes, turn it off"],
         suspend: ["sleep?", Switches.here.some(s => s.name === "awake" && s.on) ? "stay awake is on: the computer will refuse." : "the screen locks first.", "yes, sleep"],
@@ -15,30 +17,27 @@ Item {
         poweroff: ["shut down?", "what is not saved is lost, downloads stop.", "yes, shut down"]
     })[Switches.ask] ?? ["", "", ""]
     visible: Switches.ask !== ""
-    height: 170
+    height: 236
     MouseArea { anchors.fill: parent }
-    Rectangle { x: 8; y: 8; width: parent.width; height: parent.height; radius: 18; color: root.t.dark.ink }
-    Rectangle { anchors.fill: parent; radius: 18; color: root.t.dark.white }
-    Rectangle { anchors { fill: parent; margins: 5 } radius: 14; color: root.t.dark.pink; border { width: 3; color: root.ink } }
-    Blink { t: root.t; light: true; anchors { right: parent.right; rightMargin: 14 } y: -44; width: 92; mood: "alert" }
-    Mono { t: root.t; x: 26; y: 22; text: root.words[0]; color: root.ink; font { pixelSize: 26; bold: true } }
-    Mono { t: root.t; x: 26; y: 62; width: parent.width - 52; text: root.words[1]; color: root.ink; font.pixelSize: 15 }
+    RectangularShadow { anchors.fill: parent; offset.y: 8; blur: 22; color: "#7714183a" }
+    Rectangle { anchors.fill: parent; color: root.c.orange }
+    Slap { t: root.t; light: root.light; name: Switches.ask === "vpn" ? "vpn" : "night"; anchors.right: parent.right; anchors.rightMargin: 22; y: -20; width: 116; rotation: 7 }
+    Big { t: root.t; x: 30; y: 26; width: parent.width - 180; text: root.words[0]; color: root.c.ink; font.pixelSize: 40 }
+    Txt { t: root.t; x: 30; y: 88; width: parent.width - 60; text: root.words[1]; color: root.c.ink; wrapMode: Text.Wrap; maximumLineCount: 2 }
     Row {
-        x: 29; y: 108
-        spacing: 16
+        x: 30; y: 166
+        spacing: 12
         component Answer: Rectangle {
-            id: answer
+            id: key
             property string text
-            property bool strong: false
+            property bool on: false
             signal clicked
-            width: says.implicitWidth + 36; height: 38; radius: 19
-            readonly property bool full: strong !== over.containsMouse
-            color: full ? root.ink : root.t.dark.pink
-            border { width: 3; color: root.ink }
-            Mono { id: says; t: root.t; anchors.centerIn: parent; text: answer.text; color: answer.full ? root.t.dark.cream : root.ink; font { pixelSize: 15; bold: true } }
-            MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: answer.clicked() }
+            width: word.implicitWidth + 40; height: 48
+            color: on ? root.c.ink : root.c.paper
+            Txt { id: word; t: root.t; anchors.centerIn: parent; text: key.text; color: key.on ? root.c.paper : root.c.ink; font { pixelSize: 21; weight: Font.ExtraBold } }
+            MouseArea { anchors.fill: parent; onClicked: key.clicked() }
         }
-        Answer { text: "no · esc"; strong: true; onClicked: Switches.answer(false) }
-        Answer { text: root.words[2] + (root.width > 480 ? " · y" : ""); onClicked: Switches.answer(true) }
+        Answer { on: true; text: root.width > 460 ? "no, esc" : "no"; onClicked: Switches.answer(false) }
+        Answer { text: root.words[2] + (root.width > 460 ? ", y" : ""); onClicked: Switches.answer(true) }
     }
 }

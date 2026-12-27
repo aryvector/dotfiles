@@ -103,7 +103,8 @@ class Login:
             'PATH': f'{work}/bin:/usr/bin', 'XDG_RUNTIME_DIR': str(box), 'WAYLAND_DISPLAY': str(outer), 'GREETD_SOCK': str(box / 'greetd'),
             'HYPRLAND_NO_SD_VARS': '1', 'HYPRLAND_NO_SD_NOTIFY': '1', 'HYPRLAND_NO_SD_TARGET': '1',
             'DBUS_SESSION_BUS_ADDRESS': f'unix:path={nest}/bus', 'DBUS_SYSTEM_BUS_ADDRESS': f'unix:path={nest}/system-bus'}
-        self.run = subprocess.Popen(['bwrap', '--dev-bind', '/', '/', '--overlay-src', '/usr/share', '--overlay-src', work / 'share', '--ro-overlay', '/usr/share',
+        self.run = subprocess.Popen(['bwrap', '--dev-bind', '/', '/', '--tmpfs', '/tmp', '--bind', work, work,      # its own /tmp: with its own process ids it takes the X11 lock of the real desktop for a dead one and removes it
+            '--overlay-src', '/usr/share', '--overlay-src', work / 'share', '--ro-overlay', '/usr/share',
             '--ro-bind', work / 'sessions', '/usr/share/wayland-sessions', '--tmpfs', '/var/lib', '--bind', work / 'data', '/var/lib/aryshell-login',
             '--ro-bind', work / 'passwd', '/etc/passwd', '--ro-bind', work / 'vconsole.conf', '/etc/vconsole.conf', '--ro-bind', work / 'bin/systemctl', '/usr/bin/systemctl',
             '--unshare-pid', '--proc', '/proc', '--die-with-parent', '/usr/share/aryshell-login/start'], env=env, stdin=subprocess.DEVNULL, stdout=open(work / 'out', 'w'), stderr=subprocess.STDOUT, text=True, start_new_session=True)
@@ -243,6 +244,6 @@ for what, break_ in {'greeter.qml is broken': spoil('shell/greeter.qml'), 'LockS
     with Login(break_=break_) as l: check(f'{what}: the text login', (l.ended(45), l.text()), (True, TEXT))
     (work / 'bin/qs').unlink(missing_ok=True)
 with Login() as l:
-    l.up(); subprocess.run(['pkill', '-9', '-f', 'aryshell-login/hyprland.lua', '-U', str(os.getuid())])
+    l.up(); subprocess.run(['pkill', '-9', '-s', str(l.run.pid), '-f', 'aryshell-login/hyprland.lua'])
     check('Hyprland crashes later: the text login', (l.ended(), l.text()), (True, TEXT))
 print(f'{nestlib.failed} failed'); sys.exit(nestlib.failed > 0)

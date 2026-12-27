@@ -27,15 +27,15 @@ Column {
 
             Rectangle {
                 width: parent.width
-                height: entry.modelData.isSeparator ? 13 : 36
-                color: over.containsMouse && entry.modelData.enabled && !entry.modelData.isSeparator ? root.c.acc : "transparent"
-                readonly property color ink: !entry.modelData.enabled ? root.c.muted : over.containsMouse ? root.t.dark.onAcc : root.c.fg
+                height: entry.modelData.isSeparator ? 14 : 42
+                color: over.containsMouse && entry.modelData.enabled && !entry.modelData.isSeparator ? root.c.lit : "transparent"
+                readonly property color ink: !entry.modelData.enabled ? root.c.muted : over.containsMouse ? root.c.ink : root.c.fg
 
                 Rectangle {
                     visible: entry.modelData.isSeparator
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
-                    height: 1
+                    height: 2
                     color: root.c.line
                 }
                 Text {
@@ -45,15 +45,17 @@ Column {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: parent.ink
-                    font { family: root.t.fonts.mono; pixelSize: 15 }
+                    renderType: Text.NativeRendering
+                    font { family: root.t.fonts.mono; pixelSize: 22; hintingPreference: Font.PreferNoHinting }
                 }
                 Text {
                     id: mark
                     anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                    text: entry.modelData.hasChildren ? entry.open ? "−" : "+"
-                        : entry.modelData.buttonType === QsMenuButtonType.None ? "" : entry.modelData.checkState === Qt.Unchecked ? "□" : "■"
+                    text: entry.modelData.hasChildren ? entry.open ? "-" : "+"
+                        : entry.modelData.buttonType === QsMenuButtonType.None ? "" : entry.modelData.checkState === Qt.Unchecked ? "[ ]" : "[x]"
                     color: parent.ink
-                    font { family: root.t.fonts.mono; pixelSize: 15 }
+                    renderType: Text.NativeRendering
+                    font { family: root.t.fonts.mono; pixelSize: 22; hintingPreference: Font.PreferNoHinting }
                 }
                 MouseArea {
                     id: over

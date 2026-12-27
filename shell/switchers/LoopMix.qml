@@ -98,14 +98,15 @@ Item {
                     Item {
                         anchors { fill: parent; margins: 6 }
                         clip: true
-                        Piece { anchors.fill: parent; modelData: cell.modelData; part: row.modelData.key; small: row.modelData.key === "icons" }
+                        Piece { anchors.fill: parent; modelData: Switch.shown(cell.modelData, row.modelData.key); part: row.modelData.key; small: row.modelData.key === "icons" }
                     }
                     Mono { visible: !cell.has; anchors.centerIn: parent; text: "–"; color: "#555555" }
-                    Mono { visible: cell.has && row.modelData.key === "sounds"; anchors.centerIn: parent; text: cell.modelData.parts?.sounds?.[0] ?? ""; color: cell.on ? "#e8e6df" : "#8a8a8a" }
+                    Mono { visible: cell.has && row.modelData.key === "sounds"; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 8); elide: Text.ElideRight; text: cell.modelData.parts?.sounds?.[0] ?? ""; color: cell.on ? "#e8e6df" : "#8a8a8a" }
+                    Mono { anchors { left: parent.right; leftMargin: -parent.width / 2 + 12; top: parent.bottom; topMargin: 8 } text: cell.on ? Switch.which(Switch.giver(row.modelData.key), row.modelData.key) : ""; color: "#c6ff00"; font.pixelSize: 14 }
                     Rectangle { visible: cell.on; anchors { fill: parent; margins: -4 } color: "transparent"; border { width: 4; color: "#c6ff00" } }
                     Rectangle { visible: cell.on && cell.index !== root.own; anchors.horizontalCenter: parent.horizontalCenter; y: -17; width: 31; height: 31; radius: 16; color: "#0e0e0e"; border { width: 5; color: "#e8e6df" } }
                     Mono { visible: cell.on && cell.index !== root.own; x: cell.fromRight ? parent.width / 2 - 24 - width : parent.width / 2 + 24; y: -25; text: "transfer"; color: "#c6ff00"; font.pixelSize: 14 }
-                    TapHandler { enabled: cell.has; onTapped: { Switch.row = row.index; Switch.take(row.modelData.key, cell.modelData.id) } }
+                    TapHandler { enabled: cell.has; onTapped: { Switch.row = row.index; Switch.tap(row.modelData.key, cell.modelData.id) } }
                 }
             }
             Tags { visible: !row.part; x: 432; anchors.verticalCenter: parent.verticalCenter; at: row.index; times: ["none: a cut, 0 ms", "less: 300 ms", "full: the train passes, 900 ms"] }

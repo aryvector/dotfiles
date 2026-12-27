@@ -1,0 +1,7 @@
+/* wired: a terminal with a signal. Folders open with a sign, lines are lime. */
+.monaco-workbench {
+  --head: 400 13px var(--ui); --title: var(--muted); --before: "// "; --name: var(--muted); --onpick: var(--fg); --down: "-"; --right: "+"; --arrows: var(--ui);
+  --opened: var(--fg); --weight: 400; --between: var(--seam); --onbar: var(--muted); --branch: var(--acc); --cast: 8px 8px 0 {{f58}}; --hot: {{select}}; --onhot: var(--fg);
+}
+.monaco-workbench .part.statusbar .statusbar-item[id="status.scm.0"] { font-weight: 400; }
+.monaco-workbench :is(.quick-input-list, .suggest-widget, .workbench-suggest-widget) .monaco-list-row.focused { box-shadow: inset 3px 0 var(--acc); }

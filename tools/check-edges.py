@@ -3,7 +3,7 @@ switcher, and a notification that gets another title. Usage: NEST=... tools/nest
 import subprocess, sys, time
 from nestlib import active, check, hypr, inside, keys, shells, submap, tools
 
-CLOSES = ('sticker', 'torn', 'closedown', 'ink', 'mix', 'wired')     # a middle click on a window in the switcher closes it
+CLOSES = ('sticker', 'torn', 'closedown', 'ink', 'mix', 'wired', 'samurai', 'plush', 'jam')     # a middle click on a window in the switcher closes it
 def layer(name): return f'namespace: aryshell-{name}' in inside('hyprctl', 'layers')
 def go(space): inside('hyprctl', 'dispatch', f'hl.dsp.focus({{ workspace = "{space}" }})'); time.sleep(.3)
 def classes(): return sorted(w['class'] for w in hypr('clients'))

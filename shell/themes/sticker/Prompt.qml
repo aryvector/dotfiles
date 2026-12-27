@@ -5,8 +5,8 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 
-// A program asks for the password. Above everything else, and notes wait until it is gone. What is typed goes to
-// polkit and nowhere else, and the field is emptied at once.
+// A program asks for the password: somebody has to sign for the parcel. Every letter is a sticker. Above everything else, and notes wait until it is gone.
+// What is typed goes to polkit and nowhere else, and the field is emptied at once.
 PanelWindow {
     id: root
     required property var t
@@ -18,7 +18,6 @@ PanelWindow {
         input.clear();
         if (flow) screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
     }
-
     function cancel() {
         input.clear();
         flow?.cancelAuthenticationRequest();
@@ -27,53 +26,39 @@ PanelWindow {
     visible: !!flow
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    implicitWidth: 788 * unit
-    implicitHeight: (card.height + 112) * unit
+    implicitWidth: 820 * unit
+    implicitHeight: (card.height + 60) * unit
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "aryshell-prompt"
 
     Item {
-        width: 788
-        height: card.height + 112
         scale: root.unit
         transformOrigin: Item.TopLeft
-        Card {
+        Label {
             id: card
-            y: 102
-            width: 780; height: words.height + 300
+            x: 24; y: 16
+            width: 772; height: field.y + 238
             t: root.t; c: root.c
-            shadow: root.t.dark.acc
-            head: root.flow?.isResponseRequired ? "a program asks" : "checking"
-            fact: "polkit"
+            coded: true
+            title: root.flow?.isResponseRequired ? "sign for this" : "one moment"
             Column {
                 id: words
-                x: 6
-                width: 720
-                spacing: 8
-                Mono { t: root.t; text: "and the password is?"; color: root.c.fg; font { pixelSize: 26; bold: true } }
-                Serif {
-                    t: root.t
-                    width: parent.width
-                    text: Notifs.clean(root.flow?.message ?? "", 300)
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 4
-                    color: root.c.fg
-                    font.pixelSize: 20
-                }
-                Mono { t: root.t; width: parent.width; text: (root.flow?.selectedIdentity?.displayName ?? "") + " · " + (root.flow?.actionId ?? ""); color: root.c.muted; font.pixelSize: 14 }
+                x: 30; y: 88
+                width: parent.width - 60
+                spacing: 6
+                Txt { t: root.t; width: parent.width; text: Notifs.clean(root.flow?.message ?? "", 300); wrapMode: Text.Wrap; maximumLineCount: 4; color: root.c.fg; font.pixelSize: 24 }
+                Txt { t: root.t; width: parent.width; text: "for " + (root.flow?.selectedIdentity?.displayName ?? "") + ", " + (root.flow?.actionId ?? ""); color: root.c.muted; font.pixelSize: 18 }
             }
             Rectangle {
                 id: field
-                x: 6; y: words.height + 26
-                width: 720; height: 88
-                radius: 44
-                color: root.c.bg
-                border { width: 4; color: root.c.edge }
+                x: 20; y: words.y + words.height + 22
+                width: parent.width - 40; height: 96
+                color: root.c.ghost
                 TextInput {
                     id: input
-                    x: 36
-                    width: parent.width - 72; height: parent.height
+                    x: 18
+                    width: parent.width - 36; height: parent.height
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
                     focus: true
@@ -83,9 +68,10 @@ PanelWindow {
                     passwordMaskDelay: 0
                     passwordCharacter: "●"
                     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhHiddenText | Qt.ImhNoPredictiveText
-                    color: root.c.accText
-                    cursorDelegate: Rectangle { y: 22; width: 6; height: 44; radius: 3; color: root.c.edge; visible: input.activeFocus }
-                    font { family: root.t.fonts.mono; pixelSize: 28; letterSpacing: 8 }
+                    color: root.flow?.responseVisible ? root.c.fg : "transparent"
+                    selectionColor: "transparent"; selectedTextColor: color
+                    cursorDelegate: Rectangle { y: 22; width: 5; height: 52; color: root.c.fg; visible: input.activeFocus && !!root.flow?.responseVisible }
+                    font { family: root.t.fonts.text; pixelSize: 30 }
                     onAccepted: {
                         if (!root.flow?.isResponseRequired) return;
                         root.flow.submit(text);
@@ -93,23 +79,23 @@ PanelWindow {
                     }
                     Keys.onEscapePressed: root.cancel()
                 }
+                // One for each letter, up to the edge: after that nobody can count them.
+                Slaps { visible: !root.flow?.responseVisible; t: root.t; x: 14; anchors.verticalCenter: parent.verticalCenter; count: input.length; most: 8; ink: root.c.fg }
+                Txt { t: root.t; visible: !input.text; x: 34; anchors.verticalCenter: parent.verticalCenter; text: "the password"; color: root.c.muted; font.pixelSize: 25 }
             }
-            Mono {
+            Txt {
                 t: root.t
-                x: 12; y: field.y + 100
-                width: 700
-                text: Notifs.clean(root.flow?.supplementaryMessage || (root.flow?.failed ? "that was not right, try again" : ""), 200)
-                color: root.c.pinkText
-                font { pixelSize: 15; bold: true }
+                x: 30; y: field.y + 106; width: parent.width - 60
+                text: Notifs.clean(root.flow?.supplementaryMessage || (root.flow?.failed ? "that was not it, once more" : ""), 200)
+                color: root.c.accText
+                font { pixelSize: 21; weight: Font.ExtraBold }
             }
             Row {
-                x: 9; y: field.y + 136
-                spacing: 16
-                Pill { t: root.t; c: root.c; height: 44; size: 15; text: "enter · allow"; on: true; button: true; onClicked: input.accepted() }
-                Pill { t: root.t; c: root.c; height: 44; size: 15; text: "esc · cancel"; button: true; onClicked: root.cancel() }
+                x: 20; y: field.y + 158
+                spacing: 12
+                Key { t: root.t; c: root.c; width: 410; height: 56; size: 23; on: true; text: "sign, enter"; onClicked: input.accepted() }
+                Key { t: root.t; c: root.c; width: 310; height: 56; size: 23; text: "no, esc"; onClicked: root.cancel() }
             }
         }
-        Tape { x: 96; y: 84; width: 150; rotation: -3; color: root.t.dark.pink }
-        Blink { t: root.t; light: Look.light; x: 620; y: 3; width: 116; mood: root.flow?.failed && !input.text ? "sad" : input.text ? "alert" : "look" }
     }
 }

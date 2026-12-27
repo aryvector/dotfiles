@@ -9,6 +9,8 @@ Singleton {
     readonly property bool here: Switches.tools.includes("checkupdates")
     property var list: []          // { name, from, to }
     property string state: ""      // "", "failed" or "known"
+    // The kernel, the drivers and what runs since the start change only with a restart.
+    readonly property bool restart: list.some(one => /^(linux(-(?!headers|docs|firmware|api).+)?|systemd|glibc|nvidia.*|mesa|hyprland|amd-ucode|intel-ucode)$/.test(one.name) && !/-(headers|docs)$/.test(one.name))
     readonly property bool busy: ask.running
     property real at: 0
 

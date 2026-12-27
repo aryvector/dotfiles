@@ -230,7 +230,7 @@ PanelWindow {
                 x: 32; y: 24; spacing: 24
                 M { id: name; text: "// tactical map"; font { pixelSize: 20; bold: true } }
                 Dim {
-                    readonly property var all: Hyprland.toplevels.values
+                    readonly property var all: Windows.all
                     readonly property int loose: all.filter(w => w.lastIpcObject.floating).length
                     anchors.baseline: name.baseline
                     text: `${Windows.teams.length} sectors · ${all.length} ${all.length === 1 ? "window" : "windows"}` + (loose ? ` · ${loose} floating` : "")
@@ -298,7 +298,7 @@ PanelWindow {
             // ---------- windows
             Repeater {
                 id: windows
-                model: ScriptModel { values: root.open ? Hyprland.toplevels.values.filter(w => w.workspace) : [] }
+                model: ScriptModel { values: root.open ? Windows.all.filter(w => w.workspace) : [] }
                 Rectangle {
                     id: win
                     required property var modelData

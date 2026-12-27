@@ -12,7 +12,7 @@ Rectangle {
     width: parent?.width ?? 0
     height: 46
     color: on ? s.acc : lit ? s.fg : s.card
-    Dela { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 42 - about.width; elide: Text.ElideRight; s: root.s; color: root.on ? root.s.black : root.lit ? root.s.bg : root.s.fg; font.pixelSize: 18; text: root.text }
+    Dela { x: 14; head: true; font.family: root.s.hand; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 42 - about.width; elide: Text.ElideRight; s: root.s; color: root.on ? root.s.black : root.lit ? root.s.bg : root.s.fg; font.pixelSize: 20; text: root.text }
     Mono { id: about; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } s: root.s; color: root.on ? root.s.black : root.lit ? root.s.bg : root.s.muted; font.pixelSize: 15; text: root.note }
     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: root.clicked() }
 }

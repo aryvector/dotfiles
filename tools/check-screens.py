@@ -53,7 +53,7 @@ for theme in themes:
             if now != before: break
         keys('wheel:-1', 'wait:400')
         other = SECOND if screen == FIRST else FIRST
-        several = len([w for w in hypr('workspaces') if w['monitor'] == screen]) > 1
+        several = any(w['windows'] and w['id'] != before[screen] for w in hypr('workspaces') if w['monitor'] == screen)
         check(said(f'the wheel on the bar of {screen} turns that one alone'), (now[screen] != before[screen], now[other] == before[other], spaces()[other] == before[other]), (several, True, True))
     # One goes and comes back.
     second('off'); check(said('one screen left'), (on('bar'), on('desktop')), ([FIRST], [FIRST]))

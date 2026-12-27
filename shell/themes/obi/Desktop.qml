@@ -131,6 +131,7 @@ PanelWindow {
             }
             Mono {
                 t: root.t; x: 120; y: parent.height - 58
+                visible: Windows.empty.includes(root.modelData?.name)      // else the strip lies over it
                 textFormat: Text.StyledText
                 text: [system.name, "hyprland", system.up].filter(s => s).join(" · ") + (Updates.list.length ? ` · <font color="${root.c.acc}">${Updates.list.length} update${Updates.list.length === 1 ? "" : "s"}</font> waiting` : "")
                 color: root.c.muted
@@ -157,14 +158,14 @@ PanelWindow {
             anchors.fill: parent
             visible: !root.shown
             Serif {
-                t: root.t; x: 24; y: 10
+                t: root.t; x: 16; y: 3
                 text: root.here ? "Part " + Windows.called(root.here) : ""
                 color: root.c.muted
                 font { pixelSize: 17; italic: true }
             }
             Mono {
-                t: root.t; y: 5
-                anchors { right: parent.right; rightMargin: 56 }
+                t: root.t; y: 1
+                anchors { right: parent.right; rightMargin: 36 }
                 readonly property int count: root.here?.windows.length ?? 0
                 text: count === 1 ? "1 chapter" : count + " chapters"
                 color: root.c.muted
@@ -172,7 +173,7 @@ PanelWindow {
             }
             // Printers' crop marks: where the page would be cut.
             Repeater {
-                model: [[8, 34], [parent.width - 48, 34], [8, parent.height - 68], [parent.width - 48, parent.height - 68]]
+                model: [[8, 26], [parent.width - 30, 26], [8, parent.height - 50], [parent.width - 30, parent.height - 50]]
                 Item {
                     required property var modelData
                     required property int index
@@ -233,7 +234,7 @@ PanelWindow {
                     required property var modelData
                     readonly property bool on: modelData.id === root.here?.id
                     anchors.right: parent.right
-                    width: on || over.containsMouse ? 50 : 40
+                    width: on || over.containsMouse ? 30 : 25
                     height: 36 + (ticks.count ? 3 + 9 * ticks.count : 0)
                     color: root.c.card
                     border { width: 1; color: on ? root.c.rule : root.c.tab }

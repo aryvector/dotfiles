@@ -102,8 +102,8 @@ Item {
                 Mono { id: day; anchors.centerIn: parent; s: root.s; color: root.s.bg; font { pixelSize: 16; bold: true; letterSpacing: 0.96 } text: When.date(clock.date, "ddd d MMM yyyy", root.t.monthFirst).toLowerCase() }
             }
         }
-        Inked { id: hour; x: 70; y: 150; s: root.s; size: 230; edge: 12; drop: 14; text: When.hour(clock.date, root.t.twelve) + Qt.formatTime(clock.date, ":mm") }
-        Inked { visible: text; x: hour.x + hour.width + 34; y: 176; s: root.s; size: 64; edge: 7; text: When.half(clock.date, root.t.twelve) }
+        Inked { id: hour; x: 70; y: 126; s: root.s; size: 300; edge: 12; drop: 14; text: When.hour(clock.date, root.t.twelve) + Qt.formatTime(clock.date, ":mm") }
+        Inked { visible: text; x: hour.x + hour.width + 34; y: 176; s: root.s; size: 84; edge: 7; text: When.half(clock.date, root.t.twelve) }
 
         Column {
             x: 80; y: 470

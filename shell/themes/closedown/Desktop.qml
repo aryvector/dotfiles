@@ -148,8 +148,8 @@ PanelWindow {
                 x: card.middle - 240; y: card.centre + card.radius - 80
                 width: 480; height: 96
                 color: root.light ? "#0d0f0b" : "#000000"
-                Mono { id: brand; t: root.t; x: (parent.width - width - 26) / 2; y: 4; height: 56; text: Quickshell.env("USER") + "/index"; color: "#e9eddc"; font { pixelSize: 44; bold: true } }
-                Mono { t: root.t; anchors { left: brand.right; top: brand.top } height: 56; text: "_"; color: root.t.dark.acc; font { pixelSize: 44; bold: true } }
+                Mono { id: brand; t: root.t; x: (parent.width - width - 26) / 2; y: 4; height: 56; text: Quickshell.env("USER") + "/index"; color: "#e9eddc"; font { pixelSize: Math.min(44, 434 / 0.6 / text.length); bold: true } }
+                Mono { t: root.t; anchors { left: brand.right; top: brand.top } height: 56; text: "_"; color: root.t.dark.acc; font: brand.font }
                 Mono { t: root.t; anchors.horizontalCenter: parent.horizontalCenter; y: 60; height: 28; width: Math.min(implicitWidth, 470); color: "#e9eddc"; font.pixelSize: 20
                     // The bar is not there to say it.
                     text: [Windows.called(root.here), Pomodoro.begun ? Pomodoro.name + " " + Pomodoro.time : "", Switches.here.some(s => s.name === "awake" && s.on) ? "stays awake" : "", Battery.here ? "bat " + Battery.level + "%" : ""].filter((x, i) => x || !i).concat(Pomodoro.begun || Switches.here.some(s => s.name === "awake" && s.on) || Battery.here || root.lying ? [] : ["nothing open"]).join(" · ") }
@@ -170,7 +170,7 @@ PanelWindow {
                         x: -width / 2
                         width: words.contentWidth + 36; height: words.contentHeight + 14
                         color: root.light ? "#0d0f0b" : "#000000"
-                        Mono { id: words; t: root.t; anchors.centerIn: parent; width: Math.min(implicitWidth, 860); horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: "#e9eddc" }
+                        Mono { id: words; t: root.t; anchors.centerIn: parent; width: 860; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; color: "#e9eddc" }
                     }
                     Caption { y: -106 - height; text: Lyrics.line || "[music]"; ink: Lyrics.line ? "#e9eddc" : root.t.dark.muted; rows: 2; font { pixelSize: 38; bold: true } }
                     Caption { y: -98; text: Lyrics.next; ink: root.t.dark.muted; rows: 1; font.pixelSize: 22 }
@@ -184,8 +184,9 @@ PanelWindow {
                 readonly property var sun: now ? [["sunrise", now.daily.sunrise[0]], ["sunset", now.daily.sunset[0]], ["sunrise", now.daily.sunrise[1]]].find(s => new Date(s[1]) > clock.date) : null
                 x: page.first; y: page.tall ? 60 : 52
                 head: Look.shows("weather") ? "outside" : "to do"
+                // Text shows the first of the versions between \u009c that fits.
                 note: !Look.shows("weather") ? Todo.tasks.length ? Todo.tasks.length + " open" : ""
-                    : sun ? `${sun[0]} ${Settings.time(new Date(sun[1]))} · ${root.until(new Date(sun[1]))} of ${sun[0] === "sunrise" ? "night" : "day"} left` : now ? "" : Weather.place ? "no answer yet" : "click to set your town"
+                    : sun ? [` of ${sun[0] === "sunrise" ? "night" : "day"}`, ""].map(what => `${sun[0]} ${Settings.time(new Date(sun[1]))} · ${root.until(new Date(sun[1]))}${what} left`).join("\u009c") : now ? "" : Weather.place ? "no answer yet" : "click to set your town"
                 Anton {
                     id: sky
                     visible: Look.shows("weather")
@@ -277,7 +278,7 @@ PanelWindow {
                 visible: Look.shows("music")
                 x: page.second; y: page.tall ? 60 : 52
                 head: Media.player ? Media.playing ? "playing" : "paused" : "sound"
-                note: [Media.player ? (Media.player.identity ?? "").toLowerCase() : "", Audio.speaker ? Audio.muted ? "muted" : "vol " + Audio.volume : ""].filter(x => x).join(" · ")
+                note: [Media.player ? Notifs.clean(Media.player.identity ?? "", 24).toLowerCase() : "", Audio.speaker ? Audio.muted ? "muted" : "vol " + Audio.volume : ""].filter(x => x).join(" · ")
                 Anton {
                     t: root.t
                     y: 34
@@ -338,7 +339,7 @@ PanelWindow {
                         readonly property var rows: [
                             ["cpu", Stats.cpu / 100, `${Math.round(Stats.cpu)}%` + (isNaN(Stats.cpuHeat) ? "" : ` · ${Math.round(Stats.cpuHeat)}°`)],
                             ["gpu", Stats.gpu / 100, `${Math.round(Stats.gpu)}%` + (isNaN(Stats.gpuHeat) ? "" : ` · ${Math.round(Stats.gpuHeat)}°`)],
-                            ["mem", Stats.memory / Stats.memoryAll, `${Stats.memory.toFixed(1)} / ${Math.floor(Stats.memoryAll)} gb`],
+                            ["mem", Stats.memory / Stats.memoryAll, `${Stats.memory.toFixed(Stats.memoryAll < 100 ? 1 : 0)} / ${Math.floor(Stats.memoryAll)} gb`],
                             ["net", Net.rate / 12.5, Net.online ? `↓ ${Net.rate} mb/s` : "off"]     // the whole wedge is 100 mbit
                         ].map(m => isNaN(m[1]) ? [m[0], 0, "–"] : m)
                         model: rows.length      // a number: a meter stays while its words change
@@ -378,8 +379,8 @@ PanelWindow {
             readonly property var w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
             t: root.t; c: root.c; light: root.light
             visible: !!w && !root.shown
-            x: at.x - 3; y: at.y - 35
-            width: at.w + 6
+            x: at.x - 3; y: at.y - 30
+            width: at.w + 6; height: 27
             on: w === Windows.front
             mark: at.n
             seed: at.x + 137 * at.n
@@ -391,7 +392,7 @@ PanelWindow {
     // Where the tape switches heads: the last lines of the picture, in the gap above the bar.
     Image {
         visible: !root.shown && root.tiled
-        x: 0; y: root.height - Math.round(40 * Math.min(root.height / 1440, root.width / 2000)) - 9
+        x: 0; y: root.height - Math.round(36 * Math.min(root.height / 1440, root.width / 2000)) - 9
         width: root.width; height: 9
         source: root.t.dir + "art/switch.png"
         fillMode: Image.Tile

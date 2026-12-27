@@ -1,0 +1,23 @@
+/* samurai: everything leans like the cut. */
+.monaco-workbench { --explorer: 12px; --lift: 0px; --close: 1; --now: {{acc|mix bg 88}}; --before: "// "; --stripe: none; --opened: var(--fg); }
+/* a file is a leaning mark, blue for code; a folder has only its arrow */
+.monaco-workbench .monaco-icon-label.file-icon::before { background: var(--muted) !important; width: 5px !important; height: 12px !important; margin: 5px 10px 0 2px; transform: skewX(-6deg); mask: none; }
+.monaco-workbench .monaco-icon-label:is(.js-ext-file-icon, .ts-ext-file-icon, .tsx-ext-file-icon, .jsx-ext-file-icon, .py-ext-file-icon, .qml-ext-file-icon, .c-ext-file-icon, .cpp-ext-file-icon, .h-ext-file-icon, .hpp-ext-file-icon, .rs-ext-file-icon, .go-ext-file-icon, .lua-ext-file-icon, .sh-ext-file-icon, .fish-ext-file-icon, .css-ext-file-icon, .html-ext-file-icon, .glsl-ext-file-icon, .frag-ext-file-icon)::before { background: {{cyan}} !important; }
+.monaco-workbench .monaco-icon-label.folder-icon::before { display: none !important; }
+.monaco-workbench .explorer-folders-view .monaco-tl-twistie.collapsible::before { content: ""; width: 8px; height: 8px; background: var(--acc); clip-path: polygon(0 10%, 100% 10%, 50% 95%); }
+.monaco-workbench .explorer-folders-view .monaco-tl-twistie.collapsible.collapsed::before { background: var(--muted); clip-path: polygon(15% 0, 95% 50%, 15% 100%); }
+.monaco-workbench .part.sidebar .monaco-list-row.selected { background: {{accText|mix bg 78}} !important; color: var(--fg) !important; font-weight: 700; box-shadow: inset 4px 0 {{acc}}; clip-path: polygon(0 0, calc(100% - 6px) 0, calc(100% - 16px) 100%, 0 100%); }
+.monaco-workbench .part.sidebar .monaco-list-row.selected :is(.label-name, .label-description, .monaco-icon-label, .codicon) { color: var(--fg) !important; }
+.monaco-workbench .part.sidebar .monaco-list-row.selected .monaco-icon-label::after { color: var(--amber) !important; }
+.monaco-workbench .part.sidebar .monaco-list-row.selected .monaco-icon-label.file-icon::before { background: {{cyan}} !important; }
+.monaco-workbench .part.sidebar > .header-or-footer .action-item.checked > .active-item-indicator { display: none; }
+.monaco-workbench .part.sidebar > .header-or-footer .action-item.checked > .action-label { color: var(--acc) !important; }
+.monaco-workbench .tabs-container .tab { padding: 0 10px 0 14px !important; }
+.monaco-workbench .tabs-container .tab:is(.active, .active.selected) { clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); padding-right: 18px !important; }
+.monaco-workbench .minimap { background: {{bg|mix fg 4}}; }
+.monaco-workbench.vs-dark .monaco-editor .cursor { width: 8px !important; background: #c6ff00 !important; mix-blend-mode: difference; }
+.monaco-workbench .monaco-editor .line-numbers.active-line-number { font-weight: 700; }
+.monaco-workbench .part.statusbar .left-items .statusbar-item { margin: 0 0 0 -8px !important; padding: 0 12px 0 14px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.monaco-workbench .part.statusbar .left-items .statusbar-item:first-child { margin-left: 0 !important; background: {{acc}} !important; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.monaco-workbench .part.statusbar .left-items .statusbar-item:first-child * { color: {{onSelect}} !important; font-weight: 700; }
+.monaco-workbench .part.statusbar .left-items .statusbar-item[id="status.scm.0"] { background: {{line|mix bg 25}} !important; }

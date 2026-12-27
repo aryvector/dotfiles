@@ -1,0 +1,9 @@
+/* jam: a page of the breakfast menu. Heads painted with a brush, the chosen line spread with jam, a foot of chocolate. */
+.monaco-workbench {
+  --text: 14px; --foot: 13px; --head: 400 18px/22px var(--display); --heads: 400 13px/18px var(--display); --seam: transparent; --name: var(--fg); --now: {{raised}};
+  --row: inset(0 8px round 9px); --tab: inset(5px 6px 0 3px round 13px 13px 0 0);
+  --file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5h8l4 4v13H6zM14 3.5v4h4'/%3E%3C/svg%3E"); --sign: 17px;
+  --folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8h10l1 3v8.5H6V11zM8 4.5h8V8H8zM6 14h12'/%3E%3C/svg%3E");
+}
+/* its letters have one weight: a thin line round them makes the bold one */
+.monaco-workbench :is(.tab.active .label-name, .statusbar-item[id="status.scm.0"], .part.panel .action-item.checked .action-label) { -webkit-text-stroke: .5px currentColor; }

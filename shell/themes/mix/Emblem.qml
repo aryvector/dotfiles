@@ -3,8 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import qs.services
 
-// An app as one koma: an ink square with the app in paper. Lit, its ground is red. Programs without a drawing of ours
-// bring their own icon, forced to paper.
+// An app on a pixel plate, lit when it is on. Programs without a drawing of ours bring their own icon, in the blues of the theme.
 Item {
     id: root
     required property var t
@@ -23,15 +22,15 @@ Item {
     Rectangle {
         visible: !root.app.emblem
         anchors.fill: parent
-        color: root.on ? root.t.dark.acc : root.t.dark.bg
-        border { width: Math.max(1, root.width / 32); color: root.t.dark.fg }
+        color: root.on ? root.t.dark.lit : root.t.dark.bg
+        border { width: Math.max(1, Math.round(root.width / 32)); color: root.t.dark.acc }
         Image {
             id: icon
             anchors { fill: parent; margins: parent.width * 0.17 }
             source: root.app.source ?? (root.app.icon ? Quickshell.iconPath(root.app.icon, true) : "")
             sourceSize: Qt.size(width, height)
-            layer { enabled: true; effect: MultiEffect { saturation: -1; brightness: 0.25; colorization: 0.5; colorizationColor: root.t.dark.fg } }
+            layer { enabled: true; effect: MultiEffect { saturation: -1; brightness: 0.25; colorization: 0.5; colorizationColor: root.on ? root.t.dark.deep : root.t.dark.acc } }
         }
-        Mono { visible: !icon.source.toString(); t: root.t; anchors.centerIn: parent; text: root.app.name[0]?.toLowerCase() ?? ""; color: root.t.dark.fg; font { pixelSize: parent.height * 0.6; bold: true } }
+        Hand { size: root.width < 44 ? 14 : 24; visible: !icon.source.toString(); anchors.centerIn: parent; text: root.app.name[0] ?? ""; color: root.on ? root.t.dark.ink : root.t.dark.fg }
     }
 }

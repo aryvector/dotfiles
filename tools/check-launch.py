@@ -11,7 +11,7 @@ home = Path(os.environ.get('NEST_HOME') or sys.exit('set NEST_HOME to the folder
 if home == Path(os.path.expanduser('~')).resolve(): sys.exit('NEST_HOME must not be your own home folder')
 data, started, log = home / '.local/share', nest / 'started', nest / 'aryshell/log'
 CODES = {'=': ['code:13'], '>': ['+shift', 'code:52', '-shift'], '.': ['code:52'], '-': ['code:12'], '0': ['code:11'], ' ': ['space'], '*': ['+shift', '8', '-shift'],
-         '+': ['+shift', 'code:13', '-shift'], '(': ['+shift', '9', '-shift'], ')': ['+shift', 'code:11', '-shift'], "'": ['code:40'], ';': ['code:39'], '$': ['+shift', '4', '-shift']}
+         '+': ['+shift', 'code:13', '-shift'], ':': ['+shift', 'code:39', '-shift'], '(': ['+shift', '9', '-shift'], ')': ['+shift', 'code:11', '-shift'], "'": ['code:40'], ';': ['code:39'], '$': ['+shift', '4', '-shift']}
 
 def wait(test, seconds=5):
     end = time.time() + seconds
@@ -64,7 +64,7 @@ opened(); keys('esc'); check('Esc closes it', state()['open'], False)
 check('the window has the focus back', active(), 'typing')
 opened(); keys('at:2300,1350', 'click'); check('a click beside it closes it', state()['open'], False); keys('at:1800,1300')
 note = inside('notify-send', '-p', '-u', 'critical', 'it stands'); time.sleep(.6)
-keys('at:1000,27'); opened(); keys('esc'); check('it has the keys with the pointer on the bar and a critical notification too', state()['open'], False); keys('at:1800,1300')
+keys('at:1000,22'); opened(); keys('esc'); check('it has the keys with the pointer on the bar and a critical notification too', state()['open'], False); keys('at:1800,1300')
 inside('busctl', '--user', 'call', 'org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications', 'CloseNotification', 'u', note)
 opened(); keys('+super', 'a', '-super', 'wait:200'); check('Super+A opens the bell instead', (state()['open'], 'aryshell-popout' in layers()), (False, True)); keys('esc')
 s = opened('zz'); keys('esc'); check('it starts empty every time', (s['query'], opened()['query']), ('zz', '')); keys('esc')
@@ -129,7 +129,22 @@ sums = {'2*(3+4)^2': '98', '-2^2': '-4', '2^-1': '0.5', '200+10%': '220', '15% *
         'round(2.6)': '3', '100*50%+1': '51', '1/0': '', '2+': '', '(2': '', '2 2': '', '3!': '', 'constructor(1)': '', 'alert(1)': '', '(' * 5000: ''}
 got = {text: inside('qs', '-c', 'aryshell', 'ipc', 'call', 'command', 'sum', '--', text) for text in sums}
 check('more sums, and what is none', {t[:20]: g for t, g in got.items() if g != sums[t]}, {})
+units = {'72 f in c': '22.222222 c', '-40 f to c': '-40 c', '5 miles in km': '8.04672 km', '3 lb in kg': '1.3607771 kg', '2 gb in mb': '2000 mb', '6 feet in cm': '182.88 cm', '12 in in ft': '1 ft', '60 mph in km/h': '96.56064 km/h',
+        '90 min in h': '1.5 h', '(2+3) km in m': '5000 m', '2,5 l in ml': '2500 ml', '20°c in °f': '68 f', '3 in 1': '', 'notes in c': '', '5 km in kg': '', '5 constructor in km': '', 'e m in cm': ''}
+got = {text: inside('qs', '-c', 'aryshell', 'ipc', 'call', 'command', 'sum', '--', text) for text in units}
+check('units, and what is none', {t: g for t, g in got.items() if g != units[t]}, {})
+opened('5 miles in km', 'enter', 'wait:300'); check('Enter copies the number', clipboard(), '8.04672')
 s = opened('=qt.quit()'); check('no code runs', (s['rows'], s['open']), (0, True)); keys('esc')
+
+# ---- a timer, a task, an emoji
+for text, want in ('10 min', True), ('1h30', True), ('timer 10', True), ('10', False), ('7 zip', False), ('5 km in m', False): s = opened(text, 'wait:300'); check('a timer: ' + text, 'timer' in s['listed'], want); keys('esc')
+opened('10 min', 'enter', 'wait:200'); check('it runs', state()['said'][:12], 'timer: runs,'); opened('>timer', 'enter')
+todo = data / 'aryshell/todo.txt'; lines = lambda: [l for l in todo.read_text().split('\n') if l] if todo.exists() else []
+before = lines(); opened('+', 'enter', 'wait:300'); keys('esc'); check('+ alone writes nothing', lines(), before)
+s = opened('+ 2031-05-06 18:00 call mika'); check('a task, and nothing else', s['listed'], ['task']); keys('enter', 'wait:300'); check('is on the list', lines(), [*before, '2031-05-06 18:00 call mika'])
+s = opened(':cat'); check('emoji', all(i.startswith('emoji:') for i in s['listed']) and s['rows'] > 5, True); keys('enter', 'wait:300'); check('Enter copies the sign', clipboard(), s['id'][6:]); cat = s['id']
+s = opened(':qqqq'); check('none with that name', s['rows'], 0); keys('esc'); s = opened('cat'); check('no emoji without the :', [i for i in s['listed'] if i.startswith('emoji:')], []); keys('esc')
+keys('+super', 'code:52', '-super', 'wait:400'); s = state(); check('Super+. opens them, the last one first', (s['open'], s['query'], s['listed'][0]), (True, ':', cat)); keys('esc')
 
 # ---- clipboard
 inside('qs', '-c', 'aryshell', 'ipc', 'call', 'clipboard', 'forget'); before = clips()
@@ -150,11 +165,11 @@ inside('qs', '-c', 'aryshell', 'ipc', 'call', 'clipboard', 'forget'); check('for
 s = opened('', '+ctrl', 'k', '-ctrl', 'wait:500'); binds = [b for b in hypr('binds') if not b['submap']]
 shown = sum(int(m[2]) - int(m[1]) + 1 if (m := re.search(r'(\d) to (\d) =', n)) else 1 for n in s['notes'])
 check('Ctrl+K: every key Hyprland has', (s['tab'], shown), ('keys', len([b for b in binds if b['description'] or not b['non_consuming']])))
-check('with its name and what it does', 'super + space = launcher: apps, windows, files, games, sums, settings' in s['notes'], True)
+check('with its name and what it does', 'super + space = launcher: apps, windows, files, games, sums, emoji, timers, settings' in s['notes'], True)
 check('none without words, none with raw ones', [n for n in s['notes'] if n.endswith('= ') or re.search(r'\bnil\b|hyprctl|noctalia|wpctl', n)], []); keys('esc')
 
 # ---- commands
-s = opened('>'); check('> lists the commands', s['listed'], ['do:' + c for c in ('lock', 'light', 'dark', 'wi-fi', 'bluetooth', 'do not disturb', 'night light', 'stay awake', 'volume mute', 'brightness up', 'brightness down', 'timer', 'screenshot', 'record', 'copy text', 'wallpaper', 'theme', 'settings', 'sleep', 'log out', 'restart', 'shut down')]); keys('esc')
+s = opened('>'); check('> lists the commands', s['listed'], ['do:' + c for c in ('lock', 'light', 'dark', 'wi-fi', 'bluetooth', 'do not disturb', 'night light', 'stay awake', 'volume mute', 'brightness up', 'brightness down', 'timer', 'screenshot', 'record', 'colour', 'emoji', 'copy text', 'wallpaper', 'theme', 'settings', 'sleep', 'log out', 'restart', 'shut down')]); keys('esc')
 quiet = lambda: json.loads(inside('qs', '-c', 'aryshell', 'ipc', 'call', 'shell', 'notices'))['quiet']
 opened('>dist', 'enter', 'wait:100'); check('do not disturb: on, and it says so', (quiet(), state()['said'], 'aryshell-said' in layers(), state()['open']), (True, 'do not disturb: on', True, False))
 opened('>dist', 'enter'); check('and off', (quiet(), state()['said']), (False, 'do not disturb: off')); time.sleep(2); check('the message leaves', 'aryshell-said' in layers(), False)

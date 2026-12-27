@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.core
 import qs.services
+import "../../services/share.js" as Share
 
 // A notification: a paper slip between the pages, in the opposite colour of the page. A click does what it offers, or
 // else opens a long one, and the slip stays in the list; the x or a pull to the right is away. A critical one has a
@@ -110,13 +111,14 @@ Item {
 
         Row {
             id: buttons
+            readonly property real most: Share.most(buttons, 600 - x - 24)
             visible: root.note.actions.length > 0
             x: 102
             anchors { bottom: parent.bottom; bottomMargin: 20 }
             spacing: 10
             Repeater {
                 model: root.note.actions
-                Key { required property var modelData; t: root.t; ink: root.c.onSlip; faint: root.c.onSlip; back: root.c.slip; key: modelData.text; button: true; onClicked: root.note.run(modelData.id) }
+                Key { required property var modelData; t: root.t; ink: root.c.onSlip; faint: root.c.onSlip; back: root.c.slip; key: modelData.text; button: true; most: buttons.most; onClicked: root.note.run(modelData.id) }
             }
         }
         Row {

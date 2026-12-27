@@ -12,8 +12,8 @@ local c = light and { focus = "rgb(1a1a1a)", rest = "rgb(b9b5a3)", edge = "rgb(1
 hl.config({
   general = {
     border_size = 3, col = { active_border = c.focus, inactive_border = c.rest },
-    -- 12 as in the design, and above a window 16 more for its name plate.
-    gaps_in = { top = 22, right = 6, bottom = 6, left = 6 }, gaps_out = { top = 28, right = 12, bottom = 12, left = 12 },
+    -- 8, and above a window 16 more for its name plate.
+    gaps_in = { top = 21, right = 4, bottom = 4, left = 4 }, gaps_out = { top = 24, right = 8, bottom = 8, left = 8 },
   },
   decoration = {
     rounding = 0, active_opacity = 1, inactive_opacity = 1, dim_inactive = false, blur = { enabled = false },

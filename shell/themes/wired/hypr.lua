@@ -9,7 +9,7 @@ if light then ground, card, words, line, lit, block, off = "rgb(f6f4ee)", "rgb(f
 
 hl.config({
   general = {
-    gaps_in = 6, gaps_out = { top = 32, right = 12, bottom = 12, left = 12 }, border_size = 2,
+    gaps_in = 4, gaps_out = { top = 20, right = 7, bottom = 7, left = 7 }, border_size = 2,
     col = { active_border = lit, inactive_border = line },
   },
   decoration = {

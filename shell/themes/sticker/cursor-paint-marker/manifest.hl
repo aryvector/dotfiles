@@ -1,0 +1,4 @@
+name = rice-sticker-paint-marker
+description = paint marker, a cursor of sticker
+version = 0.1
+cursors_directory = hyprcursors

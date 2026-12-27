@@ -5,7 +5,7 @@ import qs.services
 Popout {
     id: root
     property var w: null
-    wide: 300
+    wide: 340
     function ask(window, item) {
         const same = visible && w === window;
         visible = false;
@@ -17,10 +17,10 @@ Popout {
         x: 10; y: 10
         width: parent.width - 20
         bottomPadding: 10
-        Mono { t: root.t; width: parent.width; height: 30; text: "// " + Apps.of(root.w).name.toLowerCase(); color: root.c.muted; font { pixelSize: 15; letterSpacing: 1.2 } }
+        Hand { size: 14; x: 6; width: parent.width; height: 38; text: Apps.of(root.w).name; color: root.c.fg }
         Repeater {
             model: root.visible ? Windows.choices(root.w) : []
-            Pick { required property var modelData; t: root.t; c: root.c; height: 38; text: modelData.name; onClicked: { root.visible = false; modelData.run() } }
+            Pick { required property var modelData; t: root.t; c: root.c; height: 42; text: modelData.name; onClicked: { root.visible = false; modelData.run() } }
         }
     }
 }

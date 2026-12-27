@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../services/share.js" as Share
 
 // One notification on paper: who says it, what, and when. A click opens it and it stays in the list, the x takes it out, and so
 // does a push to the right.
@@ -92,12 +93,14 @@ Item {
 
         Row {
             id: acts
+            readonly property real most: Share.most(acts, text.width)
             visible: root.note.actions.length > 0
             anchors { left: parent.left; leftMargin: text.x; bottom: parent.bottom; bottomMargin: 14 }
             spacing: 8
             Repeater {
                 model: root.note.actions
                 Btn {
+                    width: Math.min(implicitWidth, acts.most)
                     required property var modelData
                     required property int index
                     k: root.k

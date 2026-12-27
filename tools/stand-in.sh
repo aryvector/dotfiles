@@ -12,11 +12,11 @@ case "${0##*/} $1 $2" in
   case "$*" in *lrclib*) exec cat "${0%/bin/*}/words" ;;
   *name=nowhere*) echo '{}'; exit ;; *name=offline*) exit 6 ;;
   *geocoding*) echo '{"results":[{"name":"London","admin1":"England","country":"United Kingdom","latitude":51.5085,"longitude":-0.1257},{"name":"London","admin1":"Ontario","country":"Canada","latitude":42.9834,"longitude":-81.233}]}'; exit ;; esac
-  one=$(date +%F) two=$(date -d tomorrow +%F) three=$(date -d '2 days' +%F) hours= warm= sky=
+  one=$(date +%F) two=$(date -d tomorrow +%F) three=$(date -d '2 days' +%F) hours= warm= sky= wet=
   for day in $one $two; do for h in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23; do
-    hours="$hours,\"${day}T$h:00\"" warm="$warm,$((${h#0} % 5 - 1)).4" sky="$sky,$((${h#0} % 4))"
+    hours="$hours,\"${day}T$h:00\"" wet="$wet,$([ "$h" = "$(cat "$nest/rain" 2>/dev/null)" ] && echo 1.2 || echo 0)" warm="$warm,$((${h#0} % 5 - 1)).4" sky="$sky,$((${h#0} % 4))"
   done; done
-  more=",\"hourly\":{\"time\":[${hours#,}],\"temperature_2m\":[${warm#,}],\"weather_code\":[${sky#,}]}"
+  more=",\"hourly\":{\"time\":[${hours#,}],\"temperature_2m\":[${warm#,}],\"weather_code\":[${sky#,}],\"precipitation\":[${wet#,}]}"
   days=",\"time\":[\"$one\",\"$two\",\"$three\"],\"weather_code\":[1,61,71],\"temperature_2m_max\":[4.1,6.2,3.3]"
   feels=',"apparent_temperature":1.4'
   [ -e "$nest/oldweather" ] && more= days= feels=      # an answer from before these were asked for

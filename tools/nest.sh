@@ -21,7 +21,7 @@ data=$(realpath -m "${XDG_DATA_HOME:-$nest/data}")
 buses=("DBUS_SESSION_BUS_ADDRESS=unix:path=$nest/bus" "DBUS_SYSTEM_BUS_ADDRESS=unix:path=$nest/system-bus")
 
 inside() {
-  env -u HYPRLAND_CMD "${buses[@]}" PATH="$nest/bin:$PATH" XDG_RUNTIME_DIR="$nest" WAYLAND_DISPLAY="$(cd "$nest" && ls wayland-? | head -1)" \
+  env -u HYPRLAND_CMD -u DISPLAY "${buses[@]}" PATH="$nest/bin:$PATH" XDG_RUNTIME_DIR="$nest" WAYLAND_DISPLAY="$(cd "$nest" && ls wayland-? | head -1)" \
     HYPRLAND_INSTANCE_SIGNATURE="$(ls "$nest/hypr" | head -1)" \
     XDG_CONFIG_HOME="$nest/config" XDG_STATE_HOME="$nest/state" XDG_CACHE_HOME="$nest/cache" XDG_DATA_HOME="$data" "$@"
 }
@@ -47,7 +47,7 @@ up)
     sleep 0.3
   done
   # The VPN client, the monitor, sleep and power reach the real machine, whatever the bus.
-  for c in mullvad ddcutil checkupdates systemd-inhibit powerprofilesctl nmcli bluetoothctl sudo pacman gsettings noctalia curl tesseract; do cp "$repo/tools/stand-in.sh" "$nest/bin/$c"; done
+  for c in mullvad mullvad-vpn ddcutil checkupdates systemd-inhibit powerprofilesctl nmcli bluetoothctl sudo pacman gsettings noctalia curl tesseract; do cp "$repo/tools/stand-in.sh" "$nest/bin/$c"; done
   cp "$repo/tools/stand-in-recorder.py" "$nest/bin/gpu-screen-recorder"
   # The password helper of polkit counts wrong passwords against the real account. Here "right" is the password.
   printf '%s\n' '#!/bin/sh' 'read -r cookie; echo "PAM_PROMPT_ECHO_OFF Password: "' 'read -r word; [ "$word" = right ] && echo SUCCESS || echo FAILURE' >"$nest/bin/helper"
@@ -56,6 +56,8 @@ up)
   # systemctl --user goes on: in here it only reaches the service manager that check-lock.py starts.
   for c in systemctl loginctl; do printf '%s\n' '#!/bin/sh' "[ \"\$1\" = --user ] && exec /usr/bin/$c \"\$@\"" "echo $c \"\$@\" >>'$nest/power'" >"$nest/bin/$c"; done
   printf '%s\n' '#!/bin/sh' '[ "$1" = app ] && shift 2 && exec "$@"' "echo uwsm \"\$@\" >>'$nest/power'" >"$nest/bin/uwsm"
+  # In here they would reach the programs of the real desktop too: only the environment is another one.
+  for c in pkill killall; do printf '%s\n' '#!/bin/sh' "echo '$c reaches the real desktop from in here: close the window, or kill a process id you started' >&2; exit 1" >"$nest/bin/$c"; done
   chmod +x "$nest"/bin/*
   mkdir "$nest/state/aryshell"; echo on >"$nest/state/aryshell/mode"
   cp "$repo/tools/nest.lua" "$nest/config/hypr/hyprland.lua"
@@ -64,12 +66,15 @@ up)
   ln -s "$repo/shell" "$nest/config/quickshell/aryshell"
   # The window Hyprland opens on the real desktop: small, never focused, on a hidden workspace.
   hyprctl -q eval 'hl.window_rule({ match = { class = "^aquamarine$" }, float = true, no_initial_focus = true, no_focus = true, workspace = "special:nests silent", size = { 480, 270 }, move = { "monitor_w-500", "monitor_h-290" } })'
-  env -u HYPRLAND_INSTANCE_SIGNATURE -u HYPRLAND_CMD "${buses[@]}" PATH="$nest/bin:$PATH" WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$nest" \
+  # X11 sockets of its own: all desktops share /tmp, and one that took the display of the real one left every new X11 program there hanging.
+  mkdir -m 1777 "$nest/x11"
+  env -u HYPRLAND_INSTANCE_SIGNATURE -u HYPRLAND_CMD -u DISPLAY "${buses[@]}" PATH="$nest/bin:$PATH" WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$nest" \
     XDG_CONFIG_HOME="$nest/config" XDG_STATE_HOME="$nest/state" XDG_CACHE_HOME="$nest/cache" XDG_DATA_HOME="$data" \
     ARYSHELL_BENCH=1 HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_TARGET=1 \
-    setsid Hyprland -c "$nest/config/hypr/hyprland.lua" >"$nest/hyprland.log" 2>&1 &
+    setsid bwrap --dev-bind / / --bind "$nest/x11" /tmp/.X11-unix Hyprland -c "$nest/config/hypr/hyprland.lua" >"$nest/hyprland.log" 2>&1 &
   echo $! >"$nest/pid"
   for _ in $(seq 50); do sleep 0.1; inside hyprctl monitors -j 2>/dev/null | jq -e length >/dev/null 2>&1 && break; done
+  pgrep -P "$(cat "$nest/pid")" >"$nest/pid.new" && mv "$nest/pid.new" "$nest/pid"    # Hyprland itself, bwrap is around it
   inside hyprctl -q output create headless nest
   # In the file, so that a reload keeps it.
   echo "hl.monitor({ output = 'nest', mode = '${2:-2560x1440@144}', position = '0x0', scale = '1' }); hl.monitor({ output = 'WAYLAND-1', disabled = true })" >>"$nest/config/hypr/hyprland.lua"

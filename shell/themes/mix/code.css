@@ -1,0 +1,7 @@
+/* koma: a room at night. Plates with a line around them, a heart before each title, and what is chosen is lit. */
+.monaco-workbench {
+  --head: 400 13px var(--ui); --title: var(--fg); --before: "\2665  "; --name: var(--muted); --onpick: var(--fg); --down: "-"; --right: "+"; --arrows: var(--ui);
+  --opened: var(--fg); --weight: 400; --between: var(--seam); --now: {{card|mix fg 8}}; --cast: 6px 6px 0 {{ghost}}; --hot: var(--fg); --onhot: var(--bg);
+}
+.monaco-workbench .part.statusbar .left-items .statusbar-item:first-child { background: {{slab}} !important; }
+.monaco-workbench .part.statusbar .left-items .statusbar-item:first-child * { color: {{onSlab}} !important; }

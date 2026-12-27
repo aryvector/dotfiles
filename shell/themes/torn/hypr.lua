@@ -13,7 +13,7 @@ local bars = hl.plugin and hl.plugin.hyprbars
 hl.config({
   general = {
     -- 44 above a window: 36 for its plate and 8 of the ground.
-    gaps_in = { top = 44, right = 8, bottom = 8, left = 8 }, gaps_out = { top = 44, right = 20, bottom = 20, left = 20 },
+    gaps_in = { top = 36, right = 5, bottom = 5, left = 5 }, gaps_out = { top = 34, right = 10, bottom = 14, left = 10 },
     border_size = 3, col = { active_border = rgb(c.use), inactive_border = rgb(c.rest) },
   },
   decoration = {

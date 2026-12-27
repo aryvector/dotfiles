@@ -29,7 +29,11 @@ local function summon(class, command)
     local target = in_front and last_used(windows, active.address) or not in_front and last_used(app)
     if target then go.to(target.address) end
   elseif installed(name) then
-    hl.exec_cmd(launch .. command)
+    -- Code has a start script of ours while the programs follow the theme.
+    local ours = (os.getenv("XDG_DATA_HOME") or os.getenv("HOME") .. "/.local/share") .. "/aryshell/" .. name .. ".sh"
+    local file = io.open(ours)
+    if file then file:close() end
+    hl.exec_cmd(launch .. (file and ours or command))
   elseif not (note and note:is_alive()) then
     note = hl.notification.create({ text = name .. " is not installed", timeout = 3000, font_size = 11 })
   end

@@ -33,7 +33,7 @@ PanelWindow {
     color: "transparent"
     anchors { left: true; right: true; top: true; bottom: true }
     readonly property bool bare: !!screen && Windows.bare.includes(screen.name)
-    readonly property real under: over || bare ? 0 : 40 * unit      // the bar stays in view
+    readonly property real under: over || bare ? 0 : 36 * unit      // the bar stays in view
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: over ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -395,7 +395,7 @@ PanelWindow {
 
                     // ---- the keys
                     readonly property bool clips: Command.tab === "clipboard"
-                    Dim { visible: !root.page; y: 1310; text: parent.clips ? "// " + Clipboard.rule : "// keys"; width: 420; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11 }
+                    Dim { visible: !root.page; y: 1310; text: parent.clips ? "// " + Clipboard.rule : "// keys"; width: 420; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 13 }
                     Dim { visible: !root.page && !parent.clips; anchors.right: parent.right; y: 1310; text: "ctrl + k shows all" }
                     Row {
                         visible: parent.clips

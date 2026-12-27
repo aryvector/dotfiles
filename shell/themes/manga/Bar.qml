@@ -18,6 +18,11 @@ Rectangle {
     readonly property var s: Skin.of(t, Look.light)
     readonly property real start: left.x + said.x + app.width + 14       // where the title begins
 
+    // What gives way when all of it does not fit: 1, the song and the gaps get narrower; 2, the page has no name; 3, the song is not
+    // there, and the pages stand closer. The title takes what is left. Only widths that the answer does not change.
+    readonly property int level: bar ? [0, 1, 2].find(n => 40 + brand.implicitWidth + 32 + Marks.sum(tabs, "bare") + (n < 2 ? Marks.sum(tabs, "full") : 0) + 30
+        + Math.min(app.implicitWidth + title.implicitWidth + 10, n ? 160 : 440) + 30 + status.need(n) + 40 <= width) ?? 3 : 0
+
     height: 72
     color: s.bg
 
@@ -34,6 +39,8 @@ Rectangle {
         spacing: 26
 
         Dela {
+            id: brand
+            head: true
             anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: 7 }
             s: root.s
             textFormat: Text.StyledText
@@ -41,9 +48,10 @@ Rectangle {
             MouseArea { anchors { fill: parent; margins: -12 } onClicked: Hyprland.dispatch('hl.dsp.event("aryshell command")') }
         }
         Row {
+            id: tabs
             anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: 7 }
             leftPadding: 6
-            spacing: 8
+            spacing: root.level > 2 ? 3 : 8
             Repeater {
                 model: Windows.teams
                 Item {
@@ -53,7 +61,11 @@ Rectangle {
                     readonly property bool on: index === root.shown
                     readonly property bool none: !on && !modelData.windows.length
                     readonly property real lean: 0.2493 * height / 2
-                    width: Math.max(50, name.implicitWidth + 28)
+                    readonly property string word: !on && root.level > 2 ? modelData.mark : Windows.called(modelData, !on || root.level > 1 && modelData.id > 0)
+                    readonly property real bare: 58
+                    readonly property real full: on ? Math.min(whole.advanceWidth, 160) - 22 : 0
+                    TextMetrics { id: whole; font: name.font; text: Windows.called(tab.modelData, !tab.on) }
+                    width: root.level > 2 ? Math.max(42, name.width + 20) : Math.max(50, name.width + 28)
                     height: 38
                     Poly {
                         readonly property real edge: tab.none ? 1 : 1.5
@@ -65,11 +77,14 @@ Rectangle {
                     }
                     Dela {
                         id: name
+                        head: true
                         anchors.centerIn: parent
                         s: root.s
                         color: tab.on ? root.s.black : tab.none ? root.s.muted : root.s.fg
                         font.pixelSize: 20
-                        text: Windows.called(tab.modelData, !tab.on)
+                        width: Math.min(implicitWidth, tab.on && root.level < 2 ? 160 : 80)
+                        elide: Text.ElideRight
+                        text: tab.word
                     }
                     MouseArea {
                         anchors { fill: parent; topMargin: -14; bottomMargin: -10 }
@@ -83,11 +98,11 @@ Rectangle {
             anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: 7 }
             leftPadding: 4
             spacing: 10
-            Mono { id: app; s: root.s; font.bold: true; text: root.app }
+            Mono { id: app; s: root.s; width: Math.min(implicitWidth, 240); font.bold: true; text: root.app }
             Mono {
                 id: title
                 s: root.s
-                width: Math.min(implicitWidth, Math.max(0, root.width - 80 - status.width - root.start))
+                width: Math.min(implicitWidth, Math.max(1, root.width - 66 - status.width - root.start))
                 text: root.title.toLowerCase() === root.app.toLowerCase() ? "" : root.title.replace(/\s+/g, " ")
             }
         }
@@ -98,6 +113,6 @@ Rectangle {
         s: root.s
         t: root.t
         bar: root.bar
-        room: root.width - 120 - root.start - Math.min(title.implicitWidth, 420)
+        level: root.level
     }
 }

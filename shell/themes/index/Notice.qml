@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import "../../services/share.js" as Share
 
 // One notification, the callout of the site: the accent at its left edge, the program and its icon, the sentence in the serif.
 // A click opens it and it stays in the list; the x, a right click or a push to the right takes it out.
@@ -99,6 +100,8 @@ Item {
                 }
             }
             Row {
+                id: acts
+                readonly property real most: Share.most(acts, parent.width - x - 8)
                 x: picture.visible ? 78 : 0
                 visible: root.note.actions.length > 0
                 topPadding: 8
@@ -106,6 +109,7 @@ Item {
                 Repeater {
                     model: root.note.actions
                     Pill {
+                        width: Math.min(implicitWidth, acts.most)
                         required property var modelData
                         required property int index
                         s: root.s

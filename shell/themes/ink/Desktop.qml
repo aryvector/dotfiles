@@ -8,7 +8,7 @@ import qs.services
 import "hair.js" as Red
 import "words.js" as Words
 
-// Her hair over the whole screen, a strip of paper it has not covered, and eyes in it. All of it is only there while the
+// Her hair over the whole screen and a strip of paper it has not covered. All of it is only there while the
 // screen has no window: with one, only the plain ground is left.
 PanelWindow {
     id: root
@@ -43,61 +43,12 @@ PanelWindow {
         return { set: new Date(daily.sunset[0]), rise, down: noon(new Date(daily.sunset[0])), up: noon(rise) };
     }
     readonly property bool dark: sun ? now >= sun.down && now < sun.up : now >= 6 * 60 && now < 18 * 60
-    readonly property int dusk: 30 + (sun ? 1440 - sun.up : 6 * 60)        // the last half hour is dusk again
-    readonly property bool late: dark && Look.motion !== "none" && now >= 9 * 60 && now < 1440 - dusk
+    readonly property bool late: dark && Look.motion !== "none" && now >= 9 * 60
     readonly property bool grown: late && Look.motion === "full"
     // The picture that hangs now. It changes only here, while no window is there: with one the clock stands still.
-    readonly property string stage: Look.light ? "-day" : !dark ? "" : !late ? "-dusk" : grown && now >= 13 * 60 ? "" : "-21"
+    readonly property string stage: Look.light ? "-day" : !dark || grown && now >= 13 * 60 ? "" : "-21"
     // Across the paper. By day the first one still hangs there.
     readonly property int locks: Look.light || Look.motion === "none" ? 0 : !dark ? 1 : !late ? 0 : grown && now >= 14 * 60 ? 2 : now >= 12 * 60 ? 1 : 0
-
-    // The eyes in the hair: x, y, width, tilt, and since when it is open.
-    readonly property var eyes: {
-        if (!Look.shows("eyes") || Look.motion === "less" || Look.motion === "none") return [];
-        const all = [[1500, 600, 330, -5.7, 0], [1845, 965, 150, 12.6, 1], [486, 172, 170, 5.7, 2], [1675, 1285, 120, -17, 3], [1915, 395, 76, 25.8, 4], [150, 1345, 128, -10.3, 5], [1880, 1420, 64, 5.7, 6]];
-        const since = [660, 700, 740, 840, 780, 800, 820];      // 23:00, then one about every half hour; the green one at 02:00
-        const own = page.foreign ? [1, 4, 5, 6] : hers.there ? [0, 1, 2, 3, 4, 5, 6] : [1, 3, 4, 5, 6];
-        if (Look.light) return page.foreign ? [all[5]] : [...hers.there ? [[1410, 640, 250, -5.7, 0]] : [], all[5]];
-        if (!dark) return own.filter(i => i !== 3).map(i => all[i]);       // what the night left open. The green one is only for it
-        const asleep = 16 * 60, steps = (1440 - dusk - asleep) / 8;
-        return grown ? own.filter(i => now >= since[i]).map(i => [...all[i].slice(0, 5), i === 3, now >= asleep + steps * (7 - i)]) : [];
-    }
-    readonly property bool alive: shown && Look.motion === "full" && !Busy.on
-    property int blinking: -1
-    property string lid: "open"
-    Timer {
-        id: rest
-        interval: 20000 + 20000 * Math.random()
-        repeat: true
-        running: root.alive && root.eyes.length > 0
-        onTriggered: { root.blinking = Math.floor(Math.random() * root.eyes.length); blink.restart(); interval = 20000 + 20000 * Math.random() }
-    }
-    SequentialAnimation {
-        id: blink
-        PropertyAction { target: root; property: "lid"; value: "half" }
-        PauseAnimation { duration: 55 }
-        PropertyAction { target: root; property: "lid"; value: "shut" }
-        PauseAnimation { duration: 90 }
-        PropertyAction { target: root; property: "lid"; value: "half" }
-        PauseAnimation { duration: 55 }
-        ScriptAction { script: { root.lid = "open"; root.blinking = -1 } }
-    }
-    // The largest eye looks where the pointer was two seconds ago.
-    property point seen: Qt.point(1280, 720)
-    HoverHandler {
-        id: hover
-        enabled: root.alive
-        property point last
-        onPointChanged: if (!slow.running) { last = point.position; slow.start() }
-    }
-    Timer {
-        id: slow
-        interval: 2000
-        onTriggered: {
-            root.seen = Qt.point(hover.last.x / page.scale - page.x / page.scale, hover.last.y / page.scale);
-            if (hover.hovered && hover.point.position !== hover.last) { hover.last = hover.point.position; start() }
-        }
-    }
 
     // ---------- what the paper says
     readonly property string said: {
@@ -120,7 +71,7 @@ PanelWindow {
         target: "desktop"
         enabled: Quickshell.env("ARYSHELL_BENCH") === "1" && root.modelData === Quickshell.screens[0]
         function state(): string {
-            return JSON.stringify({ shown: root.shown, chosen: 0, weather: Weather.text, peak: Math.max(...Media.peaks), stage: root.stage, eyes: root.eyes.length, live: [
+            return JSON.stringify({ shown: root.shown, chosen: 0, weather: Weather.text, peak: Math.max(...Media.peaks), stage: root.stage, live: [
                 [Media.title || "nothing playing", Media.time], [String(Todo.tasks.length), Todo.tasks.map(task => task.what).join(" · ")],
                 [Stats.cpu, Stats.memory, Net.rate], [root.said] ] });
         }
@@ -149,9 +100,13 @@ PanelWindow {
             fillMode: Image.PreserveAspectCrop
             sourceSize: visible ? Qt.size(root.modelData.width, root.modelData.height) : undefined
             asynchronous: true
-            source: page.foreign ? root.picture : ""
+            // The light look has a file of its own in light/, where the ground of the picture is ink.
+            property string lone: ""
+            readonly property bool twin: Look.light && lone !== root.picture
+            source: !page.foreign ? "" : twin ? root.picture.replace(/([^/]+)$/, "light/$1") : root.picture
+            onStatusChanged: if (status === Image.Error && twin) Qt.callLater(() => lone = root.picture)
         }
-        // Without her there is one large eye in the hair instead. A stage that is missing is the whole night, or the day.
+        // Without her there is only the hair. A stage that is missing is the whole night, or the day.
         Image {
             id: hers
             property var lost: []
@@ -169,23 +124,6 @@ PanelWindow {
 
         Image { visible: root.locks > 0; x: 2070; y: 590; source: root.k.dir + "art/across-1.png" }
         Image { visible: root.locks > 1; x: 2060; y: 930; source: root.k.dir + "art/across-2.png" }
-
-        Repeater {
-            model: root.eyes
-            Eye {
-                required property var modelData
-                required property int index
-                k: root.k
-                x: modelData[0]; y: modelData[1]; w: modelData[2]; rotation: modelData[3]
-                sick: modelData[5] ?? false
-                lid: modelData[6] ? "shut" : root.blinking === index ? root.lid : "open"
-                gaze: {
-                    if (index || w < 200) return Qt.point(0, 0);
-                    const dx = root.seen.x - x, dy = root.seen.y - y, far = Math.hypot(dx, dy) + 200;
-                    return Qt.point(0.19 * dx / far, 0.06 * dy / far);
-                }
-            }
-        }
 
         // ---------- the words of the song, on her black shirt. On another picture they bring that black with them
         Loader {
@@ -248,7 +186,7 @@ PanelWindow {
                     required property var modelData
                     x: 2060
                     y: 40 + 1360 * (modelData[1] - root.sun.down) / (root.sun.up - root.sun.down) - height / 2
-                    text: Settings.twelve ? (modelData[0] % 12 || 12) + (modelData[0] < 12 ? "am" : "pm") : String(modelData[0]).padStart(2, "0")
+                    text: Settings.twelve ? modelData[0] % 12 || 12 : String(modelData[0]).padStart(2, "0")
                     color: modelData[1] <= root.now ? root.day.c.fg : root.day.c.muted
                 }
             }
@@ -290,7 +228,7 @@ PanelWindow {
                     pitch: 24
                     font.pixelSize: 21
                 }
-                Dim { y: 152; width: 238; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.pixelSize: 16; text: Settings.date(clock.date, "ddd d MMM").toLowerCase() + (Weather.now ? ` · ${Weather.name(Weather.now.current.weather_code)} ${Math.round(Weather.now.current.temperature_2m)}°` : "") }
+                Dim { y: 152; width: 238; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 13; font.pixelSize: 16; text: Settings.date(clock.date, "ddd d MMM").toLowerCase() + (Weather.now ? ` · ${Weather.name(Weather.now.current.weather_code)} ${Math.round(Weather.now.current.temperature_2m)}°` : "") }
             }
             Brush {
                 visible: Look.shows("night")
@@ -400,7 +338,7 @@ PanelWindow {
                 readonly property var player: Media.player
                 readonly property var times: Media.time.split(" / ")
                 Dim { text: Media.playing ? "// playing" : music.player ? "// paused" : "// music" }
-                Dim { anchors.right: parent.right; text: music.player ? music.player.identity.toLowerCase() : "" }
+                Dim { anchors.right: parent.right; width: Math.min(implicitWidth, parent.width - 110); text: music.player ? music.player.identity.toLowerCase() : "" }
                 Brush { y: 24; width: 380; k: root.day; text: Media.title.toLowerCase() || "Nothing is playing."; elide: Text.ElideRight; maximumLineCount: 1; font.pixelSize: 31 }
                 Dim { y: 68; width: 380; text: music.player ? [music.player.trackArtist, music.player.trackAlbum].filter(Boolean).join(" · ").toLowerCase() || "unknown artist" : "play something and it shows here"; font.pixelSize: 16 }
                 Repeater {

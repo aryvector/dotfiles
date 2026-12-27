@@ -45,7 +45,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: bare ? 0 : 40 * unit    // the bar stays in view
+    margins.top: bare ? 0 : 36 * unit    // the bar stays in view
     readonly property bool bare: Windows.bare.includes(screen.name)
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: keyed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -151,7 +151,7 @@ PanelWindow {
                     y: 152
                     width: parent.width
                     text: Settings.date(clock.date, "ddd d MMM").toLowerCase() + (Weather.now ? ` · ${Weather.name(Weather.now.current.weather_code)} ${Math.round(Weather.now.current.temperature_2m)}°` : "") + sun
-                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12
+                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 13
                     font.pixelSize: 16
                 }
                 SystemClock { id: clock; precision: SystemClock.Minutes }

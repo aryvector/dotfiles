@@ -1,197 +1,144 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Services.SystemTray
 import qs.core
 import qs.services
-import "places.js" as Places
 
-// The last lines of the picture, where a tape keeps its switching noise: the workspaces with a pulse for every window, the
-// windows of this one, what plays or is recorded, and the meters.
+// The menu bar of the old computer: the start key, the workspaces as nine windows of a house, what is in front, the song in the
+// middle, and at the right what is worth a look, the date and the hour on a lit plate.
 Rectangle {
     id: root
     required property var t
-    readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
+    readonly property var c: Object.assign({}, t.dark, Look.light ? t.light : {})
     property var bar: null                // its window, for what it opens; without one it is only a picture
     property int shown: Windows.currentOn(bar?.screen?.name)   // the workspace whose windows are listed
     property var chosen: null             // the window that is lit instead of the focused one
-    property bool search: Command.open    // looking for something: the switcher or the launcher is open
-    readonly property var front: Windows.frontOn(bar?.screen?.name)
-    readonly property var lit: chosen ?? front
+    readonly property var lit: chosen ?? Windows.frontOn(bar?.screen?.name)
     readonly property var team: Windows.teams[shown] ?? null
     readonly property var windows: team?.windows ?? []
-    // On an empty workspace the five that were used last, wherever they are.
-    readonly property int most: Math.max(3, Math.min(14, Math.floor((right.x - reel_.x - 460) / 42)))      // so many are drawn
-    readonly property var reel: windows.length ? windows.slice(0, most) : [].concat(...Windows.teams.map(team => team.windows)).sort((a, b) => Windows.age(a) - Windows.age(b)).slice(0, 5)
-    readonly property int all: Windows.teams.reduce((n, team) => n + team.windows.length, 0)
-    readonly property int spaces: Windows.teams.filter(team => team.windows.length).length
-    readonly property string sum: all ? `${all} ${all === 1 ? "window" : "windows"} on ${spaces} ${spaces === 1 ? "workspace" : "workspaces"}` : "no window is open"
-    // Nine places, and after them the special ones and those beyond nine that exist.
-    readonly property var cells: [...Array.from({ length: 9 }, (_, i) => ({ id: i + 1, mark: String(i + 1) })), ...Windows.teams.filter(team => team.id < 1 || team.id > 9)]
+    readonly property var others: Windows.teams.filter(team => team.id < 1 || team.id > 9)
+    readonly property int room: Math.round(meters.x - icons.x - icons.width)      // for the title and the song
 
-    height: 64
+    height: 34
     color: c.bg
+    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: root.c.shade }
 
-    function enter(id) {
-        Windows.enter(Windows.teams.find(team => team.id === id) ?? { to: String(id) });
+    component Key: Rectangle {
+        id: key
+        property string sign
+        signal clicked
+        width: 34; height: 34
+        color: over.containsMouse ? root.c.ghost : root.c.bg
+        border { width: 2; color: root.c.acc }
+        Sign { anchors.centerIn: parent; name: key.sign; ink: root.c.fg }
+        MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: key.clicked() }
     }
+    Key { id: start; sign: "list"; onClicked: Hyprland.dispatch('hl.dsp.event("aryshell command")') }
 
-
-    component Word: Mono { t: root.t; anchors.verticalCenter: parent?.verticalCenter; color: root.c.fg }
-
-    // By day the page ends here with a rule.
-    Rectangle { visible: Look.light; width: parent.width; height: 1; color: root.c.fg }
-
-    Row {
-        x: 28
-        height: parent.height
-        spacing: 30
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
-            Word { text: Quickshell.env("USER").slice(0, 14) + "/index"; font { bold: true; letterSpacing: -0.3 } }
-            Word { text: "_"; color: root.c.cursor; font.bold: true }
-            TapHandler { onTapped: Hyprland.dispatch('hl.dsp.event("aryshell command")') }
+    // A light behind the glass: somebody is in.
+    component House: MouseArea {
+        id: house
+        property var one: null
+        property string word
+        property string to
+        readonly property bool here: !!one && root.team?.id === one.id
+        readonly property bool busy: (one?.windows.length ?? 0) > 0
+        width: Math.max(36, says.implicitWidth + 20); height: 34
+        hoverEnabled: true
+        onClicked: Windows.enter(one ?? { to })
+        Rectangle { visible: house.here; anchors.fill: plate; anchors.margins: -2; color: root.c.mid }
+        Rectangle {
+            id: plate
+            x: 3; y: 2; width: parent.width - 6; height: 28
+            color: house.here ? root.c.fg : house.busy ? root.c.acc : house.containsMouse ? root.c.ghost : root.c.ink
+            border { width: house.here || house.busy ? 0 : 2; color: root.c.shade }
+            Rectangle { visible: house.busy && !house.here; x: 2; y: 12; width: parent.width - 4; height: 14; color: root.c.lit }
+            Rectangle { visible: house.here; anchors.bottom: parent.bottom; width: parent.width; height: 4; color: root.c.mid }
         }
+        Mono { id: says; t: root.t; anchors.horizontalCenter: plate.horizontalCenter; y: 3; text: house.word; color: house.here || house.busy ? root.c.ink : root.c.muted }
+    }
+    Row {
+        id: slots
+        x: 42
+        Repeater { model: 9; House { required property int index; one: Windows.teams.find(team => team.id === index + 1) ?? null; word: index + 1; to: String(index + 1) } }
+        Repeater { model: root.others; House { required property var modelData; one: modelData; word: modelData.name || modelData.mark } }
     }
 
+    // The windows here, when there is more than one, and the name of the one in front.
     Row {
-        id: spaces_
-        x: 250
-        anchors.verticalCenter: parent.verticalCenter
+        id: icons
+        x: slots.x + slots.width + 12
+        height: 32
         Repeater {
-            model: root.cells
-            Rectangle {
-                id: cell
-                required property int index
+            model: root.windows.length > 1 ? root.windows.slice(0, 8) : []
+            MouseArea {
+                id: frame
                 required property var modelData
-                readonly property var team: Windows.teams.find(team => team.id === modelData.id) ?? null
-                readonly property int many: team?.windows.length ?? 0
-                readonly property bool here: root.team?.id === modelData.id
-                readonly property color ink: here ? root.t.dark.onAcc : many ? root.c.fg : root.c.muted
-                width: 46; height: 44
-                color: here ? root.c.acc : over.hovered ? root.c.ghost : "transparent"
-                Dashes { visible: !cell.here; height: parent.height; color: root.c.line }
-                Dashes { visible: !cell.here && cell.index === root.cells.length - 1; x: 45; height: parent.height; color: root.c.line }
-                Word { anchors.verticalCenter: undefined; anchors.horizontalCenter: parent.horizontalCenter; y: cell.many ? 6 : 12; text: cell.modelData.mark; color: cell.ink; font.bold: cell.here }
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 30
-                    spacing: 3
-                    Repeater { model: Math.min(6, cell.many); Rectangle { width: 3; height: 8; color: cell.ink } }
-                }
-                HoverHandler { id: over }
-                MouseArea {
-                    anchors { fill: parent; topMargin: -10; bottomMargin: -10 }
-                    onClicked: root.enter(cell.modelData.id)
-                }
+                readonly property bool on: modelData === root.lit
+                readonly property string word: Apps.of(modelData).name.toLowerCase()
+                width: 34; height: 32
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                onContainsMouseChanged: meters.item?.tip.over(frame, containsMouse)
+                onClicked: event => event.button === Qt.LeftButton ? Windows.go(modelData) : event.button === Qt.MiddleButton ? Windows.close(modelData) : choices.item?.ask(modelData, frame)
+                TraySign { anchors.centerIn: parent; app: Apps.of(frame.modelData); ink: root.c.fg; opacity: frame.on || frame.containsMouse ? 1 : 0.6 }
+                Rectangle { visible: frame.on; x: 5; y: 28; width: 24; height: 4; color: root.c.lit }
             }
         }
-    }
-
-    Row {
-        id: reel_
-        x: spaces_.x + spaces_.width + 20
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 10
-        Repeater {
-            model: root.reel
-            Emblem {
-                required property var modelData
-                t: root.t
-                w: modelData
-                Rectangle { visible: parent.modelData === root.lit; y: 35; width: 32; height: 3; color: root.c.fg }
-                MouseArea {
-                    anchors { fill: parent; topMargin: -16; bottomMargin: -16; leftMargin: -5; rightMargin: -5 }
-                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                    onClicked: event => event.button === Qt.LeftButton ? Windows.go(parent.modelData) : event.button === Qt.MiddleButton ? Windows.close(parent.modelData) : choices.item?.ask(parent.modelData, parent)
-                }
-            }
-        }
+        Mono { t: root.t; visible: root.windows.length > 8; height: 32; verticalAlignment: Text.AlignVCenter; text: " +" + (root.windows.length - 8); color: root.c.muted }
     }
     Loader { id: choices; active: !!root.bar; sourceComponent: Choices { t: root.t; c: root.c; bar: root.bar } }
-    // ---- what it is, and at the other end of the same room the song: it takes only what the title leaves
-    readonly property var room: [middle.x, right.width + 46]
-    onRoomChanged: if (bar?.screen) Places.plates[bar.screen.name] = room
-    Row {
-        id: middle
-        readonly property real space: right.x - 30 - x
-        x: reel_.x + reel_.width + (root.reel.length ? 24 : 0)
-        height: parent.height
-        spacing: 12
-        Word { id: what; text: root.search ? Command.open ? "searching" : "super held" : root.lit ? Apps.of(root.lit).name.toLowerCase() : `nothing open on ${root.team ? Windows.called(root.team) : "this one"}`; color: root.lit && !root.search ? root.c.fg : root.c.muted; font.bold: root.lit && !root.search }
-        Word {
-            id: title
-            width: Math.max(0, Math.min(implicitWidth, middle.space - x - (song.visible ? song.width + 30 : 0)))
-            text: root.lit && !root.search ? Apps.title(root.lit) : "· " + root.sum
-            color: root.lit && !root.search ? root.c.muted : root.c.fg
-        }
+    Rectangle { x: title.x - 12; y: 6; width: 2; height: 20; color: root.c.shade; visible: title.visible }
+    Mono {
+        id: title
+        t: root.t
+        x: icons.x + icons.width + 14
+        height: 32; verticalAlignment: Text.AlignVCenter
+        readonly property real most: (song.visible ? song.x : meters.x) - x - 24
+        visible: most > 60
+        width: Math.max(1, Math.min(implicitWidth, most))
+        text: Command.open ? "choose a gift" : root.lit ? Apps.title(root.lit) || Apps.of(root.lit).name.toLowerCase() : root.windows.length ? "" : "desktop"
+        color: root.c.fg
+        MouseArea { anchors.fill: parent; enabled: !!root.lit; acceptedButtons: Qt.RightButton; onClicked: choices.item?.ask(root.lit, title) }
     }
 
-    Item {
+    // The song, and how far it is in fourteen steps.
+    MouseArea {
         id: song
-        readonly property real most: Math.min(420, middle.space - Math.min(260, what.width + 12 + title.implicitWidth) - 30)
-        visible: !!root.bar && (Film.on || Media.here)
-        x: right.x - 30 - width
-        width: Film.on ? film.width : Math.min(most, words.implicitWidth + 24)
-        height: parent.height
-        Row {       // the screen is recorded: the light of the machine and its counter
-            id: film
-            visible: Film.on
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: root.c.acc }
-            Word { text: Film.time; font.bold: true }
-            Kana { anchors.verticalCenter: parent.verticalCenter; text: "録画"; color: root.c.muted }
-            TapHandler { margin: 16; onTapped: Film.toggle() }
-        }
-        Item {
-            visible: !Film.on
-            anchors.fill: parent
-            opacity: Media.playing ? 1 : 0.5
-            // ▶ or ‖, drawn: the font has them in three sizes.
-            Shape {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 12; height: 14
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath { strokeWidth: -1; fillColor: root.c.acc; PathSvg { path: Media.playing ? "M0 0L12 7L0 14z" : "M0 0H4V14H0z M7 0H11V14H7z" } }
-            }
-            Serif { id: words; t: root.t; x: 24; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x; text: [Media.title, Media.artist].filter(part => part).join(" · ").toLowerCase(); color: root.c.fg; font.pixelSize: 18 }
-            MouseArea { anchors { fill: parent; leftMargin: -14; rightMargin: -14 } onClicked: Media.toggle() }
+        readonly property string word: Media.playing ? "pause" : "play on"
+        visible: Media.here && root.room > 320
+        width: Math.min(name.implicitWidth + 160, 620, Math.max(200, root.room - 120)); height: 32
+        x: Math.round(Math.max(icons.x + icons.width + 14, Math.min((root.width - width) / 2, meters.x - width - 24)))
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onContainsMouseChanged: meters.item?.tip.over(song, containsMouse)
+        onClicked: event => Marks.click("song", event)
+        BarRun { id: run; height: 0; color: "transparent" }
+        Sign { x: 4; anchors.verticalCenter: parent.verticalCenter; name: Media.playing ? "note" : "pause"; ink: root.c.mid }
+        Mono { id: name; t: root.t; x: 28; height: 32; verticalAlignment: Text.AlignVCenter; width: Math.min(implicitWidth, song.width - 160); text: Media.title; color: root.c.fg }
+        Repeater {
+            model: 14
+            Rectangle { required property int index; readonly property bool on: index < Math.round(run.part * song.width / Math.max(1, run.parent.width) * 14); x: name.x + name.width + 16 + 8 * index; y: on ? 10 : 14; width: 6; height: on ? 12 : 4; color: on ? root.c.mid : root.c.shade }
         }
     }
 
+    Loader {
+        id: meters
+        anchors.right: end.left
+        height: 32
+        active: !!root.bar
+        sourceComponent: Meters { t: root.t; c: root.c; bar: root.bar; height: 32 }
+    }
     Row {
-        id: right
-        anchors { right: parent.right; rightMargin: 28 }
-        height: parent.height
-        spacing: 26
-        Loader {
-            height: parent.height
-            active: root.bar
-            visible: active
-            sourceComponent: Meters { t: root.t; c: root.c; bar: root.bar; height: 64 }
-        }
-        Word {
-            height: parent.height; verticalAlignment: Text.AlignVCenter
-            text: Settings.date(clock.date, "ddd d MMM").toLowerCase()
-            color: root.c.muted
-            TapHandler { enabled: !!root.bar; margin: 10; onTapped: Busy.toggle("dashboard") }
-        }
-        // Next to the time at the outer end, so nothing that comes or goes in the bar moves it.
-        Emblem {
-            visible: !!root.bar
-            anchors.verticalCenter: parent.verticalCenter
-            t: root.t
-            app: ({ emblem: "settings", name: "config" })
-            on: Busy.sheet === "config"
-            MouseArea { anchors { fill: parent; margins: -10 } onClicked: Busy.toggle("config") }
-        }
-        Word {
-            height: parent.height; verticalAlignment: Text.AlignVCenter
-            text: Settings.time(clock.date)
-            font { pixelSize: 22; bold: true }
-            TapHandler { enabled: !!root.bar; margin: 10; onTapped: Busy.toggle("dashboard") }
+        id: end
+        anchors.right: parent.right
+        height: 34
+        Mono { t: root.t; leftPadding: 12; rightPadding: 14; height: 32; verticalAlignment: Text.AlignVCenter; text: Settings.date(clock.date, "ddd d MMM").toLowerCase(); color: root.c.fg; TapHandler { enabled: !!root.bar; onTapped: Busy.toggle("dashboard") } }
+        Rectangle {
+            width: hour.implicitWidth + 24; height: 32
+            color: root.c.acc
+            Mono { id: hour; t: root.t; anchors.centerIn: parent; text: Settings.time(clock.date); color: root.c.onAcc }
+            TapHandler { enabled: !!root.bar; onTapped: Busy.toggle("dashboard") }
         }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }

@@ -109,6 +109,7 @@ end)
 
 -- A release bind on Super is skipped when Super is let go before Tab, so listen to the key itself (left and right Super).
 hl.on("input.keyboard.key", function(code, _, down)
+  if down == 0 and (code == 66 or code == 77) then hl.dispatch(tell("locks")) end -- caps lock and num lock, for services/News.qml
   if down == 0 and (code == 133 or code == 134) and held() then close("go") end
 end)
 
@@ -132,15 +133,17 @@ if mode == "on" then
   hl.unbind("SUPER + A")
   hl.bind("SUPER + A", tell("notices"), { description = "notifications" })
   hl.unbind("SUPER + Space")
-  hl.bind("SUPER + Space", tell("command"), { description = "launcher: apps, windows, files, games, sums, settings" })
+  hl.bind("SUPER + Space", tell("command"), { description = "launcher: apps, windows, files, games, sums, emoji, timers, settings" })
   hl.unbind("SUPER + V")
   hl.bind("SUPER + V", tell("command clipboard"), { description = "clipboard" })
+  hl.unbind("SUPER + period")
+  hl.bind("SUPER + period", tell("command emoji"), { description = "emoji: type a word, enter copies the sign" })
   hl.unbind("SUPER + X")
   hl.bind("SUPER + X", tell("config"), { description = "config: sound, switches, calendar, focus, updates, power" })
   hl.unbind("SUPER + comma")
   hl.bind("SUPER + comma", tell("settings"), { description = "settings: clock, weather, programs, sounds, timer, shortcuts" })
-  hl.bind("SUPER + SHIFT + B", tell("dock"), { description = "sticker shell: hide or show the bar at the bottom" })
   hl.bind("SUPER + SHIFT + X", tell("dashboard"), { description = "dashboard: overview, media, performance, workspaces" })
+  hl.bind("SUPER + SHIFT + P", function() require("aryshell.go").keep() end, { description = "keep the window on top, on every workspace; the same again lets it go" })
   hl.unbind("SUPER + SHIFT + N")
   hl.bind("SUPER + SHIFT + N", hl.dsp.window.move({ workspace = "emptynm" }), { description = "take the window along to a new workspace" })
   local function take(keys, i, follow)
@@ -151,10 +154,28 @@ if mode == "on" then
   -- The owner's own keys for these two end at workspace 3.
   for i = 4, 9 do take("SUPER + SHIFT + CONTROL", i, true) take("SUPER + SHIFT + ALT", i, false) end
   -- The keys Windows has for these.
+  for _, keys in ipairs({ "Print", "SUPER + SHIFT + S", "SUPER + Print" }) do
+    local all = keys == "SUPER + Print"
+    hl.unbind(keys)
+    hl.bind(keys, hl.dsp.exec_cmd(bin .. " screenshot" .. (all and " all" or "")), { description = all and "screenshot of the whole screen" or "screenshot: draw a box or click" })
+  end
   hl.unbind("SUPER + SHIFT + R")
   hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(bin .. " record"), { description = "record the screen: draw a box or click, the same again stops it" })
   hl.unbind("SUPER + SHIFT + T")
-  hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd(bin .. " text"), { description = "copy the words in a part of the screen, japanese too" })
+  hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd(bin .. " text"), { description = "copy the words or the qr code in a part of the screen, japanese too" })
+  hl.unbind("SUPER + P")
+  hl.bind("SUPER + P", hl.dsp.exec_cmd(bin .. " colour"), { description = "copy the colour of a point of the screen" })
+  -- The windows of Noctalia that are still on the keys of its own config.
+  local noctalia = io.open((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/noctalia/config.toml")
+  if noctalia then
+    noctalia:close()
+    hl.unbind("SUPER + Z")
+    hl.bind("SUPER + Z", tell("settings"), { description = "settings" })
+    hl.unbind("SUPER + SHIFT + W")
+    hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(bin .. " wallpaper"), { description = "wallpaper" })
+    hl.unbind("SUPER + ALT + C")
+    hl.bind("SUPER + ALT + C", tell("config"), { description = "config: sound, switches, power" })
+  end
   -- By Hyprland alone, so it works when the shell hangs.
   hl.bind("SUPER + CTRL + ALT + BackSpace", hl.dsp.exec_cmd(bin .. " shell off"), { description = "back to the shell from before" })
 end

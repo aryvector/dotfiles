@@ -4,7 +4,7 @@
   "dark": { "bg": "#101040", "card": "#181850", "fg": "#ffffff", "muted": "#9090c0", "line": "#303080", "acc": "#40c0ff", "deep": "#2040ff", "ghost": "#202060", "accText": "#40c0ff", "slab": "#40c0ff", "onSlab": "#101040" },
   "light": { "bg": "#e0e8ff", "card": "#ffffff", "fg": "#101040", "muted": "#505080", "line": "#a0a0d0", "ghost": "#d0d8f0", "accText": "#0050a0", "slab": "#101040", "onSlab": "#e0e8ff" },
   "fonts": { "mono": "JetBrains Mono", "display": "JetBrains Mono" },
-  "bar": { "edge": "top", "size": 56 },
+  "bar": { "edge": "top", "size": 56, "high": 45 },
   "parts": { "clock": ["plain", "digits and nothing else"] },
   "widgets": ["clock"]
 }

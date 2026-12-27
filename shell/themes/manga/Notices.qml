@@ -28,9 +28,9 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins.top: 57 * unit
+    margins.top: 37 * unit
     implicitWidth: 623 * unit
-    implicitHeight: Math.min(list.contentHeight + 10, 1440 - 72) * unit
+    implicitHeight: Math.min(list.contentHeight + 10, 1440 - 52) * unit
     WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
     mask: Region { y: 41 * root.unit; width: root.width; height: root.height - y }
@@ -55,7 +55,7 @@ PanelWindow {
                 width: 600
                 s: root.s
                 note: modelData
-                tail: index === 0 ? hour.width + 65 : 0
+                tail: index === 0 ? hour.width + 74 : 0
                 Timer {
                     interval: notice.note.time
                     running: root.wanted && !notice.note.critical && !hover.hovered

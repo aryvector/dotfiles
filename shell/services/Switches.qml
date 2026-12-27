@@ -16,6 +16,7 @@ Singleton {
     property string said: ""
     property string ask: ""        // what waits for a second yes: vpn, suspend, logout, reboot, poweroff
     property var pressed: null     // the switch that has not answered yet
+    signal turned(var one)         // by something else than a press
     property var tools: []
 
     component Switch: QtObject {
@@ -26,7 +27,7 @@ Singleton {
         property bool on
         property string detail: on ? "on" : "off"
         property var press
-        onOnChanged: if (root.pressed === one) root.say(`${label} is ${on ? "on" : "off"}`)
+        onOnChanged: if (root.pressed === one) root.say(`${label} is ${on ? "on" : "off"}`); else root.turned(one)
     }
 
     function press(name) {
@@ -195,6 +196,7 @@ Singleton {
         function list(): string { return JSON.stringify(root.here.map(s => ({ name: s.name, on: s.on, detail: s.name === "wifi" || s.name === "bluetooth" ? "" : s.detail }))) }
         function press(name: string): string { return root.press(name) }
         function said(): string { return root.said }
+        function tell(name: string, says: string): void { Command.say(name, says) }
         function profile(): string { return root.profile }
         function open(sheet: string): void { if (sheet === "config" || sheet === "dashboard") Busy.toggle(sheet) }
     }

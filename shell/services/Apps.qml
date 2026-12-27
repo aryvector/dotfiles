@@ -5,7 +5,7 @@ import Quickshell
 // What to call an application, and which of the theme's emblems it has. Everything else gets its own icon and name.
 Singleton {
     readonly property var known: [
-        [/^brave/i, "brave", "brave"], [/^kitty$/, "kitty", "kitty"], [/^code|^vscod/i, "code", "code"],
+        [/^brave/i, "brave", "brave"], [/^kitty$/, "kitty", "kitty"], [/^code|^vscod|^aryshell-code$/i, "code", "code"],
         [/dolphin$/i, "dolphin", "files"], [/TextEditor$|^gnome-text-editor$|gedit|^notes$/i, "editor", "notes"], [/^steam$/i, "steam", "steam"],
         [/heroic/i, "heroic", "heroic"], [/lutris/i, "lutris", "lutris"], [/blender/i, "blender", "blender"],
         [/^obs$|obsproject/i, "obs", "obs"], [/^mpv$/, "mpv", "mpv"], [/bitwarden/i, "bitwarden", "bitwarden"],

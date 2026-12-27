@@ -1,0 +1,61 @@
+{
+  "id": "plush",
+  "order": 13, "face": "cards",
+  "name": "plush", "kanji": "ぬいぐるみ",
+  "line": "a hug, and everything is sewn",
+  "say": "She holds her shark and will not let go. The windows wear her collar, the switches are fins, and at night everybody sleeps.",
+  "changes": "the hug, the sea along the top, the sailor collars, the shark that opens its mouth, the eels",
+  "prints": "The girl and her shark are cut out and stand in front of the clock. Any other picture lies behind everything, and the notes get cushions.",
+  "hangs": "on the left two thirds of the room, in front of the clock",
+  "dark": {
+    "bg": "#4a3157", "wave1": "#573a63", "wave2": "#3e2a4e", "wave3": "#6a4068", "foam": "#33244a", "foamLine": "#8f7aa8",
+    "fg": "#ffeedd", "muted": "#d3bfd8", "line": "#1f1530", "digit": "#ffeccf", "drop": "#1c0f2a", "card": "#4a3863",
+    "cloth0": "#5d487a", "cloth1": "#45335f", "seam": "#8d76aa", "pink0": "#94506f", "pink1": "#74395a", "pinkSeam": "#c98aa3",
+    "fur": "#6f93b6", "fur0": "#8fb0cc", "fur1": "#5b80a6", "onFur": "#140c22", "listText": "#fff3e2",
+    "navy": "#2a3160", "onNavy": "#fff3e2", "stripe": "#f6e4d6", "pale": "#5a5488", "onPale": "#ffeedd",
+    "acc": "#f08aa4", "onAcc": "#2a1030", "accText": "#ffb3c3", "field": "#33244a", "raised": "#6b5489",
+    "ghost": "#5d487a", "calm": "#6d6186", "calmSky": "#554670", "sea": "#26305f", "seaSky": "#5f7fa6", "gum": "#4d1631", "onGum": "#ffe3e6", "gumText": "#f1b9c6", "veil": "#d92a1a38"
+  },
+  "light": {
+    "bg": "#ff93a9", "wave1": "#ffa6b7", "wave2": "#ff809b", "wave3": "#f96c8b", "foam": "#fdfbff", "foamLine": "#3b3048",
+    "fg": "#2f2740", "muted": "#5f5672", "line": "#3b3048", "digit": "#fdfbff", "drop": "#a53c5a", "card": "#fdfbff",
+    "cloth0": "#ffffff", "cloth1": "#e3eaf4", "seam": "#c9b9cf", "pink0": "#ffdfe4", "pink1": "#f4aebb", "pinkSeam": "#c7788b",
+    "fur": "#a5c9da", "fur0": "#c2dcea", "fur1": "#83adc3", "onFur": "#2f2740", "listText": "#2f2740",
+    "navy": "#35405f", "onNavy": "#ffffff", "stripe": "#ffffff", "pale": "#c4dae6", "onPale": "#2f2740",
+    "acc": "#ff93a9", "onAcc": "#2f2740", "accText": "#a8294d", "field": "#ffffff", "raised": "#ffe3e9",
+    "ghost": "#ffe3e9", "calm": "#8f88a0", "calmSky": "#ece6f0", "sea": "#35405f", "seaSky": "#d5e9f3", "gum": "#8e2342", "onGum": "#ffffff", "gumText": "#ffd3dc", "veil": "#d9ffb4c3"
+  },
+  "settings": { "line": 5, "radius": 34, "edge": "line", "on": ["navy", "onNavy"], "big": "display", "size": 48, "words": "display", "nameSize": 24 },
+  "fonts": { "mono": "Maple Mono", "text": "Fredoka", "display": "Cherry Bomb One", "files": ["fonts/CherryBombOne-Regular.ttf", "fonts/Fredoka.ttf", "fonts/MapleMono-Regular.ttf", "fonts/MapleMono-Bold.ttf"] },
+  "apps": {
+    "logo": [34, 16],
+    "dark": { "bg": "#2b2d50", "card": "#363861", "side": "#353660", "line": "#4c4d7d", "edge": "#8d84b8", "ghost": "#3f4170", "muted": "#b5add2", "accText": "#ffb3c3", "slab": "#f08aa4", "onSlab": "#2a1030", "select": "#51548c", "onSelect": "#fff3e2", "win": "#353660", "list": "#2b2d50", "head": "#40467a", "onHead": "#fff3e2", "bar": "#94506f", "onBar": "#fff3e2", "deep": "#6f93b6", "call": "#a9c6ff", "string": "#8fd9d0", "number": "#ffc58a",
+      "0": "#1f1f3d", "1": "#ff8d8d", "3": "#ffc58a", "4": "#9dcbe4", "5": "#d9b8f0", "6": "#8fd9d0", "10": "#ffb3c3", "12": "#6f93b6", "13": "#d9b8f0", "14": "#8fd9d0" },
+    "light": { "bg": "#fdfbff", "card": "#eef4f9", "side": "#e6eff6", "line": "#c4d5e2", "edge": "#3b3048", "ghost": "#d5e4ee", "muted": "#5f5672", "accText": "#a8294d", "slab": "#35405f", "onSlab": "#ffffff", "select": "#35405f", "onSelect": "#ffffff", "win": "#e6eff6", "list": "#fdfbff", "head": "#35405f", "onHead": "#ffffff", "bar": "#ffb4c3", "onBar": "#2f2740", "deep": "#a5c9da", "call": "#3d55a8", "string": "#1d6b7d", "number": "#a14a00",
+      "0": "#2f2740", "1": "#c02a3c", "3": "#8f4d00", "4": "#2c5da6", "5": "#7b3f9b", "6": "#147072", "10": "#ff93a9", "12": "#a5c9da", "13": "#c9a7e4", "14": "#8fd0cc" },
+    "ui": "Fredoka", "terminal": "dark", "border": 3, "radius": 12, "tabs": "slant",
+    "prompt": "{#34}{path}{#}{git}{err} {#1;32}>{#} ",
+    "git": " {#1;32}{branch}{#}", "error": " {#33}{status}{#}",
+    "syntax": { "keyword": "accText bold", "string": "string", "number": "number", "function": "call", "type": "call", "comment": "muted" },
+    "files": { "view": "icons", "icon": 112, "size": 13, "font": "Fredoka", "words": "Fredoka", "mark": "pill", "types": { "video": "mpv", "code": "code", "text": "editor" } }
+  },
+  "picture": "hug.png",
+  "pictures": { "hug.png": { "eye": 0.52 }, "blanket.jpg": { "eye": 0.43, "row": 619 }, "dive.jpg": { "eye": 0.37, "row": 533 }, "meadow.jpg": { "eye": 0.7, "row": 1008 }, "pandas.jpg": { "eye": 0.41, "row": 590 }, "pool.jpg": { "eye": 0.54, "row": 778 }, "rain.jpg": { "eye": 0.38, "row": 547 }, "shark.jpg": { "eye": 0.31, "row": 446 }, "eevees.jpg": { "eye": 0.45, "row": 648 }, "float.jpg": { "eye": 0.25, "row": 360 }, "island.jpg": { "eye": 0.6, "row": 864 }, "luck.jpg": { "eye": 0.55, "row": 792 }, "nap.jpg": { "eye": 0.33, "row": 475 }, "party.jpg": { "eye": 0.58, "row": 835 }, "picnic.jpg": { "eye": 0.3, "row": 432 }, "sunflowers.jpg": { "eye": 0.4, "row": 576 }, "totoro.jpg": { "eye": 0.24, "row": 346 }, "umbrella.jpg": { "eye": 0.33, "row": 475 }, "under.jpg": { "eye": 0.62, "row": 893 }, "whales.jpg": { "eye": 0.6, "row": 864 }, "skywhale.jpg": { "eye": 0.35, "row": 504 }, "window.jpg": { "eye": 0.55, "row": 792 } },
+  "eye": 800, "mid": 700, "cut": 640,
+  "bar": { "edge": "top", "size": 96, "zone": 84, "high": 62 },
+  "hypr": true,
+  "widgets": ["clock", "date", "todo", "weather", "week", "music", "machine"],
+  "cursors": {
+    "parasol": ["her parasol", "pink cloth, a white frill and the bow of her collar; on a link it opens"],
+    "needle-and-heart": ["needle and heart", "a steel needle through a small sewn heart, with pink thread"],
+    "sewing-scissors": ["sewing scissors", "steel and pink rings; on a link they open and cut a thread"]
+  },
+  "parts": {
+    "window": ["the school", "every window swims by whole, and the one you mean is the shark"],
+    "icons": ["toys", "every app is a small soft toy with a face"],
+    "clock": ["pillows", "round digits as large as her head"],
+    "cursor": ["little shark", "it points the way, the hand is a mitten, the whale blows bubbles"],
+    "sounds": ["bubbles", "a letter bubbles up, the timer blows four"],
+    "fetch": ["the whale", "it says hello and tells what it swims in"]
+  }
+}

@@ -29,7 +29,7 @@ PanelWindow {
     visible: false
     color: "transparent"
     anchors { left: true; right: true; top: true; bottom: true }
-    margins { top: over ? 0 : 64 * unit; bottom: over ? 0 : 44 * unit }
+    margins { top: over ? 0 : 48 * unit; bottom: over ? 0 : 33 * unit }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: over ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive

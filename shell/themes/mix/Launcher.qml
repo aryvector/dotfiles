@@ -7,29 +7,49 @@ import qs.core
 import qs.services
 import "../../services/calc.js" as Calc
 
-// Command: the launcher, a column that stands in her hair, left of the face; the settings stand on the other side. services/Command.qml finds and does things,
-// this draws them and reads the keys.
+// Command: the launcher, a gift stall. What is chosen stands under the lamp, and she says what she thinks of it. How often an
+// app was given is services/Command.qml's own count. That finds and does things, this draws them and reads the keys.
 PanelWindow {
     id: root
     required property var t
-    readonly property var c: Look.light ? Object.assign({}, t.dark, t.light) : t.dark
+    readonly property var c: Object.assign({}, t.dark, Look.light ? t.light : {})
     readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000)
     property bool over: false       // opened on purpose over a fullscreen window
     property real openedAt          // when the key was pressed, for the frame log
     property var still: null        // where the pointer was when it opened: only a mouse that moves chooses
-    // What is typed shows its four best, with everything else at hand below. Going further down makes room for the whole list.
-    readonly property int shown: Command.home ? 5 : Command.tab === "all" && !Command.sum && !Command.order && row < 4 ? 4 : Command.tab === "clipboard" ? 13 : 14
     readonly property bool heads: Command.tab === "keys" && !Command.text      // the shortcuts stand in their groups
-    readonly property int list: Command.home ? 480 : 102      // where the rows begin
+    readonly property int shown: Command.home ? 5 : heads ? 7 : 9
     readonly property int row: Command.sel - Command.tiles.length
     property int first: 0           // the entry in the first row on the screen
+    readonly property var chosen: Command.tiles[Command.sel] ?? Command.rows[row] ?? null
+    readonly property int most: Math.max(1, ...Object.values(Command.used))
+    function given(entry) { return Command.used[entry?.id] ?? 0 }
+    function loved(entry) { return Math.log(1 + given(entry)) / Math.log(1 + most) }
+    // What she says about it. Nothing in it is invented: what it is, and how often it was given.
+    function word(entry) {
+        const name = entry.name.trim(), many = given(entry);
+        if (Command.armed === entry.id) return `${name}? are you sure?`;
+        switch (entry.id.split(":")[0]) {
+        case "app": return many > 19 ? `${name}? you know me too well!` : many > 2 ? `${name} again? i like it.` : many ? `${name}! you remembered.` : `${name}? that one is new.`;
+        case "game": return many ? `${name} again? my turn first!` : `${name}? show me how.`;
+        case "window": return `${name} is still open. go back to it?`;
+        case "project": return `${name}? then let us build something.`;
+        case "file": return `${name}? i kept it for you.`;
+        case "clip": return "you copied this. want it again?";
+        case "key": return `${entry.note} does that.`;
+        case "sum": return `that makes ${name}.`;
+        case "do": return `${name}? as you wish.`;
+        case "web": return "shall i look it up?";
+        }
+        return "this one?";
+    }
     onRowChanged: first = Math.max(0, Math.min(Math.max(first, row - shown + 1), row))
 
     visible: false
     color: "transparent"
     // As large as the screen beside the bar: Hyprland may give the keys to a window under the pointer otherwise.
     anchors { left: true; right: true; top: true; bottom: true }
-    margins.bottom: 64 * unit
+    margins.top: 34 * unit
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: over ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -110,45 +130,106 @@ PanelWindow {
         }
     }
 
-    component Said: Mono { t: root.t; color: root.c.muted; font.pixelSize: 15 }
-    // "// play", and more about it at the other end, over a dashed rule.
-    component Head: Item {
-        property string text
-        property string more
-        width: 640; height: 40
-        Said { text: "// " + parent.text; font.letterSpacing: 1.2 }
-        Said { anchors.right: parent.right; text: parent.more; font.letterSpacing: 1.2; textFormat: Text.StyledText }
-        Dashes { y: 28; width: parent.width; height: 1; color: root.c.line }
+    // The name in her hand, as large as it fits.
+    component Name: Hand { size: text.length < 7 ? 46 : text.length < 10 ? 32 : text.length < 22 ? 24 : 18; wrapMode: Text.Wrap; maximumLineCount: size > 24 ? 1 : size > 18 ? 2 : 3 }
+
+    // What is chosen: a gift under the lamp, or a line of the clipboard.
+    component Big: Item {
+        id: big
+        property var entry: null
+        readonly property var copied: entry?.clip ?? null
+        readonly property bool asks: !!entry && Command.armed === entry.id
+        width: 840; height: 210
+        clip: true
+        Rectangle { anchors.fill: parent; color: root.c.ink }
+        Art { x: 10; y: -4; name: "lamp" }
+        Art { visible: !shot.visible; x: 46; y: 48; name: "gift-big" }
+        Emblem { visible: !shot.visible && !!big.entry?.app; x: 107; y: 156; width: 36; height: 36; t: root.t; app: big.entry?.app ?? ({ emblem: "", name: " " }) }
+        Image { id: shot; visible: status === Image.Ready; x: 20; y: 24; width: 230; height: 162; source: big.copied?.picture ?? ""; sourceSize.height: 324; fillMode: Image.PreserveAspectFit; asynchronous: true; cache: false }
+        Column {
+            x: 274; anchors.verticalCenter: parent.verticalCenter
+            width: 390
+            spacing: 0
+            Name { visible: !big.copied; width: parent.width; text: big.entry?.name ?? ""; color: root.c.fg }
+            Mono { t: root.t; visible: !!big.copied; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 5; text: big.entry?.name ?? ""; color: root.c.fg }
+            Mono { t: root.t; visible: text; width: parent.width; elide: Text.ElideMiddle; text: big.asks ? "enter again: yes · esc: no" : big.entry?.note ?? ""; color: big.asks ? root.c.fg : root.c.muted }
+            Row {
+                visible: /^(app|game):/.test(big.entry?.id ?? "")
+                spacing: 14
+                Hearts { size: 15; value: root.loved(big.entry) }
+                Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; text: root.given(big.entry) ? "" : "never given"; color: root.c.fg }
+            }
+        }
+        Rectangle {
+            visible: !!big.entry?.run
+            anchors { right: parent.right; rightMargin: 34; verticalCenter: parent.verticalCenter }
+            width: give.implicitWidth + 40; height: 56
+            color: over.pressed ? root.c.acc : root.c.lit
+            Glow { z: -1; lit: true }
+            Hand { id: give; size: 14; anchors.centerIn: parent; text: big.asks ? "yes" : big.copied || Command.sum ? "copy" : "give"; color: root.c.ink }
+            MouseArea { id: over; anchors.fill: parent; onClicked: if (big.entry) Command.run(big.entry) }
+        }
+        Row {
+            visible: !!big.copied
+            anchors { right: parent.right; rightMargin: 14 }
+            y: 164
+            spacing: 6
+            Press { t: root.t; c: root.c; height: 36; text: big.copied?.pinned ? "let go" : "pin"; onClicked: Clipboard.pin(big.copied) }
+            Press { t: root.t; c: root.c; height: 36; width: 36; text: "×"; onClicked: Clipboard.remove(big.copied) }
+        }
     }
 
     MouseArea { anchors.fill: parent; onClicked: root.visible = false }
     Item {
-        x: 60 * root.unit; y: x
-        width: 700; height: 1296
+        y: -34 * root.unit             // counted from the top of the screen, as on the desktop
+        width: 2000; height: 1440
         scale: root.unit
         transformOrigin: Item.TopLeft
 
-        Rectangle { width: 700; height: 1296; color: root.c.bg; border { width: 2; color: root.c.fg } }
-        MouseArea { anchors.fill: parent; onWheel: event => Command.move(event.angleDelta.y < 0 ? 1 : -1) }
+        // ---- the stall
+        Rectangle { x: 76; y: 176; width: 888; height: 1100; color: root.c.ink }
+        Rectangle { x: 80; y: 180; width: 880; height: 1092; color: root.c.deep; border { width: 2; color: root.c.mid } }
+        Rectangle { x: 100; y: 180; width: 840; height: 1090; color: root.c.bg }
+        MouseArea { x: 80; y: 120; width: 880; height: 1150; onWheel: event => Command.move(event.angleDelta.y < 0 ? 1 : -1) }
+
+        // ---- the lists hang at its side
+        Repeater {
+            model: Command.tabs
+            Item {
+                id: tab
+                required property string modelData
+                required property int index
+                readonly property bool on: modelData === Command.tab
+                x: 944; y: 250 + 84 * index
+                width: 156; height: 96
+                Art { name: tab.on ? "tab1" : "tab0" }
+                Mono { t: root.t; x: 26; y: 22; width: 106; height: 56; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: ({ clipboard: "clips", projects: "repos" })[tab.modelData] ?? tab.modelData; color: tab.on ? root.c.litFg : root.c.fg }
+                MouseArea { x: 20; y: 18; width: 116; height: 64; onClicked: Command.tab = tab.modelData }
+            }
+        }
 
         // ---- what is asked
         Item {
-            width: 700; height: 102
-            Mono { id: arrow; t: root.t; x: 30; anchors.verticalCenter: parent.verticalCenter; text: ">"; color: root.c.muted; font.pixelSize: 40 }
+            x: 100; y: 236
+            width: 840; height: 98
             TextInput {
                 id: input
-                anchors { left: arrow.right; leftMargin: 18; right: found.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                x: 34; y: 4
+                width: found.x - x - 16; height: 92
+                verticalAlignment: TextInput.AlignVCenter
                 clip: true
                 focus: true
                 maximumLength: 200
                 text: Command.query
                 onTextEdited: Command.query = text
                 color: root.c.fg
-                selectionColor: root.c.acc
-                selectedTextColor: root.t.dark.onAcc
-                font { family: root.t.fonts.mono; pixelSize: 40; bold: true }
+                selectionColor: root.c.shade
+                selectedTextColor: root.c.fg
+                renderType: Text.NativeRendering
+                readonly property int size: text.length < 12 ? 46 : text.length < 18 ? 32 : 18
+                font { family: "Koma Hand " + size; pixelSize: 2 * size; capitalization: Font.AllUppercase; hintingPreference: Font.PreferNoHinting }
                 // Does not blink: an open launcher that nobody uses draws nothing.
-                cursorDelegate: Item { Rectangle { x: 2; y: input.height - 14; width: input.cursorPosition === input.length ? 24 : 3; height: input.cursorPosition === input.length ? 6 : 0; color: root.c.cursor } Rectangle { visible: input.cursorPosition < input.length; width: 3; height: input.height; color: root.c.cursor } }
+                cursorDelegate: Item { Rectangle { x: 4; anchors.verticalCenter: parent.verticalCenter; width: input.cursorPosition === input.length ? input.size * 0.6 : 4; height: input.size * 1.4; color: root.c.fg } }
                 Keys.onPressed: event => {
                     if (Command.pick(event, root.first, root.shown)) return;
                     const ctrl = event.modifiers & Qt.ControlModifier;
@@ -174,216 +255,158 @@ PanelWindow {
                     }
                 }
             }
-            Serif { t: root.t; visible: !input.text; anchors { left: arrow.right; leftMargin: 52; verticalCenter: parent.verticalCenter } text: "a name, a window, a file, = 2+2 or > lock"; color: root.c.muted; font { pixelSize: 21; italic: true } }
-            Said { id: found; anchors { right: parent.right; rightMargin: 30; verticalCenter: parent.verticalCenter } textFormat: Text.StyledText; text: input.text ? `<font color="${root.c.fg}">${Command.rows.length || "none"}</font> found` : !Command.home ? Command.about : "" }
-            Rectangle { y: 100; width: parent.width; height: 2; color: root.c.fg }
+            Mono { t: root.t; visible: !input.text; x: 84; anchors.verticalCenter: parent.verticalCenter; text: "a name, a window, a file, = 2+2 or > lock"; color: root.c.muted }
+            Mono { id: found; t: root.t; anchors { right: parent.right; rightMargin: 28; verticalCenter: parent.verticalCenter } text: input.text ? `${Command.rows.length || "no"} gift${Command.rows.length === 1 ? "" : "s"} on the stall` : !Command.home ? Command.about : ""; color: root.c.muted }
+            Rectangle { y: 96; width: parent.width; height: 2; color: root.c.acc }
         }
+        // The roof hangs over what is written.
+        Art { x: 28; y: 122; name: "awning"; Snow {} }
+        Art { x: 116; y: 104; name: "sign" }
+        Hand { x: 128; y: 114; width: 336; height: 72; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: "choose gift"; color: root.c.litFg }
 
-        // ---- the lists
-        Row {
-            x: 30; y: 1196
-            spacing: 24
-            Repeater {
-                model: Command.tabs
-                Mono {
-                    id: tab
-                    required property string modelData
-                    readonly property bool on: modelData === Command.tab
-                    t: root.t
-                    text: modelData
-                    color: on ? root.c.fg : root.c.muted
-                    font.bold: on
-                    Rectangle { visible: tab.on; y: 26; width: parent.width; height: 4; color: root.c.acc }
-                    MouseArea { anchors { fill: parent; margins: -10 } onClicked: Command.tab = tab.modelData }
-                }
-            }
-        }
-
-        // ---- the apps used most
-        Head { visible: Command.home; x: 30; y: 122; text: "apps"; more: "most used" }
-        Grid {
+        // ---- the start: what is given most, and what was open last
+        Column {
             visible: Command.home
-            x: 30; y: 162
-            columns: 4
-            spacing: 12
-            Repeater {
-                model: 8
-                Rectangle {
-                    id: tile
-                    required property int index
-                    readonly property var entry: Command.tiles[index] ?? null
-                    readonly property bool on: index === Command.sel
-                    opacity: entry ? 1 : 0
-                    width: 151; height: 122
-                    color: on ? root.c.fg : "transparent"
-                    border { width: on ? 0 : 1; color: root.c.line }
-                    Rectangle { visible: tile.on; width: 8; height: parent.height; color: root.c.acc }
-                    Emblem { x: 18; y: 16; width: 56; height: 56; t: root.t; app: tile.entry?.app ?? ({ emblem: "", name: " " }) }
-                    Mono { t: root.t; x: 18; y: 86; width: 125; text: tile.entry?.app.name.toLowerCase() ?? ""; color: tile.on ? root.c.bg : root.c.fg; font.bold: true }
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onPositionChanged: event => { if (root.hover(this, event)) Command.sel = tile.index }
-                        onClicked: if (tile.entry) Command.run(tile.entry)
+            x: 100; y: 336
+            Big { entry: Command.home ? root.chosen : null }
+            Item { width: 1; height: 14 }
+            Grid {
+                x: 18
+                columns: 4
+                spacing: 8
+                Repeater {
+                    model: 8
+                    Rectangle {
+                        id: tile
+                        required property int index
+                        readonly property var entry: Command.tiles[index] ?? null
+                        readonly property bool on: index === Command.sel
+                        opacity: entry ? 1 : 0
+                        width: 195; height: 126
+                        color: on ? root.c.acc : root.c.bg
+                        border { width: 2; color: on ? root.c.lit : root.c.ghost }
+                        Emblem { x: 16; y: 14; width: 52; height: 52; t: root.t; on: tile.on; app: tile.entry?.app ?? ({ emblem: "", name: " " }) }
+                        Art { x: 128; y: 12; name: "gift" }
+                        Mono { t: root.t; x: 16; y: 82; width: 170; text: tile.entry?.app.name.toLowerCase() ?? ""; color: tile.on ? root.c.onAcc : root.c.fg }
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onPositionChanged: event => { if (root.hover(this, event)) Command.sel = tile.index }
+                            onClicked: if (tile.entry) Command.run(tile.entry)
+                        }
                     }
                 }
             }
+            Item {
+                width: 840; height: 56
+                Mono { t: root.t; x: 26; y: 20; text: Command.about === "play" ? "games" : Command.about; color: root.c.muted }
+                Mono { t: root.t; anchors { right: parent.right; rightMargin: 26 } y: 20; text: Command.about === "play" ? Games.all + " on the shelf" : "last used"; color: root.c.muted }
+            }
         }
+        Mono { t: root.t; visible: !Command.rows.length; x: 126; y: Command.home ? 886 : 380; text: Command.home ? "no window is open" : Command.empty; color: root.c.muted }
 
         // ---- the rows
-        Head {
-            visible: Command.home
-            x: 30; y: 440
-            text: Command.about === "play" ? "games" : Command.about
-            more: Command.about === "play" ? `<font color="${root.c.fg}">${Games.all}</font> on ${Object.keys(Games.counts).length} launcher${Object.keys(Games.counts).length === 1 ? "" : "s"}` : "last used"
-        }
-        Serif { t: root.t; visible: !Command.rows.length; x: 30; y: Command.home ? 484 : 124; text: Command.home ? "no window is open" : Command.empty; color: root.c.muted; font { pixelSize: 22; italic: true } }
-        Column {
-            x: 2; y: root.list
-            Repeater {
-                model: 14
-                Rectangle {
-                    id: line
-                    required property int index
-                    readonly property int place: index + root.first
-                    readonly property var entry: index < root.shown ? Command.rows[place] ?? null : null
-                    readonly property bool on: place === root.row
-                    readonly property bool asks: !!entry && Command.armed === entry.id
-                    readonly property var clip: entry?.clip ?? null
-                    readonly property string group: root.heads && entry && (!index || Command.rows[place - 1]?.group !== entry.group) ? entry.group : ""
-                    readonly property string kind: Command.tab !== "all" || Command.home || !entry ? "" : ({ app: "program", window: "window", game: "game", file: "file", project: "project", do: "action", key: "shortcut", web: "web" })[entry.id.split(":")[0]] ?? ""
-                    visible: !!entry
-                    width: 696; height: (root.heads ? 60 : 74) + above
-                    readonly property int above: group ? 40 : 0
-                    color: "transparent"
-                    Mono { t: root.t; visible: line.group; x: 28; y: 14; text: "// " + line.group; color: root.c.acc; font { pixelSize: 15; letterSpacing: 1.2 } }
-                    Rectangle { visible: line.on; y: line.above; width: parent.width; height: parent.height - y; color: root.c.fg }
-                    Rectangle { visible: line.on; y: line.above; width: 8; height: parent.height - y; color: root.c.acc }
-                    Mono { t: root.t; visible: line.index < 9; x: 11; y: line.above + 5; text: line.index + 1; color: line.on ? root.c.back : root.c.muted; font.pixelSize: 13 }
-                    Image { id: shot; visible: status === Image.Ready; x: 30; y: 6; width: 150; height: 62; source: line.clip?.picture ?? ""; sourceSize.height: 124; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
-                    Dashes { visible: !line.on; y: line.height - 1; width: parent.width; height: 1; color: root.c.line }
-                    Emblem { visible: !!line.entry?.app; x: 30; anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: line.above / 2 } width: 48; height: 48; t: root.t; app: line.entry?.app ?? ({ emblem: "", name: " " }) }
-                    Mono {
-                        id: name
-                        t: root.t
-                        x: line.entry?.app ? 94 : shot.visible ? 198 : 30
-                        anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: line.above / 2 }
-                        width: Math.min(implicitWidth, line.width - x - 28 - Math.min(note.implicitWidth, line.kind ? 150 : 230) - 18 - (line.clip ? 150 : 76) - (line.kind && !line.on ? 20 : 0))
-                        text: !line.entry ? "" : (/^(app|do)/.test(line.entry.id) ? line.entry.name.toLowerCase() : line.entry.name) + (line.asks ? "?" : "")
-                        color: line.on ? root.c.bg : root.c.fg
-                        font { pixelSize: line.entry?.plain ? 19 : 22; bold: !line.entry?.plain }
-                    }
-                    Serif {
-                        id: note
-                        t: root.t
-                        anchors { left: name.right; leftMargin: 18; right: enter.left; rightMargin: 14; verticalCenter: name.verticalCenter }
-                        elide: Text.ElideMiddle
-                        horizontalAlignment: line.entry?.app ? Text.AlignLeft : Text.AlignRight
-                        text: line.asks ? "enter again: yes · esc: no" : line.entry?.note ?? ""
-                        color: line.asks ? root.c.acc : line.on ? root.c.back : root.c.muted
-                    }
-                    Item {
-                        id: enter
-                        anchors { right: parent.right; rightMargin: 28; verticalCenter: name.verticalCenter }
-                        width: line.clip ? (line.on ? 132 : 0) : line.on ? 58 : line.kind ? what.implicitWidth : 0; height: 26
-                        Mono { id: what; t: root.t; visible: !line.on; anchors.verticalCenter: parent.verticalCenter; text: line.kind; color: root.c.muted; font.pixelSize: 14 }
-                        Rectangle { visible: line.on && !line.clip; anchors.fill: parent; color: "transparent"; border { width: 1; color: root.c.bg } Mono { t: root.t; anchors.centerIn: parent; text: "enter"; color: root.c.bg; font { pixelSize: 14; bold: true } } }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onPositionChanged: event => { if (root.hover(this, event)) Command.sel = Command.tiles.length + line.place }
-                        onClicked: { Command.sel = Command.tiles.length + line.place; Command.run(line.entry) }
-                        onWheel: event => Command.move(event.angleDelta.y < 0 ? 1 : -1)
-                    }
-                    Row {       // of the clipboard
-                        visible: line.on && !!line.clip
-                        anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
-                        spacing: 8
-                        Press { t: root.t; c: root.c; height: 34; text: line.clip?.pinned ? "let go" : "pin"; onClicked: Clipboard.pin(line.clip) }
-                        Press { t: root.t; c: root.c; height: 34; width: 34; text: "×"; onClicked: Clipboard.remove(line.clip) }
-                    }
-                }
-            }
-        }
-
         Item {
-            visible: Command.tab === "clipboard" && !Command.sum && !Command.order
-            x: 30; y: 1106
-            width: 640; height: 60
-            Said { anchors.verticalCenter: parent.verticalCenter; text: Clipboard.rule }
-            Press { visible: Clipboard.items.length > 0; t: root.t; c: root.c; anchors { right: parent.right; verticalCenter: parent.verticalCenter } height: 34; text: "clear"; onClicked: Clipboard.forget() }
-        }
-        // ---- what else is at hand. Each stands where it always stands, and leaves when the list above needs its place.
-        component Shelf: Column {
-            property bool some: true
-            visible: Command.tab === "all" && !Command.sum && !Command.order && some && y >= root.list + 74 * Math.min(root.shown, Command.rows.length) + 16
-            x: 30
-            width: 640
-        }
-        component Thing: Item {
-            id: thing
-            required property var modelData
-            property bool code: false
-            width: 640; height: 40
-            Rectangle { visible: over.containsMouse; anchors { fill: parent; leftMargin: -10; rightMargin: -10 } color: root.c.ghost }
-            Said { id: about; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, 380); elide: Text.ElideMiddle; text: thing.modelData.note ?? "" }
-            Serif { visible: !thing.code; t: root.t; anchors.verticalCenter: parent.verticalCenter; width: parent.width - about.width - 20; text: thing.modelData.name; color: root.c.fg; font.pixelSize: 19 }
-            Mono { visible: thing.code; t: root.t; anchors.verticalCenter: parent.verticalCenter; width: parent.width - about.width - 20; text: thing.modelData.name; color: root.c.fg }
-            MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: Command.run(thing.modelData) }
-        }
-        Shelf {
-            y: 420
-            some: Games.all > 0 && !Command.home
-            Head { text: "games"; more: "last played" }
-            Row {
-                topPadding: 2; bottomPadding: 10
-                spacing: 12
+            x: 100; y: Command.home ? 872 : 336
+            width: 840; height: Command.home ? 340 : 876
+            clip: true
+            Column {
                 Repeater {
-                    model: Games.all ? ["steam", "heroic", "lutris", "faugus"].filter(name => Games.counts[name]) : []
-                    Rectangle {
-                        required property string modelData
-                        width: 151; height: 148
-                        color: "transparent"
-                        border { width: 1; color: root.c.line }
-                        Emblem { x: 12; y: 12; width: 72; height: 72; t: root.t; app: parent.modelData === "faugus" ? { emblem: "", name: "faugus", icon: "io.github.Faugus.faugus-launcher" } : { emblem: parent.modelData, name: parent.modelData } }
-                        Mono { t: root.t; x: 12; y: 93; text: parent.modelData; color: root.c.fg; font { pixelSize: 17; bold: true } }
-                        Said { x: 12; y: 119; text: Games.counts[parent.modelData] + (Games.counts[parent.modelData] === 1 ? " game" : " games") }
+                    model: 9
+                    Item {
+                        id: line
+                        required property int index
+                        readonly property int place: index + root.first
+                        readonly property var entry: index < root.shown ? Command.rows[place] ?? null : null
+                        readonly property bool on: place === root.row
+                        readonly property bool opened: on && !Command.home
+                        readonly property string group: root.heads && entry && (!index || Command.rows[place - 1]?.group !== entry.group) ? entry.group ?? "" : ""
+                        readonly property int above: group ? 40 : 0
+                        readonly property string kind: Command.tab !== "all" || Command.home || !entry ? "" : ({ app: "app", window: "window", game: "game", file: "file", project: "repo", do: "action", key: "key", web: "web" })[entry.id.split(":")[0]] ?? ""
+                        visible: !!entry
+                        width: 840; height: (opened ? 210 : 68) + above
+                        Mono { t: root.t; visible: line.group; x: 26; y: 12; text: line.group; color: root.c.muted }
+                        Loader { active: line.opened; y: line.above; sourceComponent: Big { entry: line.entry } }
+                        Item {
+                            visible: !line.opened
+                            y: line.above
+                            width: parent.width; height: 68
+                            Rectangle { visible: line.on; anchors { fill: parent; bottomMargin: 6 } color: root.c.acc }
+                            Rectangle { y: 62; width: parent.width; height: 2; color: root.c.shade }
+                            Rectangle { y: 64; width: parent.width; height: 4; color: root.c.ghost }
+                            Art { x: 26; y: 4; name: "gift" }
+                            Emblem { id: mark; visible: !!line.entry?.app; x: 104; y: 14; width: 34; height: 34; t: root.t; on: line.on; app: line.entry?.app ?? ({ emblem: "", name: " " }) }
+                            Mono {
+                                id: name
+                                t: root.t
+                                x: mark.visible ? 154 : 104; y: 18
+                                width: Math.min(implicitWidth, parent.width - x - 30 - Math.min(note.implicitWidth, 230) - end.width - 24)
+                                text: !line.entry ? "" : /^(app|do)/.test(line.entry.id) ? line.entry.name.toLowerCase() : line.entry.name
+                                color: line.on ? root.c.onAcc : root.c.fg
+                            }
+                            Mono {
+                                id: note
+                                t: root.t
+                                y: 18
+                                anchors { left: name.right; leftMargin: 20; right: end.left; rightMargin: end.width ? 18 : 0 }
+                                elide: Text.ElideMiddle
+                                horizontalAlignment: Text.AlignRight
+                                text: Command.armed && Command.armed === line.entry?.id ? "enter again: yes" : line.entry?.note ?? ""
+                                color: line.on ? root.c.onAcc : root.c.muted
+                            }
+                            Item {
+                                id: end
+                                readonly property bool counted: /^(app|game):/.test(line.entry?.id ?? "")
+                                anchors { right: parent.right; rightMargin: 26 }
+                                width: counted ? hearts.width : line.kind ? what.implicitWidth : 0; height: 62
+                                Hearts { id: hearts; visible: end.counted; anchors.verticalCenter: parent.verticalCenter; size: 11; gap: 4; value: root.loved(line.entry); on: line.on ? "on" : "" }
+                                Mono { id: what; t: root.t; visible: !end.counted; y: 18; text: line.kind; color: line.on ? root.c.onAcc : root.c.muted }
+                            }
+                        }
+                        MouseArea {
+                            z: line.opened ? -1 : 0
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onPositionChanged: event => { if (root.hover(this, event)) Command.sel = Command.tiles.length + line.place }
+                            onClicked: { Command.sel = Command.tiles.length + line.place; Command.run(line.entry) }
+                            onWheel: event => Command.move(event.angleDelta.y < 0 ? 1 : -1)
+                        }
                     }
                 }
             }
-            Repeater { model: Command.open ? Command.games.slice(0, 2) : []; Thing {} }
-        }
-        Shelf {
-            y: 731
-            some: Command.projects.length > 0
-            Head { text: "jump to"; more: "a project, in the editor" }
-            Repeater { model: Command.open ? Command.projects.slice(0, 3) : []; Thing {} }
-        }
-        Shelf {
-            y: 911
-            some: Command.clips.length > 0
-            Head { text: "clipboard"; more: `<font color="${root.c.fg}">${Math.min(3, Command.clips.length)}</font> of ${Command.clips.length}` }
-            Repeater { model: Command.open ? Command.clips.slice(0, 3) : []; Thing { code: true } }
-        }
-        Shelf {
-            readonly property var next: Todo.next ?? Todo.tasks[0] ?? null
-            y: 1091
-            some: !!next
-            Head { text: "to do"; more: `<font color="${root.c.fg}">${Todo.tasks.length}</font> left` }
-            Serif { t: root.t; width: 640; height: 40; verticalAlignment: Text.AlignVCenter; text: parent.next?.what ?? ""; color: root.c.muted; font { pixelSize: 19; italic: true } }
         }
 
-        Row {
-            x: 30; y: 1248
-            spacing: Command.tab === "clipboard" ? 14 : 20
-            Key { t: root.t; c: root.c; visible: Command.tab !== "keys" || Command.sum || Command.order; keys: ["enter"]; label: Command.sum || Command.tab === "clipboard" ? "copy" : "run" }
-            Key { t: root.t; c: root.c; keys: ["tab"]; label: "next list" }
-            Key { t: root.t; c: root.c; visible: Command.tab !== "clipboard"; keys: ["ctrl k"]; label: "keys" }
-            Key { t: root.t; c: root.c; visible: Command.tab === "clipboard"; keys: ["ctrl p"]; label: "pin" }
-            Key { t: root.t; c: root.c; visible: Command.tab === "clipboard"; keys: ["ctrl d"]; label: "delete" }
-            Key { t: root.t; c: root.c; visible: Command.tab !== "clipboard"; keys: ["alt 1"]; label: "to 9" }
-            Key { t: root.t; c: root.c; keys: ["esc"]; label: "close" }
+        // ---- the counter
+        Item {
+            x: 100; y: 1212
+            width: 840; height: 56
+            Rectangle { width: parent.width; height: 2; color: root.c.shade }
+            Row {
+                anchors.centerIn: parent
+                spacing: 16
+                Key { t: root.t; c: root.c; visible: Command.tab !== "keys" || Command.sum || Command.order; keys: ["enter"]; label: Command.sum || Command.tab === "clipboard" ? "copy" : "give" }
+                Key { t: root.t; c: root.c; visible: Command.tab !== "clipboard" || !Clipboard.items.length; keys: ["tab"]; label: "next" }
+                Key { t: root.t; c: root.c; visible: Command.tab !== "clipboard"; keys: ["ctrl k"]; label: "keys" }
+                Key { t: root.t; c: root.c; visible: Command.tab !== "clipboard"; keys: ["alt 1"]; label: "to 9" }
+                Key { t: root.t; c: root.c; visible: Command.tab === "clipboard"; keys: ["ctrl p"]; label: "pin" }
+                Key { t: root.t; c: root.c; visible: Command.tab === "clipboard"; keys: ["ctrl d"]; label: "delete" }
+                Key { t: root.t; c: root.c; keys: ["esc"]; label: "keep it" }
+                Press { visible: Command.tab === "clipboard" && Clipboard.items.length > 0; t: root.t; c: root.c; height: 32; text: "clear"; onClicked: Clipboard.forget() }
+            }
+        }
+
+        Says {
+            t: root.t; c: root.c
+            // Left of the phone; on an upright screen under it.
+            readonly property bool under: root.height / root.unit > 1640
+            visible: !!root.chosen && width >= 600
+            x: 1040; y: under ? 1430 : 1200
+            width: under ? 940 : Math.max(0, Math.min(940, root.width / root.unit - 1620))
+            rows: 1
+            who: "her"; hearts: /^(app|game):/.test(root.chosen?.id ?? "") ? root.loved(root.chosen) : -1
+            line: root.chosen ? root.word(root.chosen) : ""
+            small: !root.chosen ? "" : Command.tab === "clipboard" ? Clipboard.rule : /^(app|game):/.test(root.chosen.id) ? root.given(root.chosen) ? `given ${root.given(root.chosen)} time${root.given(root.chosen) === 1 ? "" : "s"}` : "never given yet" : root.chosen.note
+            rounds: [["menu", () => Command.show("keys")], ["next", () => Command.move(1)], ["skip", () => Command.nextTab(1)]]
         }
     }
 }

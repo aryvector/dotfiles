@@ -1,0 +1,7 @@
+/* plush: soft and sewn. Heads in fat round letters, a pill for what is chosen, tabs like tongues of cloth. */
+.monaco-workbench {
+  --text: 15px; --foot: 13px; --head: 400 21px/22px var(--display); --heads: 400 15px/18px var(--display); --seam: transparent; --name: var(--fg); --now: {{acc|mix bg 82}};
+  --row: inset(0 8px round 9px); --tab: inset(5px 6px 0 3px round 13px 13px 0 0);
+  --file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5h8l4 4v13H6zM14 3.5v4h4'/%3E%3C/svg%3E"); --sign: 17px;
+  --folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5L3.5 11a8.7 8.7 0 0 1 17 0zM12 20.5V8M12 20.5L7.5 8.5M12 20.5l4.5-12'/%3E%3C/svg%3E");
+}

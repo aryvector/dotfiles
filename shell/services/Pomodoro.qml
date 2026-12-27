@@ -26,6 +26,12 @@ Singleton {
         return day === Qt.formatDate(clock.date, "yyyy-MM-dd") ? Number(n) : 0;
     }
     property var waiting: null     // the focus that the plain timer has interrupted
+    // What the focus is for: a line of the to-do list, "" without one. It goes when the line does.
+    property string line
+    readonly property var task: line ? Todo.tasks.find(task => task.raw === line) ?? null : null
+    function on(task) { line = task.raw; if (!running && !plain) { if (resting) reset(); toggle() } }
+    // The task is done, and with it the focus. False when nothing was changed.
+    function finish() { if (!task || !Todo.tick(task)) return false; line = ""; if (!plain) reset(); return true }
 
     function minutes(n, usual) { return Number.isFinite(n) && n >= 1 ? Math.min(600, Math.round(n)) : usual }
     function words(seconds) { return seconds < 60 ? seconds + " s" : (seconds % 60 ? (seconds / 60).toFixed(1) : seconds / 60) + " min" }
@@ -64,7 +70,7 @@ Singleton {
         waiting = null;
     }
     function over() {
-        const said = plain ? ["The timer is over", words(plain)] : resting ? ["The break is over", "Start the next one when you like."] : [words(work) + " done", `Take ${words(rest)}.`];
+        const said = plain ? ["The timer is over", words(plain)] : resting ? ["The break is over", "Start the next one when you like."] : [words(work) + " done", (task ? task.what + ". " : "") + `Take ${words(rest)}.`];
         if (plain) back();
         else {
             if (!resting) file.setText(Qt.formatDate(new Date(), "yyyy-MM-dd") + " " + (today + 1) + "\n");

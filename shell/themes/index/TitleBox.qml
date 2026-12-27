@@ -15,7 +15,7 @@ Rectangle {
         spacing: root.size * 0.14
         Repeater {
             model: [...root.text]
-            Text { required property string modelData; width: root.size; height: root.size; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: root.s.paper; font { family: root.s.kanji; pixelSize: root.size; bold: true } text: modelData }
+            Text { required property string modelData; anchors.horizontalCenter: parent.horizontalCenter; height: root.size; verticalAlignment: Text.AlignVCenter; color: root.s.paper; font { family: root.s.kanji; pixelSize: root.size; bold: true } text: modelData }
         }
     }
 }

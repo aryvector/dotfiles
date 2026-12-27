@@ -50,7 +50,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: 72 * unit
+    margins.top: 52 * unit
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: guest ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"
@@ -183,7 +183,7 @@ PanelWindow {
                         width: root.guest ? 154 : 190; height: 86
                         color: "transparent"
                         border { width: 3; color: root.s.fg }
-                        Dela { x: 14; y: 13; s: root.s; font.pixelSize: 17; text: "power" }
+                        Dela { x: 14; y: 12; head: true; s: root.s; font { family: root.s.hand; pixelSize: 20 } text: "power" }
                         Row {
                             x: 12; y: 46
                             spacing: 5

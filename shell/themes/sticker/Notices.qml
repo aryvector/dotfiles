@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import qs.core
 import qs.services
 
-// New notes, stuck on at the top right. They take the mouse where they are and never a key.
+// New letters at the top right, below the bar. They take the mouse where they are and never a key.
 PanelWindow {
     id: root
     required property var t
@@ -19,27 +19,26 @@ PanelWindow {
         if (wanted) screen = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
         else if (hidden) leaving.stop(); else leaving.restart();
     }
-    Timer { id: leaving; interval: 130 }
+    Timer { id: leaving; interval: 150 }
 
     visible: wanted || leaving.running
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    // The first card stands 24 under the bar: blink looks over its edge.
     anchors { top: true; right: true }
-    margins.top: 76 * unit
-    implicitWidth: 590 * unit          // 24 of them beside the cards: they come from the edge, and the mouse goes through there
-    mask: Region { width: Math.round(574 * root.unit); height: root.height }
-    implicitHeight: Math.max(1, Math.min(list.contentHeight, 1440 - 130)) * unit
+    margins.top: 64 * unit
+    implicitWidth: 578 * unit          // 16 at the left are for the sticker that hangs over, 24 at the right stay free
+    mask: Region { x: Math.round(16 * root.unit); width: Math.round(538 * root.unit); height: root.height }
+    implicitHeight: Math.max(1, Math.min(list.contentHeight + 24, 1440 - 140)) * unit
     WlrLayershell.layer: Busy.layer
     WlrLayershell.namespace: "aryshell-notices"
 
     ListView {
         id: list
-        width: 590
+        width: 578
         height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
-        spacing: 4
+        spacing: 18
         interactive: false
         model: ScriptModel { values: root.notes }
         delegate: Note {
@@ -53,9 +52,9 @@ PanelWindow {
                 onTriggered: Notifs.leave(slip.note)
             }
         }
-        add: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; from: 590; to: 0; duration: 160; easing.type: Easing.OutQuad } }
-        remove: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; to: 590; duration: 120; easing.type: Easing.InQuad } }
-        displaced: Transition { enabled: Look.motion !== "none"; NumberAnimation { properties: "x,y"; duration: 120; easing.type: Easing.OutQuad } }
+        add: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; from: 578; to: 0; duration: 200; easing.type: Easing.OutCubic } }
+        remove: Transition { enabled: Look.motion !== "none"; NumberAnimation { property: "x"; to: 578; duration: 130; easing.type: Easing.InQuad } }
+        displaced: Transition { enabled: Look.motion !== "none"; NumberAnimation { properties: "x,y"; duration: 130; easing.type: Easing.OutQuad } }
         HoverHandler { id: hover }
     }
 }

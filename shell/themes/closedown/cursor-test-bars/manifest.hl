@@ -1,0 +1,4 @@
+name = rice-closedown-test-bars
+description = test bars, a cursor of closedown
+version = 0.1
+cursors_directory = hyprcursors

@@ -8,7 +8,7 @@ local red = "rgb(d61f2c)"
 
 hl.config({
   general = {
-    gaps_in = 7, gaps_out = 14, border_size = 2,
+    gaps_in = 4, gaps_out = 7, border_size = 2,
     -- From the top to the bottom: only the top line is red.
     col = { active_border = { colors = { red, fg, fg, fg, fg, fg, fg, fg, fg, fg }, angle = 90 }, inactive_border = line },
   },

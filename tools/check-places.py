@@ -62,6 +62,9 @@ for theme in themes:
     print('     ', f'{gaps[0]} from the right, {gaps[1]} from the ' + ('bar' if low else 'bottom') + f', {box[2] - box[0]}x{box[3] - box[1]}' if gaps else 'nothing drawn', flush=True)
     appear('osd', False)
 
+    # One note is there already: the bell in the bar changes with the first one and again with the tenth, and a balloon may reach up to it.
+    inside('qs', '-c', 'aryshell', 'ipc', 'call', 'shell', 'ask', 'Notifs', 'clear', '')
+    inside('notify-send', '-t', '500', '-a', 'Signal', 'Mika', 'are you there?'); appear('notices'); appear('notices', False); time.sleep(.3)
     before = picture()
     inside('notify-send', '-t', '1500', '-a', 'Signal', 'Mika', 'are we still on for six?'); appear('notices'); time.sleep(.45); area = layer('notices')
     box = area and drawn(before, picture(), area)

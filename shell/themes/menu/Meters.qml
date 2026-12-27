@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Services.SystemTray
+import qs.core
 import qs.services
 
 // The right side of the bar: the song, volume, network, VPN, tray, bell.
@@ -9,208 +9,54 @@ Row {
     id: root
     required property var t
     required property var bar       // the window it stands in
-    property real room: 10000       // how wide it may get: the song takes what the rest leaves
+    property int level: 0           // 0 to 3: how much of it has to give way
     readonly property var c: t.now
-    spacing: 18
+    // How wide it gets at a level. The song has a sign and a slab around its title.
+    function need(n) { return Marks.sum(root, "bare", song) + Marks.sum(root, "one", song) * (n ? 16 : 22) + (Marks.all.song.here ? Math.min(song.full, n ? 160 : 290) + (n ? 96 : 102) : 0) }
+    readonly property alias tip: tip
+    height: 53
 
-    component Meter: Text {
-        id: meter
-        property string label
-        property string value
-        property string unit
-        property bool strong: true
-        signal clicked(var event)
-        signal wheel(var event)
-        anchors.verticalCenter: parent.verticalCenter
-        text: `${label && label + " "}<font color="${strong ? root.c.fg : root.c.muted}">${value.replace(/ /g, "&nbsp;")}</font>${unit}`
-        textFormat: Text.StyledText
-        color: root.c.muted
-        font { family: root.t.fonts.mono; pixelSize: 14 }
-        MouseArea {
-            anchors { fill: parent; topMargin: -16; bottomMargin: -16; leftMargin: -9; rightMargin: -9 }
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: event => meter.clicked(event)
-            onWheel: event => { event.accepted = false; meter.wheel(event) }
+    // Something urgent stands on a red slab, new notes on one of paper.
+    component Cell: BarMark {
+        id: cell
+        property color slab: mark.hot ? root.c.alarm : "transparent"
+        from: Qt.resolvedUrl("signs/")
+        tip: root.tip
+        gap: root.level ? 16 : 22
+        pad: slab.a ? 18 : 0
+        pale: slab.a ? slab.hslLightness > 0.5 || mark.hot : Look.light
+        ink: mark.hot ? root.c.black : root.c.fg
+        lit: slab.a ? "transparent" : Look.light ? root.c.deep : root.c.acc
+        lean: 0.2126
+        font { family: root.t.fonts.display; pixelSize: 22 }
+        onOpens: list => root.open(list, cell)
+        Slant { z: -1; visible: cell.slab.a > 0; x: cell.gap / 2; width: cell.bare; height: parent.height; Rectangle { anchors.fill: parent; antialiasing: true; color: cell.slab } }
+    }
+    function open(name, item) { if (({ networks, vpn: off, devices, profiles, notes: list })[name].toggle(item) !== false && name === "vpn") Switches.question("vpn") }
+    BarWord {
+        id: tip
+        bar: root.bar; reach: 61
+        look: Slant {
+            property alias text: word.text
+            width: word.implicitWidth + 40; height: 31
+            Rectangle { anchors { fill: parent; leftMargin: 7; rightMargin: 7 } antialiasing: true; color: root.c.fg }
+            Text { id: word; anchors.centerIn: parent; textFormat: Text.PlainText; color: root.c.bg; font { family: root.t.fonts.mono; pixelSize: 15; bold: true } }
         }
     }
 
-    // While the screen is recorded. It stands at the end that moves nothing else; a click stops it.
-    Slant {
-        visible: Film.on
-        anchors.verticalCenter: parent.verticalCenter
-        width: film.implicitWidth + 28
-        height: 28
-        Rectangle { anchors.fill: parent; antialiasing: true; color: "transparent"; border { width: 2; color: "#ff3b30" } }
-        Slant {
-            lean: -parent.lean
-            anchors.fill: parent
-            Row {
-                id: film
-                anchors.centerIn: parent
-                spacing: 9
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: "#ff3b30" }
-                Text { text: Film.time; color: root.c.fg; font { family: root.t.fonts.mono; pixelSize: 16; bold: true } }
-            }
-        }
-        MouseArea { anchors { fill: parent; topMargin: -12; bottomMargin: -12 } onClicked: Film.toggle() }
-    }
-    // A click pauses it.
-    MouseArea {
+    Cell {
         id: song
-        readonly property real free: { let used = 0; for (const other of root.children) if (other !== song && other.visible && other.width) used += other.width + root.spacing; return root.room - used }
-        visible: Media.here && free > 110
-        anchors.verticalCenter: parent.verticalCenter
-        width: sung.width; height: 53
-        opacity: Media.playing ? 1 : 0.5
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: event => event.button === Qt.RightButton ? Busy.toggle("dashboard", "media") : Media.toggle()
-        Row {
-            id: sung
-            height: parent.height
-            spacing: 8
-            Text { id: sign; anchors.verticalCenter: parent.verticalCenter; text: "♪"; color: root.c.accText; font { family: "Noto Sans CJK JP"; weight: Font.Black; pixelSize: 18 } }
-            Mono { t: root.t; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, Math.min(song.free, 360) - sign.width - 8); elide: Text.ElideRight; lines: 1; text: Media.title; font.strikeout: !Media.playing }
-        }
+        what: "song"
+        visible: mark.here && root.level < 3
+        slab: root.c.deep; pad: 24; pale: false; ink: "#ffffff"
+        most: root.level ? 160 : 290
+        lean: 0
+        opacity: mark.off ? 0.55 : 1
+        font { family: root.t.fonts.mono; pixelSize: 15; bold: true }
     }
-    // Lit while the computer is kept awake. A click opens the panel with the switch: one wrong click must not end a night of downloads.
-    Slant {
-        visible: Switches.here.some(s => s.name === "awake" && s.on)
-        anchors.verticalCenter: parent.verticalCenter
-        width: kept.implicitWidth + 24
-        height: 24
-        Rectangle { anchors.fill: parent; antialiasing: true; color: root.c.acc }
-        Mono { id: kept; t: root.t; up: true; anchors.centerIn: parent; text: "awake"; color: root.c.black; font.bold: true }
-        MouseArea { anchors { fill: parent; topMargin: -14; bottomMargin: -14 } onClicked: Busy.toggle("config") }
-    }
-    Meter {
-        visible: Pomodoro.begun
-        label: Pomodoro.name
-        value: Math.ceil(Pomodoro.left / 60) + "m"
-        strong: Pomodoro.running
-        onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Pomodoro.toggle()
-    }
-    Meter {
-        visible: Battery.here
-        label: "bat"
-        value: Battery.level + "%" + (Battery.charging ? " ↑" : Battery.low ? " !" : "")
-        onClicked: Busy.toggle("config")
-    }
-    Meter {
-        visible: Updates.list.length > 0
-        label: "upd"
-        value: String(Updates.list.length)
-        onClicked: Busy.toggle("config", "updates")
-    }
-    Meter {
-        visible: !!Audio.speaker
-        label: "vol"
-        value: Audio.muted ? "off" : String(Audio.volume)
-        strong: !Audio.muted
-        onClicked: event => event.button === Qt.RightButton ? Busy.toggle("config") : Audio.mute()
-        onWheel: event => Audio.wheel(event)
-    }
-    Meter {
-        id: net
-        visible: Net.cards.length > 0
-        leftPadding: 26
-        NetMark { anchors.verticalCenter: parent.verticalCenter; ink: Net.online ? root.c.fg : root.c.muted }
-        // A fixed width, so the bar does not twitch with every digit.
-        value: Net.online ? "↓ " + Net.rate.padStart(4) : "off"
-        unit: Net.online ? " mb/s" : ""
-        strong: Net.online
-        onClicked: networks.toggle(net)
-    }
-    Meter {
-        id: vpn
-        visible: Vpn.state !== ""
-        label: "vpn"
-        value: ({ connected: Vpn.place || "on", connecting: "…", disconnecting: "…", error: "blocked" })[Vpn.state] ?? "off"
-        strong: Vpn.state === "connected"
-        // A click never switches it off: it would show the real address. It asks.
-        onClicked: if (Vpn.state === "disconnected") Vpn.connect(); else if (off.toggle(vpn) !== false) Switches.question("vpn")
-    }
-    Meter {
-        id: blue
-        readonly property var one: Switches.here.find(s => s.name === "bluetooth")
-        visible: !!one
-        label: "bt"
-        value: one?.on ? "on" : "off"
-        strong: one?.linked.length > 0
-        onClicked: devices.toggle(blue)
-    }
-    Meter {
-        id: power
-        visible: Switches.profile !== ""
-        label: "pwr"
-        value: Switches.profile
-        onClicked: profiles.toggle(power)
-    }
-
-    Row {
-        id: tray
-        visible: icons.count > 0
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-        Repeater {
-            id: icons
-            model: SystemTray.items
-            Emblem {
-                id: icon
-                required property var modelData
-                t: root.t
-                app: Apps.ofTray(modelData)
-                visible: modelData.status !== Status.Passive
-                on: modelData.status === Status.NeedsAttention
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    onClicked: event => {
-                        const item = icon.modelData;
-                        if (event.button === Qt.MiddleButton) return item.secondaryActivate();
-                        if (event.button === Qt.LeftButton && !item.onlyMenu) return item.activate();
-                        if (!item.hasMenu) return;
-                        const same = trayMenu.item === item;
-                        trayMenu.visible = false;
-                        if (same) return;
-                        trayMenu.item = item;
-                        trayMenu.toggle(icon);
-                    }
-                }
-            }
-        }
-    }
-
-    // Chartreuse with something new in it, an outline without, crossed out while it is told to be quiet.
-    Slant {
-        id: bell
-        readonly property bool lit: Notifs.unread > 0 && !Notifs.quiet
-        anchors.verticalCenter: parent.verticalCenter
-        width: count.implicitWidth + 24
-        height: 24
-        Rectangle {
-            anchors.fill: parent
-            antialiasing: true
-            color: bell.lit ? root.c.acc : "transparent"
-            border { width: bell.lit ? 0 : 2; color: root.c.muted }
-        }
-        Slant {
-            lean: -parent.lean
-            anchors.fill: parent
-            Text {
-                id: count
-                anchors.centerIn: parent
-                text: `<b>${Notifs.unread}</b> ${Notifs.quiet ? "quiet" : "new"}`
-                textFormat: Text.StyledText
-                color: bell.lit ? root.c.black : root.c.muted
-                font { family: root.t.fonts.mono; pixelSize: 14 }
-            }
-        }
-        MouseArea {
-            anchors { fill: parent; topMargin: -14; bottomMargin: -14 }
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: event => event.button === Qt.RightButton ? Notifs.toggleQuiet() : list.toggle(bell)
-        }
-    }
+    Repeater { model: Marks.names.slice(1); Cell { required property string modelData; what: modelData } }
+    BarTray { side: 30; ink: root.c.fg; lit: root.c.acc; tip: root.tip; onAsks: (item, sign) => trayMenu.ask(item, sign) }
+    Cell { id: bell; what: "bell"; slab: mark.value ? root.c.fg : "transparent"; ink: mark.value ? root.c.bg : root.c.fg }
     Connections {
         target: Hyprland
         function onRawEvent(event) {
@@ -245,6 +91,7 @@ Row {
         bar: root.bar
         onVisibleChanged: if (!visible) item = null
         onItemChanged: if (!item) visible = false
+        function ask(one, sign) { const same = item === one; visible = false; if (!same) { item = one; toggle(sign) } }
         Loader {
             width: parent.width
             active: !!trayMenu.item?.menu

@@ -19,5 +19,23 @@ __aryshell_prompt
 function fish_greeting
     test $COLUMNS -ge 82 -a $LINES -ge 18 -a -e "{{data}}/fetch/config.jsonc"
     and command -q fastfetch
-    and fastfetch -c "{{data}}/fetch/config.jsonc"
+    and fastfetch
+end
+# The theme's fetch, in kitty with its picture.
+function fastfetch
+    set -l kitty "{{data}}/fetch/kitty.jsonc"
+    if test (count $argv) = 0 -a "$TERM" = xterm-kitty -a -e "$kitty"
+        command fastfetch -c "$kitty"
+    else if test (count $argv) = 0 -a -e "{{data}}/fetch/config.jsonc" -a -n "$__aryshell_grounds"   # in Code, see prompt.fish
+        command fastfetch -c "{{data}}/fetch/config.jsonc" --pipe false | sed -E $__aryshell_grounds
+    else if test (count $argv) = 0 -a -e "{{data}}/fetch/config.jsonc"
+        command fastfetch -c "{{data}}/fetch/config.jsonc"
+    else
+        command fastfetch $argv
+    end
+end
+if test -x "{{data}}/code.sh"
+    function code --wraps code
+        "{{data}}/code.sh" $argv
+    end
 end

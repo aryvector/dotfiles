@@ -1,0 +1,6 @@
+/* index: quiet grey names, a stroke of lime only where you are. */
+.monaco-workbench {
+  --outline: visible; --head: 400 13px var(--ui); --title: var(--muted); --before: "// "; --name: var(--muted); --pick: transparent; --onpick: var(--fg); --down: "▾"; --right: "▸"; --arrows: var(--ui); --leaf: 22px;
+  --opened: var(--fg); --stripe: inset 0 -2px var(--acc); --between: var(--seam); --weight: 400; --now: {{win|mix fg 5}}; --bar: {{win|mix fg 3}}; --onbar: var(--muted); --branch: var(--acc);
+  --hot: {{select}}; --onhot: var(--fg);
+}

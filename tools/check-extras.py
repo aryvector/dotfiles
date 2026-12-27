@@ -177,6 +177,25 @@ pause('brave'); time.sleep(.4); check('a song', extras()['song'], ['Last train, 
 check('paused, it is still here', extras()['song'], ['Last train, empty platform', False, True]); ask('Media', 'toggle'); time.sleep(.4); check('and it is the same one that goes on', extras()['song'][1], True)
 for who in 'brave', 'tunes': subprocess.run(['pkill', '-f', f'{tools}/stand-in.py player {who}'])
 
+# ---------- what is told by itself, in the small message of the theme
+told = lambda: json.loads(inside('qs', '-c', 'aryshell', 'ipc', 'call', 'command', 'state') or '{}').get('said')
+tunes = subprocess.Popen([tools / 'nest.sh', 'in', 'python3', tools / 'stand-in.py', 'player', 'tunes'], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+check('a song: title and artist', wait(lambda: told() == 'now playing: Last train, empty platform · The Night Shift'), True)
+def sing(**new): tunes.stdin.write(json.dumps(new) + '\n'); tunes.stdin.flush(); time.sleep(.9)
+sing(**{'xesam:title': 'A' * 90}); check('the next one is shown, a long title is cut', (told(), 'aryshell-said' in inside('hyprctl', 'layers')), ('now playing: ' + 'A' * 63 + '…', True))
+busy(1); sing(**{'xesam:title': 'unseen'}); busy(0); check('not over a fullscreen window, and not after it', told(), 'now playing: ' + 'A' * 63 + '…')
+pause('tunes'); time.sleep(.6); pause('tunes'); time.sleep(.9); check('the same one that goes on is no news', told(), 'now playing: ' + 'A' * 63 + '…'); tunes.kill(); subprocess.run(['pkill', '-f', f'{tools}/stand-in.py player tunes'])
+# A made-up keyboard sends no lock: hyprctl says how it stands.
+(nest / 'bin/hyprctl').write_text(f'#!/bin/sh\n[ "$*" = "-j devices" ] && exec cat "{nest}/devices"\nexec /usr/bin/hyprctl "$@"\n'); (nest / 'bin/hyprctl').chmod(0o755)
+def locks(caps, num): (nest / 'devices').write_text(json.dumps({'keyboards': [{'name': 'one', 'capsLock': caps, 'numLock': num, 'active_keymap': 'English (US)'}]}))
+locks(False, True); keys('code:58'); locks(True, True); keys('code:58'); check('caps lock', told(), 'caps lock: on')
+locks(True, False); keys('code:69'); check('num lock', told(), 'num lock: off'); (nest / 'bin/hyprctl').unlink()
+ask('Notifs', 'toggleQuiet'); time.sleep(.3); check('do not disturb', told(), 'do not disturb: on'); ask('Notifs', 'toggleQuiet'); time.sleep(.3)
+inside('busctl', '--system', 'set-property', 'org.freedesktop.NetworkManager', '/org/freedesktop/NetworkManager', 'org.freedesktop.NetworkManager', 'WirelessEnabled', 'b', 'false')
+check('wi-fi that goes', wait(lambda: told() == 'wi-fi: off'), True)
+inside('busctl', '--system', 'set-property', 'org.freedesktop.NetworkManager', '/org/freedesktop/NetworkManager', 'org.freedesktop.NetworkManager', 'WirelessEnabled', 'b', 'true'); time.sleep(.4)
+inside(ary, 'awake', 'on'); check('stay awake', told().startswith('stay awake: on'), True); inside(ary, 'awake', 'off')
+
 # ---------- the battery of a laptop
 check('no battery, nothing', extras()['battery'], [False, 0, ''])
 cell = subprocess.Popen([tools / 'nest.sh', 'in', 'python3', tools / 'stand-in.py', 'battery'], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True); time.sleep(1); shell()

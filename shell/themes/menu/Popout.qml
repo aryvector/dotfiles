@@ -36,9 +36,9 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true }
-    margins { top: 56 * unit; left: Math.max(0, Math.min(room - wide - 50, middle - wide / 2 - 30)) * unit }
+    margins { top: 45 * unit; left: Math.max(0, Math.min(room - wide - 50, middle - wide / 2 - 30)) * unit }
     implicitWidth: (wide + 50) * unit
-    implicitHeight: Math.min(inside.childrenRect.height + 90, 1440 - 56) * unit
+    implicitHeight: Math.min(inside.childrenRect.height + 90, 1440 - 45) * unit
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-popout"

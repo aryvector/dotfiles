@@ -1,0 +1,12 @@
+/* torn: a ripped plate. Red ground under what is chosen, white slips with hard letters over it. */
+.monaco-workbench {
+  --down: none; --right: none; --twist: 0px; --head: 400 13px var(--ui); --title: var(--muted); --before: "// "; --name: var(--muted); --opened: var(--fg); --weight: 400; --stripe: none; --now: {{card|mix fg 5}};
+  --rim: 2px solid {{muted}}; --cast: 8px 8px 0 {{acc}};
+}
+.monaco-workbench .explorer-folders-view .folder-icon .label-name::after { content: "/"; }
+.monaco-workbench .tabs-container .tab:is(.active, .active.selected) { background: {{card|mix fg 5}} !important; }
+.monaco-workbench .monaco-editor .line-numbers.active-line-number { color: var(--fg); font-weight: 700; }
+.monaco-workbench.vs-dark .monaco-editor .cursor { background: #c6ff00 !important; }
+.monaco-workbench .part.statusbar .statusbar-item[id="status.scm.0"] { font-weight: 400; }
+.monaco-workbench :is(.quick-input-widget, .notification-toast) { font-family: var(--display), var(--ui) !important; }
+.monaco-workbench .notification-toast { border-color: var(--slab) !important; border-top-width: 8px !important; }

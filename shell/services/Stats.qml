@@ -14,6 +14,7 @@ Singleton {
     property real memoryAll: 0
     property real disk: 0           // gigabytes in use on /, and all of it
     property real diskAll: 0
+    property var disks: []          // every disk there is: [{ name, path, used, all }], the one of the system first
     // The last two minutes, oldest first, in percent.
     property var past: ({ cpu: Array(60).fill(0), gpu: Array(60).fill(0), memory: Array(60).fill(0) })
     property var last: [0, 0]       // processor time so far: all, idle
@@ -74,6 +75,22 @@ Singleton {
             onStreamFinished: {
                 const line = text.split("\n")[1];    // none when nobody looks any more and df was stopped
                 if (line) [root.disk, root.diskAll] = line.trim().split(/\s+/).map(n => n / 1e9);
+            }
+        }
+    }
+    // One line for each device: btrfs shows the same one at many places, the shortest is where it hangs.
+    Process {
+        running: Busy.sheet === "dashboard"
+        command: ["df", "-lB1", "--output=source,fstype,used,size,target"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const all = {};
+                for (const line of text.split("\n").slice(1)) {
+                    const [, source, type, used, size, path] = /^(\S+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(.+)$/.exec(line) ?? [];
+                    if (!source?.startsWith("/dev/") || /^\/(boot|efi)\b/.test(path) || size < 4e9 || /^(squashfs|iso9660)$/.test(type)) continue;
+                    if (!all[source] || path.length < all[source].path.length) all[source] = { name: path === "/" ? "system" : Notifs.clean(path.split("/").pop(), 20), path, used: used / 1e9, all: size / 1e9 };
+                }
+                if (Object.keys(all).length) root.disks = Object.values(all).sort((a, b) => (b.path === "/") - (a.path === "/") || a.path.localeCompare(b.path)).slice(0, 4);
             }
         }
     }

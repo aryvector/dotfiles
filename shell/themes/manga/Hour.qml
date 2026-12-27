@@ -7,18 +7,16 @@ Row {
     id: root
     required property var s
     property bool button: false
-    spacing: 14
+    property var tip: null          // the word under the pointer, in the bar
+    spacing: 4
     Mono { height: time.height; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.bold: true; text: Settings.date(clock.date, "ddd d MMM").toLowerCase()
         MouseArea { anchors { fill: parent; margins: -16; leftMargin: -8; rightMargin: -7 } enabled: root.button; onClicked: Busy.toggle("dashboard") }
     }
-    Sticker {
-        anchors.verticalCenter: parent.verticalCenter
-        s: root.s
-        app: ({ emblem: "settings", name: "config" })
-        on: Busy.sheet === "config"
-        MouseArea { anchors { fill: parent; topMargin: -16; bottomMargin: -14; leftMargin: -7; rightMargin: -7 } enabled: root.button; onClicked: Busy.toggle("config") }
+    Item {
+        width: 46; height: time.height
+        BarMark { what: "settings"; y: (parent.height - 60) / 2; width: 46; height: 60; from: Qt.resolvedUrl("signs/"); size: 28; gap: 18; tip: root.tip; enabled: root.button }
     }
-    Dela { id: time; s: root.s; font.pixelSize: 28; text: Settings.time(clock.date)
+    Dela { id: time; head: true; s: root.s; font.pixelSize: 28; text: Settings.time(clock.date)
         MouseArea { anchors { fill: parent; margins: -16; leftMargin: -7; rightMargin: -40 } enabled: root.button; onClicked: Busy.toggle("dashboard") }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }

@@ -1,0 +1,18 @@
+/* manga: ink on black paper and one spot colour. The chosen file is a bar from edge to edge, the foot a strip of white paper. */
+.monaco-workbench {
+  --down: none; --right: none; --twist: 0px; --leaf: 12px; --text: 14px; --foot: 13px; --head: 700 14px/22px var(--ui); --name: var(--muted); --opened: var(--fg); --seam: {{line}}; --cast: 8px 8px 0 {{edge}};
+  --pick: {{acc}}; --onpick: #0e0e0e; --now: {{card|mix fg 5}}; --title: var(--fg); --stripe: inset 0 -3px {{acc}}; --bar: {{edge}}; --onbar: {{bg}};
+}
+.monaco-workbench .part.sidebar { background: var(--bg) !important; border-right-width: 2px !important; }
+/* a folder is a word with a stroke behind it */
+.monaco-workbench .part.sidebar .pane-header .title { margin-left: -12px; }
+.monaco-workbench .split-view-view:first-child > .preserve-workspace-name-case > .pane-header .title::after { content: "/"; }
+.monaco-workbench .explorer-folders-view .monaco-list-row:not(.selected) .folder-icon .label-name { color: var(--fg) !important; font-weight: 700; }
+.monaco-workbench .explorer-folders-view .folder-icon .label-name::after { content: "/"; }
+.monaco-workbench .part.sidebar .monaco-list-row.selected .label-name { font-weight: 700; }
+.monaco-workbench .monaco-editor .margin-view-overlays .current-line-margin { box-shadow: inset 4px 0 {{acc}}; }
+.monaco-workbench .monaco-editor .cursor { background: {{acc}} !important; }
+.monaco-workbench .part.statusbar .statusbar-item * { color: var(--onbar) !important; font-weight: 700; }
+.monaco-workbench .part.statusbar .left-items .statusbar-item:is(:first-child, [id="status.scm.0"]) { background: {{acc}} !important; }
+.monaco-workbench .part.statusbar .left-items .statusbar-item:is(:first-child, [id="status.scm.0"]) * { color: #0e0e0e !important; }
+.monaco-workbench .part.statusbar .left-items .statusbar-item[id="status.scm.0"] { border-right: 3px solid var(--bg); }

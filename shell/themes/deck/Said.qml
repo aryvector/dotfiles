@@ -25,7 +25,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: 68 * unit; right: 24 * unit }
+    margins { bottom: 57 * unit; right: 24 * unit }
     implicitWidth: plate.width * unit
     implicitHeight: plate.height * unit
     WlrLayershell.layer: WlrLayer.Overlay

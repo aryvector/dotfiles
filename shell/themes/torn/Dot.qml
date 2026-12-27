@@ -21,6 +21,7 @@ Text {
             text: root.text; color: root.cut; font: root.font; textFormat: root.textFormat; elide: root.elide; renderType: root.renderType
             horizontalAlignment: root.horizontalAlignment; verticalAlignment: root.verticalAlignment
             wrapMode: root.wrapMode; maximumLineCount: root.maximumLineCount
+            fontSizeMode: root.fontSizeMode; minimumPixelSize: root.minimumPixelSize
             lineHeight: root.lineHeight; lineHeightMode: root.lineHeightMode
             leftPadding: root.leftPadding; topPadding: root.topPadding; bottomPadding: root.bottomPadding
         }

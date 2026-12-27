@@ -1,42 +1,60 @@
 {
   "id": "mix",
-  "order": 8,
+  "order": 8, "face": "tryon",
   "name": "koma",
   "kanji": "コマ",
-  "line": "a manga page on a paused tape",
-  "say": "koma, one frame. A manga page was recorded on tape and is held on pause: two fields at once, the second one red.",
-  "changes": "the red line of the night, the counter clock, the page of windows, ink icons, a sound written over the volume, notifications as panels",
-  "prints": "One face in ink and paper. The longer the night, the more the tape has taken of it.",
-  "hangs": "over the whole screen, the red line goes through the eyes",
+  "line": "a dating sim on an old computer",
+  "say": "koma. Your desktop is the game: she waits in the picture, reads you the weather and your messages, and what you open is a gift.",
+  "changes": "the scene with the hour behind her, her text box, hearts for volume and memory, the flip phone, the gift stall, the house with nine windows",
+  "prints": "Each scene has a woman and a place, one for the day and one for the night. Any other picture hangs in the scene window by itself.",
+  "hangs": "in the scene window, behind the hour and her words",
   "dark": {
-    "bg": "#0c0c0c", "card": "#121212", "fg": "#f0ece1", "muted": "#8f8c84", "line": "#3a3936", "ghost": "#1c1b1a",
-    "acc": "#cf1626", "onAcc": "#ffffff", "back": "#55524b", "cursor": "#c6ff00", "deep": "#cf1626"
+    "bg": "#0b2532", "card": "#061821", "fg": "#f1f7fa", "muted": "#9fb8c6", "line": "#2f7392", "ghost": "#143a4c", "deep": "#133f54",
+    "acc": "#9fb8c6", "onAcc": "#03090d", "shade": "#1f5a78", "mid": "#4f93b1", "heart": "#e4f0f5",
+    "lit": "#cfe0e8", "litFg": "#03090d", "litSoft": "#133f54", "litPale": "#86a9ba", "ink": "#03090d", "cursor": "#f1f7fa",
+    "paper": "#0b2532", "paperFg": "#f1f7fa", "paperSoft": "#9fb8c6", "paperLine": "#9fb8c6", "paperPale": "#1f5a78"
   },
   "light": {
-    "bg": "#f6f4ee", "card": "#ffffff", "fg": "#1a1a1a", "muted": "#66645e", "line": "#b9b6ad", "ghost": "#e6e3d9",
-    "acc": "#b51220", "back": "#b5b1a7", "cursor": "#5a7300", "deep": "#b51220"
+    "paper": "#cddbe2", "paperFg": "#092431", "paperSoft": "#15445b", "paperLine": "#0c2e3f", "paperPale": "#8cabb9",
+    "lit": "#cddbe2", "litFg": "#092431", "litSoft": "#15445b", "litPale": "#8cabb9"
   },
-  "settings": { "head": "line", "mark": "acc", "cast": [14, 14, "back"], "on": ["fg", "bg"], "size": 50 },
-  "fonts": { "mono": "JetBrains Mono", "serif": "Gelasio", "display": "Gelasio", "files": ["fonts/Gelasio.ttf", "fonts/Gelasio-Italic.ttf"] },
-  "picture": "page.png",
-  "pictures": { "barrel.png": { "eye": 0.62 }, "draw.png": { "eye": 0.54 }, "gate.png": { "eye": 0.16 }, "shore.png": { "eye": 0.18 }, "well.png": { "eye": 0.48 } },
-  "eye": 430, "cut": 170,
-  "bar": { "edge": "bottom", "size": 64 },
+  "settings": { "head": "tab", "mark": "lit", "onMark": "ink", "edge": "acc", "line": 2, "on": ["acc", "onAcc"], "cast": [10, 10, "shade"], "big": "display", "size": 48, "bold": false, "caps": true },
+  "fonts": { "mono": "Departure Mono", "display": "Koma Hand 24",
+    "files": ["fonts/DepartureMono-Regular.otf", "fonts/KomaHand14.ttf", "fonts/KomaHand18.ttf", "fonts/KomaHand24.ttf", "fonts/KomaHand32.ttf", "fonts/KomaHand46.ttf", "fonts/KomaHand82.ttf"] },
+  "picture": "rooftop.png",
+  "pictures": {
+    "rooftop.png": { "eye": 0.24, "row": 360, "name": ["hilltop.scn", "rooftop.scn"], "place": ["hill", "roof"], "her": ["evening", "raden"], "at": [[66, 10], [176, -20]], "x": [440, 457], "y": [-20, 34], "wide": [530, 500] },
+    "corner.png": { "eye": 0.12, "row": 190, "name": ["corner.scn", "cafe.scn"], "place": ["corner", "cafe"], "her": ["dogs", "cardigan"], "at": [[330, 100], [210, 60]], "x": [440, 458], "y": [-14, 20], "wide": [530, 540] },
+    "flowers.png": { "eye": 0.28, "row": 400, "name": ["last-train.scn", "flowers.scn"], "place": ["train", "street"], "her": ["suit", "flowers"], "at": [[60, 40], [180, 40]], "x": [356, 448], "y": [10, 18], "wide": [480, 505] },
+    "errand.png": { "eye": 0.13, "row": 200, "name": ["comet.scn", "errand.scn"], "place": ["comet", "shop"], "her": ["stroll", "errand"], "at": [[200, 30], [200, 40]], "x": [420, 420], "y": [-16, -16], "wide": [500, 500] }
+  },
+  "eye": 400, "mid": 1350, "cut": 170,
+  "bar": { "edge": "top", "size": 34, "high": 34 },
   "hypr": true,
-  "widgets": ["clock", "date", "plan", "music", "machine", "night"],
+  "widgets": ["clock", "calendar", "plan", "music", "machine", "words"],
+  "cursors": {
+    "next": ["next", "the mark that waits in the dialogue box; on a link it lights up"],
+    "blush": ["blush", "the arrow goes red; on a link with a heart"],
+    "night": ["night", "a dark arrow with one star; on a link the star shines"],
+    "ribbon": ["ribbon", "an arrow with a red bow; on a link it blushes"],
+    "typing": ["typing", "three dots: she is writing; on a link she sends a heart"]
+  },
   "parts": {
-    "window": ["koma okuri", "frame by frame: every window of the workspace is one koma of the page"],
-    "icons": ["koma", "an ink square, the app in paper, one field line missing"],
-    "clock": ["tape counter", "bold figures that sit on the red line"],
-    "cursor": ["two fields", "paper with an ink edge, one field slipped aside and red"],
-    "fetch": ["held on pause", "her face in one panel, and three lines that leave it"]
+    "window": ["the house with nine windows", "every workspace is a window: light on, somebody is in"],
+    "icons": ["pixel plates", "a lit plate with the app in four blues"],
+    "clock": ["bubble digits", "round figures that she stands in front of"],
+    "cursor": ["heart arrow", "a pixel arrow with a heart; on a link the heart fills"],
+    "fetch": ["a heart", "made of the letters of the machine, and memory counted in hearts"]
   },
   "apps": {
-    "dark": { "accText": "#f0ece1", "slab": "#cf1626", "onSlab": "#ffffff", "head": "#0c0c0c", "onHead": "#f0ece1", "edge": "#f0ece1", "soft": "#b9c98a", "0": "#0c0c0c", "1": "#cf1626", "2": "#c6ff00", "7": "#f0ece1", "boxCpu": "#cf1626", "win": "#181817", "list": "#0f0f0e", "select": "#23221f" },
-    "light": { "accText": "#1a1a1a", "slab": "#b51220", "onSlab": "#ffffff", "head": "#f6f4ee", "onHead": "#1a1a1a", "edge": "#1a1a1a", "soft": "#4d6400", "1": "#b51220", "2": "#5a7300", "boxCpu": "#b51220", "win": "#eceae1", "select": "#e6e3d9" },
-    "prompt": "{#90}{user}{#} {path}{git}{err} {#1;32}>{#} ",
-    "git": " {#90}· {branch}{#}", "error": " {#1;31}‖ {status}{#}",
-    "syntax": {"keyword": "#ff5c68 bold", "string": "#b9c98a", "number": "#f2b872", "function": "fg bold", "type": "#8fc9d6 bold", "comment": "muted italic"},
-    "files": { "view": "icons", "icon": 128, "size": 11, "mark": "frame" }
+    "dark": { "bg": "#000000", "card": "#061821", "page": "#061821", "side": "#0b2532", "line": "#1a485f", "edge": "#2f7392", "ghost": "#0d2c3b", "muted": "#9fb8c6", "accText": "#8fcbe6", "slab": "#9fb8c6", "onSlab": "#03090d", "select": "#1f5a78", "onSelect": "#f1f7fa", "win": "#0b2532", "list": "#0b2532", "head": "#cfe0e8", "onHead": "#03090d", "bar": "#9fb8c6", "onBar": "#03090d", "tabGround": "#061821", "onTab": "#f1f7fa", "soft": "#a9c9d6", "codeFg": "#d5e3ea", "codeNote": "#86a5b3", "codeNumber": "#7c9dac",
+      "0": "#03090d", "1": "#f1a7a7", "2": "#8fcbe6", "3": "#e6d3a3", "4": "#4f93b1", "5": "#b9c9e6", "6": "#6db3d1", "7": "#cfe0e8", "8": "#9fb8c6", "10": "#cfe0e8", "12": "#4f93b1", "13": "#133f54", "14": "#9fb8c6" },
+    "light": { "bg": "#000000", "card": "#061821", "page": "#061821", "side": "#0b2532", "line": "#1a485f", "edge": "#2f7392", "ghost": "#0d2c3b", "muted": "#9fb8c6", "accText": "#8fcbe6", "slab": "#9fb8c6", "onSlab": "#03090d", "select": "#1f5a78", "onSelect": "#f1f7fa", "win": "#0b2532", "list": "#0b2532", "head": "#cfe0e8", "onHead": "#03090d", "bar": "#9fb8c6", "onBar": "#03090d", "tabGround": "#061821", "onTab": "#f1f7fa", "soft": "#a9c9d6", "codeFg": "#d5e3ea", "codeNote": "#86a5b3", "codeNumber": "#7c9dac",
+      "0": "#03090d", "1": "#f1a7a7", "2": "#8fcbe6", "3": "#e6d3a3", "4": "#4f93b1", "5": "#b9c9e6", "6": "#6db3d1", "7": "#cfe0e8", "8": "#9fb8c6", "10": "#cfe0e8", "12": "#4f93b1", "13": "#133f54", "14": "#9fb8c6" },
+    "terminal": "dark", "scheme": "dark", "border": 2, "tabs": "separator", "tabLine": "bottom",
+    "prompt": "{#1;37}>{#} {path}{git}{err} ",
+    "git": " {#90}{branch}{#}", "error": " {#31}{status}{#}",
+    "syntax": { "keyword": "accText bold", "string": "soft", "number": "codeNumber", "function": "fg bold", "type": "soft", "comment": "codeNote" },
+    "files": { "view": "details", "row": 40, "glyph": 22, "size": 12, "mark": "fill", "look": "dark" }
   }
 }

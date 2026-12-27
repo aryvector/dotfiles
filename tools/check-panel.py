@@ -14,8 +14,8 @@ QUIET, NIGHT, LIGHT, AWAKE = 'at:1990,554', 'at:2290,554', 'at:1990,622', 'at:22
 MORE_WIFI, MORE_BLUETOOTH, SOUND, UPDATES = 'at:2435,418', 'at:2133,486', 'at:2410,186', 'at:2430,1158'
 SAVER, BALANCED, FAST = 'at:1970,714', 'at:2167,714', 'at:2367,714'
 SUSPEND, REBOOT, OFF, NO, YES = 'at:2094,1272', 'at:2243,1272', 'at:2390,1272', 'at:1843,977', 'at:2014,977'
-AWAY, GEAR, CLOCK, NET, BT, POWER, TITLE = 'at:900,1420', 'at:2433,27', 'at:2495,27', 'at:1850,27', 'at:2058,27', 'at:2166,27', 'at:560,27'
-BAR_VPN = 'at:1986,27'
+AWAY, GEAR, CLOCK, NET, BT, POWER, TITLE = 'at:900,1420', 'at:2406,22', 'at:2504,22', 'at:2114,22', 'at:2240,22', 'at:2015,22', 'at:450,22'
+BAR_VPN = 'at:2198,22'
 CONFIG, DASHBOARD = ('+super', 'x', '-super', 'wait:300'), ('+super', '+shift', 'x', '-shift', '-super', 'wait:300')
 
 def real():
@@ -119,20 +119,22 @@ keys('enter'); check('nothing installed before that', [line for line in lines(to
 # ---- what is behind a line
 keys(AWAY, *CONFIG, MORE_WIFI, 'click', 'wait:500'); check('the networks are searched only while they show', bool(since(system, 0, 'scan')), True); keys('esc', 'esc')
 mark = len(lines(system)); keys(NET, 'click', 'wait:400'); check('net: the list opens under the bar', layer('popout'), True)
-keys('at:1846,382', 'click', 'wait:300'); check('a known network connects', since(system, mark, 'activate'), ['activate 2 2']); keys('esc')
-mark = len(lines(system)); keys(BT, 'click', 'wait:400', 'at:2096,322', 'click', 'wait:200'); check('bt: a device connects', since(system, mark, 'connect'), ['connect gamepad'])
+keys('at:2110,371', 'click', 'wait:300'); check('a known network connects', since(system, mark, 'activate'), ['activate 2 2']); keys('esc')
+mark = len(lines(system)); keys(BT, 'click', 'wait:400', 'at:2278,311', 'click', 'wait:200'); check('bt: a device connects', since(system, mark, 'connect'), ['connect gamepad'])
 keys('click', 'wait:200'); check('and lets go', since(system, mark, 'let go'), ['let go gamepad']); keys('esc')
-keys(POWER, 'click', 'wait:400', 'at:2146,146', 'click', 'wait:200'); check('pwr: a click sets the profile', ipc('profile'), 'saver'); keys('at:2146,202', 'click', 'wait:200', 'esc')
+# The profile stands in the bar while it is not the usual one.
+keys(*CONFIG, FAST, 'click', 'wait:200', 'esc', AWAY, POWER, 'click', 'wait:400', 'at:1995,135', 'click', 'wait:200'); check('pwr: a click sets the profile', ipc('profile'), 'saver'); keys('at:1995,191', 'click', 'wait:200', 'esc')
+check('and the usual one again', ipc('profile'), 'balanced')
 keys(TITLE, 'click', 'wait:400'); check('the title shows the window in front', layer('popout'), True); keys('esc', AWAY)
 mark = len(lines(told)); keys(AWAY, BAR_VPN, 'click', 'wait:400'); check('vpn: a click in the bar asks under it', (layer('popout'), layer('panel'), on('vpn')), (True, False, True))
-keys('at:1853,298', 'click', 'wait:200'); check('no keeps it and closes the question', (layer('popout'), on('vpn'), since(told, mark, 'mullvad')), (False, True, []))
-keys(BAR_VPN, 'click', 'wait:400', 'at:1992,298', 'click'); check('yes switches it off', (becomes('vpn', False), layer('popout')), (True, False)); keys(BAR_VPN, 'click'); check('and one click on again', becomes('vpn', True), True); keys(AWAY)
+keys('at:2043,287', 'click', 'wait:200'); check('no keeps it and closes the question', (layer('popout'), on('vpn'), since(told, mark, 'mullvad')), (False, True, []))
+keys(BAR_VPN, 'click', 'wait:400', 'at:2182,287', 'click'); check('yes switches it off', (becomes('vpn', False), layer('popout')), (True, False)); keys(BAR_VPN, 'click'); check('and one click on again', becomes('vpn', True), True); keys(AWAY)
 
 # ---- the dashboard
 player = start('python3', tools / 'stand-in.py', 'player', 'tunes'); time.sleep(.5)
-keys(*DASHBOARD, '2', 'wait:300', 'space', 'wait:200'); keys('space', 'esc'); check('dashboard: opens, turns and closes', layer('dashboard'), False)
-for page in '12345': keys(*DASHBOARD, page, 'wait:400'); check('page ' + page, layer('dashboard'), True); keys('esc')
-keys(*DASHBOARD, '5', 'wait:500', 'at:1150,300', 'click', 'wait:200'); check('workspaces: a click goes there', (layer('dashboard'), active() in ('code', 'kitty')), (False, True))
+keys(*DASHBOARD, 'space', 'wait:200'); keys('space', 'esc'); check('dashboard: opens and closes', layer('dashboard'), False)
+quiet = on('quiet'); keys(*DASHBOARD, '4', 'wait:300'); check('dashboard: 4 is the fourth switch', (becomes('quiet', not quiet), layer('dashboard')), (True, True))
+keys('4', 'wait:300', 'esc'); check('and back', becomes('quiet', quiet), True)
 player.terminate(); keys(AWAY)
 
 # ---- the edges, only on an empty desktop
@@ -148,6 +150,11 @@ keys(*CONFIG); keys(*DASHBOARD); check('over a fullscreen window nothing opens',
 inside('hyprctl', 'dispatch', 'hl.dsp.window.fullscreen()'); time.sleep(.5)
 keys(*CONFIG); inside('hyprctl', 'dispatch', 'hl.dsp.window.fullscreen()'); time.sleep(.8); check('and what is open goes', layer('panel'), False)
 inside('hyprctl', 'dispatch', 'hl.dsp.window.fullscreen()'); time.sleep(.5)
+
+# ---- a window kept on top, on every workspace
+workspace(1); kept = active(); state = lambda: next((w['pinned'], w['floating'], w['workspace']['id']) for w in hypr('clients') if w['class'] == kept); top = ('+super', '+shift', 'p', '-shift', '-super', 'wait:400')
+keys(*top); check('Super+Shift+P: it floats on top', state(), (True, True, 1)); workspace(3); check('and comes along', state()[2], 3)
+inside('hyprctl', 'dispatch', f'hl.dsp.focus({{ window = "class:^({kept})$" }})'); keys(*top); check('the same again: it is a tile again', state()[:2], (False, False)); inside('hyprctl', 'dispatch', 'hl.dsp.window.move({ workspace = 1 })'); workspace(1)
 
 firsts = [int(ms) for ms in re.findall(r'first frame (\d+) ms', log.read_text())]
 print('     first frame in ms:', sorted(firsts)); check('every opening within 60 ms', max(firsts) <= 60, True)

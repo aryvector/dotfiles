@@ -16,7 +16,7 @@ Item {
         Mono { id: site; x: 40; anchors.verticalCenter: parent.verticalCenter; text: Quickshell.env("USER") + "/switch<font color='#c6ff00'>_</font>"; textFormat: Text.StyledText; color: "#e8e6df"; font { pixelSize: 18; bold: true } }
         Mono {
             anchors { left: site.right; leftMargin: 20; verticalCenter: parent.verticalCenter }
-            text: "// " + (Switch.level === "themes" ? `${Switch.words[Switch.themes.length] ?? Switch.themes.length} worlds are looking at you`
+            text: "// " + (Switch.level === "themes" ? `${Switch.words[Switch.mine.length] ?? Switch.mine.length} ${Switch.mine.length === 1 ? "world is" : "worlds are"} looking at you`
                 : Switch.level === "pictures" ? `${Switch.t.name} · its wallpapers 壁紙` : `${Switch.t.name} · mix`)
         }
         Mono {
@@ -32,7 +32,7 @@ Item {
     // ---- the bands
     Item {
         id: list
-        readonly property int first: Math.max(0, Math.min(Switch.sel - 4, Switch.entries.length - 8))
+        readonly property int first: Math.max(0, Math.min(Switch.sel - 3, Switch.entries.length - 7))
         visible: root.bands
         width: parent.width; height: 1440
         Repeater {
@@ -44,7 +44,7 @@ Item {
                 on: index === Switch.sel
                 move: !root.still
                 home: 64 + 120 * place + (index > Switch.sel ? 366 : 0)
-                visible: place >= 0 && place < 8 && (on || Switch.level === "themes")
+                visible: place >= 0 && place < 7 && (on || Switch.level === "themes")
                 onPicked: twice => { Switch.choose(index); if (twice) Switch.apply(false) }
             }
         }
@@ -52,34 +52,7 @@ Item {
     Loader { visible: !root.bands; active: Switch.level === "pictures"; sourceComponent: GazePictures { width: root.width; height: 1440 } }
     Loader { visible: !root.bands; active: Switch.level === "mix"; sourceComponent: GazeMix { width: root.width; height: 1440 } }
 
-    // ---- the keys
-    Row {
-        visible: !Switch.leaving
-        x: 40; y: 1400
-        spacing: 34
-        Cap { visible: Switch.level !== "mix"; keys: ["↑", "↓"]; says: "meet another" }
-        Cap { visible: Switch.level === "mix"; keys: ["↑", "↓"]; says: "a part" }
-        Cap { visible: Switch.level === "mix"; keys: ["←", "→"]; says: "take it from another world" }
-        Cap { visible: Switch.level === "mix" && Switch.part === "widgets"; keys: ["space"]; says: "switch a chip"; onClicked: Switch.toggle(Switch.t.widgets[Switch.chip]) }
-        Cap { visible: Switch.level === "mix"; keys: ["backspace"]; says: "its own again"; onClicked: Switch.take(Switch.part, "") }
-        Cap { visible: Switch.level === "mix"; keys: ["s"]; says: "keep"; onClicked: Switch.nameIt() }
-        Cap { visible: Switch.level === "themes"; keys: ["1", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-"][Math.min(10, Switch.entries.length - 1)]]; between: "to"; says: "straight there" }
-        Cap { keys: ["enter"]; says: Switch.level === "pictures" ? "hang it up" : "it opens its eyes"; onClicked: Switch.apply(false) }
-        Cap { visible: Switch.level === "themes"; keys: ["space"]; says: "hold to see the whole desk" }
-        Cap { visible: Switch.level === "pictures"; keys: ["space"]; says: "hold to see it on the whole screen" }
-        Cap { visible: Switch.level === "themes"; keys: ["→"]; says: "its wallpapers"; onClicked: Switch.enter("pictures") }
-        Cap { visible: Switch.level === "themes" && !Switch.entry.saved; keys: ["r"]; says: "surprise me"; onClicked: Switch.other("random") }
-        Cap { visible: Switch.level === "themes" && !!Switch.entry.saved; keys: ["delete"]; says: "forget this mix" }
-        Cap { visible: Switch.level === "pictures"; keys: ["s"]; says: "a new one every 30 min: " + (Switch.draft.rotate ? "on" : "off") }
-        Cap { visible: Switch.level === "pictures"; keys: ["←"]; says: "back to the themes"; onClicked: Switch.back() }
-        Cap { keys: ["esc"]; says: Switch.level === "mix" ? "back to the themes" : "stay"; onClicked: Switch.level === "mix" ? Switch.back() : Switch.close() }
-    }
-    Row {
-        visible: !Switch.leaving
-        anchors { right: parent.right; rightMargin: 40 }
-        y: 1400
-        spacing: 34
-        Cap { keys: ["tab"]; says: "another face" }
-        Cap { visible: Switch.level === "themes"; keys: ["m"]; says: "mix"; onClicked: Switch.enter("mix") }
-    }
+    // ---- what the chosen one wears, and the keys
+    Strip { x: 340; y: 1284; visible: root.bands && !Switch.leaving && Switch.built; reach: root.width - 380; tile: 80; size: 14 }
+    Caps { visible: !Switch.leaving; x: 40; y: 1402; scale: Math.min(1, (root.width - 80) / width); transformOrigin: Item.Left }
 }

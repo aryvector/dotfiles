@@ -5,16 +5,19 @@
 # aryshell light, aryshell dark   the look of the desktop
 # aryshell theme                  the theme switcher; "theme <name>", "theme next", "theme list" go without it
 # aryshell wallpaper              the pictures of the theme that is on; "wallpaper <name>" takes one, "wallpaper none" takes it away
-# aryshell mix <part> <theme>     take the window, icons, clock, sounds, cursor or fetch from another theme; "own" gives it back
+# aryshell mix <part> <theme>     take the window, icons, clock, sounds, cursor or fetch from another theme; "own" gives it back.
+#                                 a theme may have more cursors than one: aryshell mix cursor samurai:katana
 # aryshell settings               the settings window; "settings weather" opens it there
 # aryshell weather <town>         the weather on the desktop; "weather off" asks nobody anything any more
 # aryshell lyrics on|off          the words of the song that plays; they come from lrclib.net, which gets title and artist
 # aryshell record                 film a part of the screen, or all of it with a click; the same again stops it
-# aryshell text                   copy the words in a part of the screen, Japanese too
-# aryshell screenshot             a picture of a part of the screen, or all of it with a click: in the clipboard and in Pictures/screenshots
+# aryshell text                   copy the words in a part of the screen, Japanese too, or what a QR code in it holds
+# aryshell colour                 click a point of the screen: its colour, as #1f1f28, is in the clipboard
+# aryshell screenshot [all]       a picture of a part of the screen, or all of it: in the clipboard and in Pictures/screenshots
 # aryshell lock           lock the screen; comes back once it is locked, or says that it is not
 # aryshell awake on|off|toggle|status   no sleep, no lock by itself and no dark screen until switched off
 # aryshell apps on, apps off      terminal, editor, files and the other programs follow the theme, or are as before
+# aryshell edit [path[:line]]   an editor that works like Code, in a terminal: Neovim with settings of its own, yours stay as they are
 # aryshell doctor         what is missing
 set -uo pipefail
 self=$(realpath "$0")
@@ -43,8 +46,11 @@ noctalia_runs() {
 }
 yield() {
   [[ -d $config/noctalia ]] || return 0
+  # Its small messages that services/News.qml and the Osd of a theme show. Brightness stays with it, and the word about a camera where there is one.
+  local kinds=(volume volume_input volume_output media media_volume lock_keys keyboard_layout wifi bluetooth dnd caffeine nightlight power_profile)
+  [[ -e /dev/video0 ]] || kinds+=(privacy)
   {
-    printf '[notification]\nenable_daemon = false\n[shell]\npolkit_agent = false\n[osd.kinds]\nvolume = false\n[lockscreen]\nlock_before_suspend = false\n'
+    printf '[notification]\nenable_daemon = false\n[shell]\npolkit_agent = false\n[osd.kinds]\n%s[lockscreen]\nlock_before_suspend = false\n' "$(printf '%s = false\n' "${kinds[@]}")"$'\n'
     noctalia config export 2>/dev/null | grep -oE '^\[bar\.[^].]+\]' | sed 's/$/\nenabled = false/'
   } >"$run/noctalia.toml"
   ln -sfn "$run/noctalia.toml" "$yielded"
@@ -216,9 +222,11 @@ case "${1:-} ${2:-}" in
   [[ ${3:-} ]] || { echo "aryshell mix window|icons|clock|sounds|cursor|fetch <theme>|own" >&2; exit 1; }
   if [[ $3 == own ]]; then put --arg t "$on" --arg p "$2" 'del(.mix[$t][$p])'
   else
-    known "${*:3}"
-    jq -e --arg p "$2" '.parts[$p]' "$themes/$theme/theme.json" >/dev/null || { echo "$3 has no $2 of its own" >&2; exit 1; }
-    put --arg t "$on" --arg p "$2" --arg v "$theme" '.mix[$t][$p] = $v'
+    which=${*:3} kind=
+    [[ $2 != cursor || $which != *:* ]] || { kind=${which#*:} which=${which%%:*}; }
+    known "$which"
+    jq -e --arg p "$2" --arg k "$kind" '.parts[$p] and ($k == "" or .cursors[$k])' "$themes/$theme/theme.json" >/dev/null || { echo "$3 has no $2 of its own" >&2; exit 1; }
+    put --arg t "$on" --arg p "$2" --arg v "$theme${kind:+:$kind}" '.mix[$t][$p] = $v'
   fi
   echo "$2: $3"
   ;;
@@ -265,22 +273,33 @@ case "${1:-} ${2:-}" in
   folder) xdg-open "${out%/*}" ;;
   esac
   ;;
-"screenshot ")
+"screenshot " | "screenshot all")
   need slurp grim wl-copy
   exec 9>"$run/text.lock"; flock -n 9 || exit 0
-  freeze
-  area=$(slurp -o) || { thaw; exit 0; }
+  if [[ ${2:-} == all ]]; then area=(-o "$(hyprctl -j monitors | jq -r '.[] | select(.focused).name')")
+  else freeze; area=(-g "$(slurp -o)") || { thaw; exit 0; }; fi
   pictures=$(xdg-user-dir PICTURES 2>/dev/null); [[ ${pictures:-$HOME} == "$HOME" ]] && pictures=$HOME/Pictures
-  out="$pictures/screenshots/$(date +%F_%H-%M-%S).png"
+  folder=$pictures/screenshots; [[ ! -d $folder && -d $pictures/Screenshots ]] && folder=$pictures/Screenshots
+  out="$folder/$(date +%F_%H-%M-%S).png"
   mkdir -p "${out%/*}"
-  grim -g "$area" "$out" || { thaw; notify-send -a screenshot "No picture was taken"; exit 1; }
+  grim "${area[@]}" "$out" || { thaw; notify-send -a screenshot "No picture was taken"; exit 1; }
   thaw
   wl-copy --type image/png <"$out" 9>&-
   flock -u 9
-  case $(notify-send -a screenshot -i "$out" -A default="open it" -A folder="show the folder" "Screenshot copied" "${out##*/} in ${pictures##*/}/screenshots") in
+  draw=(); [[ $(cat "$state/mode" 2>/dev/null) == on ]] && draw=(-A draw="draw on it")
+  case $(notify-send -a screenshot -i "$out" -A default="open it" "${draw[@]}" -A folder="show the folder" "Screenshot copied" "${out##*/} in ${pictures##*/}/${folder##*/}") in
+  draw) [[ $(answer -c aryshell ipc call draw open "$out" 2>/dev/null) == true ]] || { notify-send -a screenshot "It cannot be drawn on now" "another picture is still open, or the shell is off"; exit 1; } ;;
   default) xdg-open "$out" ;;
   folder) xdg-open "${out%/*}" ;;
   esac
+  ;;
+"colour " | "color ")
+  need hyprpicker wl-copy
+  exec 9>"$run/text.lock"; flock -n 9 || exit 0
+  colour=$(hyprpicker -l -b 2>/dev/null 9>&- | grep -om1 "^#[0-9a-f]*") && [[ $colour =~ ^#[0-9a-f]{6}$ ]] || exit 0
+  printf %s "$colour" | wl-copy 9>&-
+  echo "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='$colour'/></svg>" >"$run/colour-${colour#?}.svg"
+  notify-send -a colour -t 4000 -i "$run/colour-${colour#?}.svg" "$colour" "copied"
   ;;
 "text ")
   need tesseract slurp grim wl-copy
@@ -290,6 +309,12 @@ case "${1:-} ${2:-}" in
   shot=$(mktemp -p "$run" text.XXXXXX.png); trap 'rm -f "$shot"' EXIT
   grim -s 3 -g "$area" "$shot"      # three times as large: tesseract reads letters of 30 pixels best
   thaw
+  # Somebody else's text: it is copied and shown, never opened.
+  if command -v zbarimg >/dev/null && code=$(zbarimg -q --raw "$shot" 2>/dev/null) && [[ $code ]]; then
+    printf %s "$code" | wl-copy 9>&-
+    notify-send -a text -t 4000 -e "Copied from the QR code" "${code:0:300}"
+    exit
+  fi
   # A box that is much higher than wide holds Japanese that runs down.
   IFS=' x' read -r _ wide high <<<"$area"
   how=(-l jpn+eng --psm 6); ((high * 2 > wide * 3)) && how=(-l jpn_vert --psm 5)
@@ -337,7 +362,24 @@ case "${1:-} ${2:-}" in
     noctalia msg "caffeine-$ask" >/dev/null 2>&1 || { echo "nothing changed: Noctalia looks after this and does not answer" >&2; exit 1; }
   fi
   echo "$now"
-  [[ $2 == status ]] || hyprctl -q notify 5 3000 0 "stay awake: $now"
+  [[ $2 == status ]] || answer -c aryshell ipc call switches tell "stay awake" "$now" >/dev/null 2>&1 || hyprctl -q notify 5 3000 0 "stay awake: $now"
+  ;;
+"edit "*)
+  need nvim kitty
+  home=$(realpath "$(dirname "$self")/../apps/nvim")
+  export NVIM_APPNAME=aryshell/code
+  mkdir -p "$state/code/logs"      # Neovim writes its log into the project when this is not there
+  looks=()
+  for file in "$config/kitty/kitty.conf" "${XDG_DATA_HOME:-$HOME/.local/share}/aryshell/current/kitty.conf" "$home/kitty.conf"; do [[ ! -f $file ]] || looks+=(--config "$file"); done
+  shift
+  line=()
+  if [[ ${1-} =~ ^\+[0-9]+$ ]]; then line=("$1"); shift; fi
+  # file:42 or file:42:7, as compilers and grep say it, unless a file has that very name
+  for form in '^(.+):([0-9]+):[0-9]+:?$' '^(.+):([0-9]+):?$'; do
+    if [[ ! -e ${1-} && ${1-} =~ $form && -f ${BASH_REMATCH[1]} ]]; then line=("+${BASH_REMATCH[2]}"); set -- "${BASH_REMATCH[1]}" "${@:2}"; break; fi
+  done
+  (($# == 0)) || mapfile -d '' -t paths < <(realpath -msz -- "$@")
+  exec kitty --detach --class aryshell-code "${looks[@]}" nvim -u "$home/init.lua" "${line[@]}" -- "${paths[@]}"
   ;;
 "doctor ")
   bad=0

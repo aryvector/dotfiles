@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Services.SystemTray
 import qs.core
 import qs.services
 
@@ -44,174 +43,97 @@ Rectangle {
     Timer { id: ask; interval: 120; running: !!root.bar; onTriggered: { Hyprland.refreshMonitors(); Hyprland.refreshToplevels() } }
     Loader { active: !!root.bar; sourceComponent: StatusLine { k: root.k; bar: root.bar; front: root.front; team: root.team; shown: root.visible } }
 
-    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: root.c.line }
+    // What gives way when all of it does not fit: the map of the other workspaces and the song get smaller step by step, at last
+    // the song is not there. The window in front takes what is left. Only widths that the answer does not change.
+    readonly property int level: bar ? [0, 1, 2].find(n => mini.x + mini.need(n) + [520, 420, 360][n] + right.need(n) + end.width <= width) ?? 3 : 0
+    function open(name, item) { if (name === "notes") list.toggle(item); else Busy.toggle("config") }
+    Word { id: tip_; k: root.k; bar: root.bar; reach: 58 }
 
-    Row {
-        id: left
+    // The scale at the lower edge.
+    Image { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 7; fillMode: Image.Tile; horizontalAlignment: Image.AlignLeft; source: `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='7'><rect width='2' height='7' fill='%23${String(root.c.edge).slice(-6)}'/></svg>` }
+
+    Mono {
+        id: name
+        k: root.k
         x: 24
-        height: 63
-        spacing: 28
-        Mono {
-            k: root.k
-            anchors.verticalCenter: parent.verticalCenter
-            text: Quickshell.env("USER") + `<font color="${root.c.accText}">/</font>index<font color="${root.c.accText}">_</font>`
-            textFormat: Text.StyledText
-            font { pixelSize: 22; bold: true; letterSpacing: -0.22 }
-            MouseArea { anchors { fill: parent; margins: -12 } onClicked: Hyprland.dispatch(`hl.dsp.event("aryshell command")`) }
-        }
-        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 32; color: root.c.line }
-        Mini { id: mini; k: root.k; current: Windows.currentOn(root.bar?.screen?.name); front: root.front; height: 63; onEnter: team => root.enter(team); onOffer: (w, item) => root.offer(w, item) }
+        height: 62; verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideNone
+        text: Quickshell.env("USER") + `<font color="${root.c.accText}">/</font>index<font color="${root.c.accText}">_</font>`
+        textFormat: Text.StyledText
+        font.pixelSize: 22
+        MouseArea { anchors { fill: parent; leftMargin: -24; rightMargin: -12 } onClicked: Hyprland.dispatch(`hl.dsp.event("aryshell command")`) }
     }
+    Mini { id: mini; x: name.width + 52; height: 62; k: root.k; level: root.level; current: Windows.currentOn(root.bar?.screen?.name); front: root.front; onEnter: team => root.enter(team); onOffer: (w, item) => root.offer(w, item) }
 
-    // In the middle of the screen, or as near to it as the map leaves room. A window of the map tells its name here while the
-    // pointer is on it: most are too small to carry one.
-    Row {
-        id: title
+    // The window in front has the lock. A window of the map tells its name here while the pointer is on it.
+    Item {
+        id: lock
         readonly property var w: mini.pointed ?? root.front
-        readonly property var team: mini.pointed ? Windows.teams.find(team => team.windows.includes(mini.pointed)) ?? null : root.team
-        readonly property real from: left.x + left.width + 28
-        readonly property real room: Math.min(900, right.x - 28 - from)
-        x: Math.max(from, Math.min(right.x - 28 - width, (parent.width - width) / 2))
-        height: 63
-        spacing: 12
-        visible: room > 200
-        Emblem { visible: title.w; k: root.k; w: title.w; width: 36; height: 36; anchors.verticalCenter: parent.verticalCenter }
-        Mono { id: app; k: root.k; anchors.verticalCenter: parent.verticalCenter; text: title.w ? Apps.of(title.w).name.toLowerCase() : "desktop"; font { pixelSize: 18; bold: true } }
+        readonly property real room: Math.min(root.level ? 900 : 1100, right.x - 24 - x)
+        x: mini.x + mini.width + 18; y: 11
+        width: Math.min(room, 44 + (w ? 35 : 0) + app.implicitWidth + 12 + title.implicitWidth); height: 40
+        visible: room > 140
+        Bracket { anchors.fill: parent; ink: root.c.acc; arm: 14; thick: 2 }
+        TraySign { id: sign; visible: !!lock.w; x: 19; anchors.verticalCenter: parent.verticalCenter; app: Apps.of(lock.w); ink: root.c.fg }
+        Mono { id: app; k: root.k; x: lock.w ? 57 : 22; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, lock.width - x - 22); text: lock.w ? Apps.of(lock.w).name.toLowerCase() : "desktop"; font { pixelSize: 18; bold: true } }
         Mono {
+            id: title
             k: root.k
+            visible: width > 40
+            x: app.x + app.width + 12
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, Math.max(0, title.room - app.width - space.width - (title.w ? 72 : 24)))
-            text: mini.pointed ? Apps.title(title.w) : Command.open ? "launcher open · super+space" : title.w ? Apps.title(title.w) : "no window on this workspace"
+            width: Math.max(0, lock.width - x - 22)
+            text: mini.pointed ? Apps.title(lock.w) : Command.open ? "launcher open · super+space" : lock.w ? Apps.title(lock.w) : "no window on this workspace"
             color: root.c.muted
-            font.pixelSize: 18
+            font.pixelSize: 16
         }
-        Tag { id: space; k: root.k; anchors.verticalCenter: parent.verticalCenter; hollow: true; text: title.team ? Windows.called(title.team) : "?" }
-    }
-    MouseArea {
-        x: title.x; width: title.width; height: 63
-        visible: title.visible && !!root.front && !!root.bar
-        acceptedButtons: Qt.RightButton | Qt.MiddleButton
-        onClicked: event => event.button === Qt.MiddleButton ? Windows.close(root.front) : root.offer(root.front, title)
+        MouseArea {
+            anchors { fill: parent; topMargin: -11; bottomMargin: -11 }
+            visible: !!root.front && !!root.bar
+            acceptedButtons: Qt.RightButton | Qt.MiddleButton
+            onClicked: event => event.button === Qt.MiddleButton ? Windows.close(root.front) : root.offer(root.front, lock)
+        }
     }
 
-    // The song takes what the title leaves, never the other way round. A click pauses.
-    Row {
-        id: song
-        readonly property real room: Math.min(400, right.x - 28 - title.x - (title.visible ? title.width : 0) - 28)
-        visible: Media.here && room > 160 && !(Windows.bare.includes(root.bar?.screen?.name) && !Command.open && Look.shows("audio") && Themes.sourceOf("Desktop", Themes.now) === "deck")
-        x: right.x - 28 - width
-        height: 63
-        spacing: 12
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 3
-            Repeater { model: [10, 20, 14, 24, 12]; Rectangle { required property int modelData; anchors.verticalCenter: parent.verticalCenter; width: 4; height: Media.playing ? modelData : 4; color: Media.playing ? root.c.acc : root.c.muted } }
-        }
-        Mono { id: tune; k: root.k; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, song.room - 44); text: Media.title.toLowerCase(); color: Media.playing ? root.c.fg : root.c.muted; font.pixelSize: 16
-            MouseArea { anchors { fill: parent; leftMargin: -48; rightMargin: -10; topMargin: -16; bottomMargin: -16 } acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: event => event.button === Qt.RightButton ? Busy.toggle("dashboard") : Media.toggle() } }
-    }
-
+    // What the machine is doing for you. What it needs for that stands in the line at the bottom.
+    component Readout: Cell { id: readout; k: root.k; tip: tip_; gap: root.level ? 18 : 26; onOpens: list => root.open(list, readout) }
     Row {
         id: right
-        anchors { right: parent.right; rightMargin: 24 }
-        height: 63
-        spacing: 22
-        // The screen is being recorded. First in the row, so nothing else moves when it comes; a click ends it.
-        Rectangle {
-            visible: Film.on && !!root.bar
-            anchors.verticalCenter: parent.verticalCenter
-            width: filmed.width + 24; height: 32
-            color: stop.containsMouse ? root.c.lit : "transparent"
-            border { width: 1; color: "#ff4033" }
-            Row {
-                id: filmed
-                anchors.centerIn: parent
-                spacing: 10
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: "#ff4033" }
-                Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: "rec"; color: root.c.muted; font.pixelSize: 16 }
-                Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: Film.time; font { pixelSize: 16; bold: true } }
-            }
-            MouseArea { id: stop; anchors { fill: parent; topMargin: -15; bottomMargin: -15 } hoverEnabled: true; onClicked: Film.toggle() }
+        function need(n) { return Marks.sum(right, "bare", song) + Marks.sum(right, "one", song) * (n ? 18 : 26) + (Marks.all.song.here && !song.told ? Math.min(song.full, n ? 160 : 330) + 36 + (n ? 18 : 26) : 0) }
+        anchors.right: end.left
+        height: 62
+        visible: !!root.bar
+        Readout {
+            id: song
+            // The desktop has a player of its own.
+            readonly property bool told: Windows.bare.includes(root.bar?.screen?.name) && !Command.open && Look.shows("audio") && Themes.sourceOf("Desktop", Themes.now) === "deck"
+            what: "song"
+            visible: mark.here && !told && root.level < 3
+            most: root.level ? 160 : 330
+            spacing: 12
+            opacity: mark.off ? 0.6 : 1
+            font.bold: false
         }
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: icons.count > 0 && !!root.bar
-            spacing: 10
-            Repeater {
-                id: icons
-                model: root.bar ? SystemTray.items : []
-                Emblem {
-                    id: icon
-                    required property var modelData
-                    k: root.k
-                    bare: true
-                    width: 28; height: 28
-                    app: Apps.ofTray(modelData)
-                    visible: modelData.status !== Status.Passive
-                    Rectangle { visible: icon.modelData.status === Status.NeedsAttention; x: 22; y: 0; width: 6; height: 6; color: root.c.warn }
-                    MouseArea {
-                        anchors { fill: parent; topMargin: -14; bottomMargin: -14; leftMargin: -5; rightMargin: -5 }
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                        onClicked: event => {
-                            const item = icon.modelData;
-                            if (event.button === Qt.MiddleButton) return item.secondaryActivate();
-                            if (event.button === Qt.LeftButton && !item.onlyMenu) return item.activate();
-                            if (!item.hasMenu) return;
-                            const same = trayMenu.item === item;
-                            trayMenu.visible = false;
-                            if (same) return;
-                            trayMenu.item = item;
-                            trayMenu.toggle(icon);
-                        }
-                    }
-                }
-            }
+        Repeater {
+            model: ["rec", "timer", "awake", "update"]
+            Readout { required property string modelData; what: modelData; act: modelData === "awake" ? event => event.button === Qt.LeftButton && (Idle.setAwake(false), true) : null }
         }
-        // Lit with something new, amber when one of them is critical, crossed out while it is told to be quiet.
-        Item {
+        BarTray { side: 30; ink: root.c.fg; lit: root.c.warn; tip: tip_; onAsks: (item, sign) => trayMenu.ask(item, sign) }
+        Readout {
             id: bell
-            readonly property bool alarm: Notifs.all.some(note => note.critical && !note.read)
-            width: signs.width; height: 63
-            Row {
-            id: signs
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
-            Image {
-                width: 28; height: 28
-                sourceSize: Qt.size(28, 28)
-                source: root.t.dir + "icons/bell-bare" + (Look.light ? "-light" : "") + ".svg"
-                Rectangle { visible: Notifs.quiet; anchors.centerIn: parent; width: 32; height: 2; rotation: -45; antialiasing: true; color: root.c.muted }
-            }
-            Mono {
-                k: root.k
-                anchors.verticalCenter: parent.verticalCenter
-                text: Notifs.quiet ? "quiet" : Notifs.unread
-                color: Notifs.quiet || !Notifs.unread ? root.c.muted : bell.alarm ? root.c.warn : root.c.accText
-                font { pixelSize: 16; bold: !Notifs.quiet }
-            }
-            }
-            MouseArea {
-                anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: event => event.button === Qt.RightButton ? Notifs.toggleQuiet() : list.toggle(bell)
-            }
+            what: "bell"
+            ink: Notifs.all.some(note => note.critical && !note.read) ? root.c.warn : root.c.accText
+            font.pixelSize: 21
         }
-        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 32; color: root.c.line }
+    }
+    Row {
+        id: end
+        anchors.right: parent.right
+        height: 62
+        Mono { k: root.k; height: 62; verticalAlignment: Text.AlignVCenter; leftPadding: 12; text: Settings.date(clock.date, "ddd d MMM").toLowerCase(); color: root.c.muted; font.pixelSize: 16; MouseArea { anchors.fill: parent; enabled: !!root.bar; onClicked: Busy.toggle("dashboard") } }
         // The sign for config stands at the time, so nothing that comes or goes in this row moves it.
-        Row {
-            height: 63
-            spacing: 16
-            component Moment: MouseArea { property string opens: "dashboard"; anchors { fill: parent; topMargin: -20; bottomMargin: -20; leftMargin: -8; rightMargin: -8 } enabled: !!root.bar; onClicked: Busy.toggle(opens) }
-            Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: Settings.date(clock.date, "ddd d MMM").toLowerCase(); color: root.c.muted; font.pixelSize: 16; Moment {} }
-            Image {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 30; height: 30
-                sourceSize: Qt.size(30, 30)
-                source: root.t.dir + "icons/settings-bare" + (Look.light ? "-light" : "") + ".svg"
-                Moment { opens: "config" }
-            }
-            Mono { k: root.k; anchors.verticalCenter: parent.verticalCenter; text: Settings.time(clock.date); font { pixelSize: 24; bold: true; letterSpacing: 0.48 } Moment { anchors.rightMargin: -24 } }
-        }
+        Readout { what: "settings"; visible: !!root.bar; gap: 32 }
+        Mono { k: root.k; height: 62; verticalAlignment: Text.AlignVCenter; rightPadding: 24; text: Settings.time(clock.date); font { pixelSize: 34; weight: Font.ExtraBold; letterSpacing: -1 } MouseArea { anchors.fill: parent; enabled: !!root.bar; onClicked: Busy.toggle("dashboard") } }
     }
     // Minutes: nothing in the bar moves every second beside a window. The desktop's own clock has the seconds.
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -246,6 +168,7 @@ Rectangle {
         title: "// " + (item ? Apps.ofTray(item).name.toLowerCase() : "")
         onVisibleChanged: if (!visible) item = null
         onItemChanged: if (!item) visible = false
+        function ask(one, sign) { const same = item === one; visible = false; if (!same) { item = one; toggle(sign) } }
         Loader {
             width: parent.width
             active: !!trayMenu.item?.menu

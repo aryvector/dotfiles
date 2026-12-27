@@ -36,7 +36,7 @@ Item {
         Zone {
             readonly property var bar: root.t.bar ?? { edge: "top", size: 56 }
             readonly property bool lies: bar.edge === "top" || bar.edge === "bottom"
-            readonly property real thick: bar.size * big.height / 1440
+            readonly property real thick: (bar.high ?? bar.size) * big.height / 1440
             says: "bar"
             x: bar.edge === "right" ? parent.width - thick : 0; y: bar.edge === "bottom" ? parent.height - thick : 0
             width: lies ? parent.width : thick; height: lies ? thick : parent.height

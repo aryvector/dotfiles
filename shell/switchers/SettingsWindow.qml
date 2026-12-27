@@ -6,20 +6,10 @@ import qs.core
 import qs.services
 
 // The settings: one window for every theme, in the colours, the fonts and the corners of the one that is on. What it
-// looks like stands under "settings" in the theme.json. SettingsRows.qml says what can be set, SettingsFrame.qml draws
+// looks like stands in ThemedWindow.qml. SettingsRows.qml says what can be set, SettingsFrame.qml draws
 // the edge. The keys and the mouse share one mark, `sel`. Sizes are in 1/1440 of the screen height.
-PanelWindow {
+ThemedWindow {
     id: root
-    readonly property var t: Themes.of(Themes.now.theme)
-    readonly property var c: Object.assign({}, t.dark, Look.light ? t.light : {})
-    readonly property var s: Object.assign({ edge: "fg", line: 2, radius: 0, head: "plain", on: ["fg", "bg"], big: "display", words: "mono", size: 46 }, t.settings)
-    function colour(name) { return !name ? "transparent" : name[0] === "#" ? name : c[name] }
-    readonly property color accent: c.accText ?? c.acc
-    readonly property color hair: Qt.alpha(c.fg, 0.16)      // some themes draw `line` in full ink
-    readonly property color fill: colour(s.on[0])
-    readonly property color inFill: colour(s.on[1])
-    readonly property real corner: s.radius ? Math.max(6, s.radius - 6) : 0
-    readonly property real unit: screen.height / 1440
     property real openedAt: Date.now()
 
     readonly property var rows: list.rows
@@ -55,17 +45,11 @@ PanelWindow {
 
     SettingsRows { id: list }
 
-    screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-    anchors { left: true; right: true; top: true; bottom: true }
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-settings"
-    Component.onCompleted: { Themes.loadFonts(t.id); Busy.popout = root }
+    Component.onCompleted: Busy.popout = root
     Component.onDestruction: if (Busy.popout === root) Busy.popout = null
     onVisibleChanged: if (!visible) Settings.open = false       // another screen of ours was opened
-    onTChanged: Themes.loadFonts(t.id)
     // The end of the grab of the launcher or the config panel can end this one too, just after it began.
     HyprlandFocusGrab { id: grab; active: true; windows: [root]; onCleared: if (Date.now() - root.openedAt < 300) again.start(); else Settings.open = false }
     Timer { id: again; interval: 50; onTriggered: grab.active = true }
@@ -115,7 +99,7 @@ PanelWindow {
         }
         MouseArea { anchors.fill: parent; onClicked: sheet.forceActiveFocus() }     // a click beside a button is not a click elsewhere
 
-        SettingsFrame { anchors.fill: parent; w: root; section: list.title(Settings.section) }
+        SettingsFrame { anchors.fill: parent; w: root; section: list.title(Settings.section); onClosed: Settings.open = false }
 
         // ---- the sections
         Column {

@@ -17,7 +17,7 @@ PanelWindow {
     readonly property real wide: screen.width / unit
     readonly property real high: screen.height / unit
     readonly property bool low: t.bar.edge === "bottom"      // which end of the screen the bar is at
-    readonly property real top_: low ? 0 : 64
+    readonly property real top_: low ? 0 : 48
     readonly property bool guest: Busy.sheet !== "config"
     property string drawer: ""           // Networks, Devices, Outputs or Pending
     property real drawerY: 0
@@ -44,7 +44,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins { top: top_ * unit; bottom: (64 - top_) * unit }
+    margins { top: top_ * unit; bottom: (48 - top_) * unit }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: guest ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"

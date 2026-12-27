@@ -26,7 +26,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
     // Under the tall band of an empty page, else on top of the strip.
-    margins { bottom: (Windows.bare.includes(screen?.name) ? 24 : 76) * unit; right: 24 * unit }
+    margins { bottom: (Windows.empty.includes(screen?.name) ? 24 : 66) * unit; right: 24 * unit }
     implicitWidth: leaf.width * unit
     implicitHeight: 60 * unit
     WlrLayershell.layer: WlrLayer.Overlay

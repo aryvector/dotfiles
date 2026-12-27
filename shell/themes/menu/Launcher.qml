@@ -19,7 +19,7 @@ PanelWindow {
     readonly property real unit: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / (roomy ? 2454 : 1200))
     readonly property real wide: (screen?.width ?? 2560) / unit
     readonly property real tall: (screen?.height ?? 1440) / unit
-    readonly property real under: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000) * 56      // the bar
+    readonly property real under: Math.min((screen?.height ?? 1440) / 1440, (screen?.width ?? 2560) / 2000) * 45      // the bar
     property bool over: false       // opened on purpose over a fullscreen window, where there is no bar
     property real openedAt          // when the key was pressed, for the frame log
     property var still: null        // where the pointer was when it opened: only a mouse that moves chooses

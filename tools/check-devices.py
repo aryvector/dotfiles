@@ -49,8 +49,8 @@ for name, step, word in ('XF86AudioPlay', 'code:164', 'playpause'), ('XF86AudioN
     else: print('     not bound here:', name)
 
 # ---- a Wi-Fi with a password: garden is the second in the list under the bar, the field stands below it
-NET, BT = 'at:1866,27', 'at:2058,27'
-mark = len(lines(system)); keys(AWAY, NET, 'click', 'wait:1200', 'at:1846,434', 'click', 'wait:300'); text('wrong password'); keys('enter')
+NET, BT = 'at:2114,22', 'at:2240,22'
+mark = len(lines(system)); keys(AWAY, NET, 'click', 'wait:1200', 'at:2110,423', 'click', 'wait:300'); text('wrong password'); keys('enter')
 check('a wrong password: it tried and says so', (since(mark, 'add'), wait(lambda: 'did not work' in said())), (['add with a password'], True))
 text('right password'); keys('enter')     # the field has come back by itself: the network is a known one by now
 check('the field is there again, and the right one joins', (since(mark, 'update'), wait(lambda: bool(since(mark, 'joined')))), (['update'], True)); time.sleep(1); picture().save(nest / 'joined.png'); keys('esc', 'esc')
@@ -59,7 +59,7 @@ check('the field is there again, and the right one joins', (since(mark, 'update'
 mark = len(lines(system)); keys(AWAY, BT, 'click', 'wait:500')
 picture().save(nest / 'devices.png')
 for y in range(340, 640, 24):
-    keys(f'at:2096,{y}', 'click')
+    keys(f'at:2200,{y}', 'click')
     if since(mark, 'pair'): break
 check('a new device is paired, trusted and connected', [bool(since(mark, w)) for w in ('pair speaker', 'set Trusted', 'connect speaker')], [True] * 3); keys('esc', 'esc')
 
@@ -91,7 +91,7 @@ for name in themes:
     if menu:
         tray.got.clear(); middle = max(0, x - 500) + (menu[0] + menu[2]) // 2
         for row in range(menu[1] + 8, menu[3], 14):
-            if abs(row - y) < 20: continue
+            if abs(row - y) < 32: continue
             if not layer('popout'): keys(ICON, 'click:right', 'wait:300')     # that was beside it
             keys(f'at:{middle},{row}', 'click')
             if any('clicked' in c for c in tray.got): break

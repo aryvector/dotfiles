@@ -2,10 +2,10 @@
 """Draws the pictures of the ink theme.
 
     ./draw.py                                  the art in art/, which has no figure in it
-    ./draw.py figure DESK.png LOCK.png FOLDER  the pictures with a figure: her.png, her-21.png, her-dusk.png, her-day.png
+    ./draw.py figure DESK.png LOCK.png FOLDER  the pictures with a figure: her.png, her-21.png, her-day.png
                                                and lock.png. DESK and LOCK are one-bit pictures of 640x360.
 
-What the desktop draws itself is left out: the eyes, the spirals, the holes and the red hair. Their places stay free.
+What the desktop draws itself is left out: the spirals, the holes and the red hair. Their places stay free.
 Needs numpy and Pillow. The layout numbers here must match Desktop.qml, Lock.qml and Launcher.qml."""
 import sys, os, math
 import numpy as np
@@ -479,16 +479,13 @@ def ones(im):
 # ---------- the desktop ----------
 EYES = [(132, 150 + 82 * i) for i in range(9)]                                 # workspaces 1..9
 STRIP = [(2084, 64, 2464, 606), (2084, 736, 2464, 940), (2084, 1066, 2464, 1410)]
-# the eyes in the hair: x, y, width
-WILD = [(1500, 600, 330), (1845, 965, 150), (486, 172, 170), (1675, 1285, 120), (1915, 395, 76), (150, 1345, 128), (1880, 1420, 64)]
-WILD_DAY = [(1410, 640, 250), (150, 1345, 128)]
 
 
 def desk(stage, art=None, veil=False):
-    """dusk: half of the screen is paper. 21: the paper is a strip. night: and the hair curls. day: the page is paper.
+    """21: the paper is a strip. night: and the hair curls. day: the page is paper.
     veil: only the hair at both edges, to lay over any other wallpaper."""
     rng = np.random.default_rng(23)
-    day, dusk = stage == 'day', stage == 'dusk'
+    day = stage == 'day'
     figure, light = np.zeros((GH, GW), bool), None
     if art is not None:
         SHIFT = 240                                # the figure sits left of centre
@@ -503,10 +500,9 @@ def desk(stage, art=None, veil=False):
 
     labels = [sd_box(150, y - 17, 330, y + 17, 12) - 14 for x, y in EYES]
     wob = (noise(300, 5) - .5) * 64
-    wild = [] if stage in ('dusk', '21') else [WILD_DAY[1]] if day and art is None else WILD_DAY if day else WILD if art is not None else []
     whorls = [(1500, 1180, 90, 1)] if day else [(1930, 1225, 120, 1), (1770, 150, 95, -1)] if stage == 'night' else []
-    if day or dusk:                                # her own hair, and what hangs at the left edge
-        blob = np.minimum((np.hypot((XX - 990) / 660, (YY - 770) / 790) - 1) * 660, XX - (205 if day else 990))
+    if day:                                # her own hair, and what hangs at the left edge
+        blob = np.minimum((np.hypot((XX - 990) / 660, (YY - 770) / 790) - 1) * 660, XX - 205)
         paper_d = -(blob + wob)
     else:
         neck = sum(np.exp(-((YY - y) / 50) ** 2) for y in (671, 1003)) * 46    # between the blocks the hair closes in
@@ -515,13 +511,8 @@ def desk(stage, art=None, veil=False):
     content = np.minimum(content, np.abs(XX - 2056) - 24)                      # the red hair keeps its room
     if day:
         content = np.minimum.reduce([content] + labels)                        # there the labels stand on paper
-    # the strands go round every eye; the sprite of an eye brings its own black
-    wild_d = np.minimum.reduce([np.hypot(XX - x, (YY - y) * 1.6) - w * .56 for x, y, w in wild]) if wild else np.full((GH, GW), 9e3, np.float32)
-    work_d = np.minimum.reduce([np.hypot(XX - x, (YY - y) * 1.5) - 46 for x, y in EYES] + labels)
-    giant = art is None and not veil               # without a figure one eye looks out of the hair instead
-    big_d = np.hypot(XX - 900, (YY - 660) * 1.55) - 470 if giant else np.full((GH, GW), 9e3, np.float32)
-    room_d = np.minimum(work_d, big_d)
-    eye_d = np.minimum(room_d, wild_d)
+    # the strands go round the marks of the workspaces and their words
+    eye_d = np.minimum.reduce([np.hypot(XX - x, (YY - y) * 1.5) - 46 for x, y in EYES] + labels)
 
     # hair direction: down, pushed outwards from her head, with slow wander
     n1, n2 = noise(520, 1) - .5, noise(520, 2) - .5
@@ -532,24 +523,18 @@ def desk(stage, art=None, veil=False):
                   [(paper_d, 120, .7), (content, 60, 1.0), (eye_d, 60, 1.0), (fig_d, 70, .8)], whorls=whorls)
 
     mass = Image.fromarray(((up(paper_d) > 0) * 255).astype(np.uint8))
-    fringe(rng, mass, vx, vy, paper_d, 1500 if day or dusk else 620, lo=-40, hi=14, wmax=(4, 15), steps=(12, 40), keep=content)
+    fringe(rng, mass, vx, vy, paper_d, 1500 if day else 620, lo=-40, hi=14, wmax=(4, 15), steps=(12, 40), keep=content)
     fringe(rng, mass, vx, vy, paper_d, 220, lo=4, hi=46, wmax=(2, 6), steps=(14, 40), fill=0)   # paper slivers in the black
 
     sheen = noise(330, 9, sx=2.6)
     side = sstep(700, 60, XX) * .05 + sstep(1500, 2000, XX) * .05              # a little more at the edges
     edge = np.exp(-np.maximum(paper_d, 0) / 46) * .5 + np.exp(-np.maximum(eye_d, 0) / 30) * .45
     whorl = sum(np.exp(-(np.hypot(XX - x, YY - y) / (r * 1.25)) ** 2) for x, y, r, _ in whorls) if whorls else 0
-    show_dark = (sheen - (.56 if giant else .615) + side) * 1.4 + edge + whorl * .5 - sstep(40, 0, room_d) * 3
-    show_light = paper_d + (56 if day or dusk else 34) - sstep(8, -4, content) * 999
+    show_dark = (sheen - .615 + side) * 1.4 + edge + whorl * .5 - sstep(40, 0, eye_d) * 3
+    show_light = paper_d + (56 if day else 34) - sstep(8, -4, content) * 999
     st = hair(rng, vx, vy, paper_d, show_dark, show_light, figure.astype(np.float32))
     m, s = ones(mass), ones(st)
     ink = Image.fromarray(((m + s - 2 * m * s) * 255).astype(np.uint8))
-    if giant:
-        eye(ink, 900, 660, 820, opened=1.12, tilt=-.06, seed=9, iris=.56)
-        d = ImageDraw.Draw(ink)
-        sd = np.stack([900 + rng.uniform(-370, 370, 13), np.full(13, 500.0)], 1).astype(np.float32)
-        for pts in trace(sd, vx, vy, 74):
-            pline(d, pts, 255, 5)
     out = ones(down(ink))
     if veil:
         cur_d = np.minimum(XX - 350, 1900 - XX) + (noise(260, 8) - .5) * 70
@@ -720,19 +705,16 @@ def reink(bits, rng_seed=3):
 
 def lock(art=None):
     rng = np.random.default_rng(57)
-    eyes = [(860, 300, 250, -.12, 21), (700, 1180, 170, .14, 22), (1010, 120, 90, .3, 23), (120, 1330, 96, -.2, 24), (505, 205, 70, .2, 25)]
     wob = (noise(260, 5) - .5) * 60
-    if art is None:                                                            # the hair covers all of it, and one eye takes her place
-        eyes.append((1790, 720, 760, .05, 9))
+    if art is None:                                                            # the hair covers all of it
         cur_d = np.full((GH, GW), -999.0, np.float32)
     else:
         art_ink = reink(art)
         cur_d = XX - (1190 - .34 * YY) + wob                                   # < 0 inside the curtain, which ends left of her arm
     part_d = sd_lens(262, 560, 104, 500, .5) + (noise(200, 6) - .5) * 30       # the parting that holds the time, < 0 on paper
-    eye_d = np.minimum.reduce([np.hypot(XX - x, (YY - y) * 1.6) - w * .56 for x, y, w, _, _ in eyes])
     quiet = sd_box(478, 590, 960, 880, 40)
     n1, n2 = noise(520, 1) - .5, noise(520, 2) - .5
-    vx, vy = flow(-.34 + n1 * .8, 1 + n2 * .3, [(part_d, 110, .9), (eye_d, 60, 1.0), (quiet, 90, .8)], whorls=[(380, 1240, 90, 1)])
+    vx, vy = flow(-.34 + n1 * .8, 1 + n2 * .3, [(part_d, 110, .9), (quiet, 90, .8)], whorls=[(380, 1240, 90, 1)])
     text = sd_box(205, 150, 320, 960, 6)
     mass = Image.fromarray(((up(part_d) > 0) * 255).astype(np.uint8))
     fringe(rng, mass, vx, vy, part_d, 380, lo=-34, hi=12, wmax=(3, 12), steps=(14, 46), keep=text)
@@ -740,8 +722,8 @@ def lock(art=None):
     if art is not None:
         fringe(rng, cur, vx, vy, cur_d, 420, lo=-14, hi=50, wmax=(4, 16), steps=(16, 60))
     sheen = noise(330, 9, sx=2.6)
-    edge = np.exp(-np.maximum(part_d, 0) / 46) * .5 + np.exp(-np.maximum(eye_d, 0) / 30) * .45 + np.exp(-np.abs(cur_d) / 60) * .25
-    show_dark = (sheen - (.67 if art is not None else .62)) * 1.4 + edge * .8 - sstep(40, 0, eye_d) * 3 - hush(quiet)
+    edge = np.exp(-np.maximum(part_d, 0) / 46) * .5 + np.exp(-np.abs(cur_d) / 60) * .25
+    show_dark = (sheen - (.67 if art is not None else .62)) * 1.4 + edge * .8 - hush(quiet)
     st = hair(rng, vx, vy, part_d, show_dark, part_d + 30 - sstep(8, -4, text) * 999, (cur_d > 70).astype(np.float32))
     m, s, c = ones(mass), ones(st), ones(cur)
     gen = m + s - 2 * m * s
@@ -750,13 +732,6 @@ def lock(art=None):
         hairs = s * (1 - c)                                                    # loose hairs that leave the curtain: light on dark art, dark on light
         gen = gen * c + (a + hairs - 2 * a * hairs) * (1 - c)
     ink = Image.fromarray((gen * 255).astype(np.uint8))
-    for x, y, w, tilt, seed in eyes:
-        eye(ink, x, y, w, opened=1.12, tilt=tilt, seed=seed, iris=.56)
-    d = ImageDraw.Draw(ink)
-    for x, y, w, n in [(860, 300, 250, 8)] + ([(1790, 720, 760, 12)] if art is None else []):
-        sd = np.stack([x + rng.uniform(-w * .44, w * .44, n), np.full(n, y - w * .2)], 1).astype(np.float32)
-        for pts in trace(sd, vx, vy, int(w / 9.6)):
-            pline(d, pts, 255, 4)
     return grey(ones(down(ink)))
 
 
@@ -769,7 +744,7 @@ def bits(path):
 def main(args):
     if args[:1] == ['figure']:
         body, face, folder = bits(args[1]), bits(args[2]), args[3]
-        jobs = {'her': lambda: desk('night', body), 'her-21': lambda: desk('21', body), 'her-dusk': lambda: desk('dusk', body),
+        jobs = {'her': lambda: desk('night', body), 'her-21': lambda: desk('21', body),
                 'her-day': lambda: desk('day', body), 'lock': lambda: lock(face)}
     else:
         folder = os.path.join(HERE, 'art')

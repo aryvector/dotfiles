@@ -6,7 +6,7 @@ import qs.core
 Item {
     id: root
     required property var change
-    readonly property int eye: Themes.json(Themes.now.theme).eye ?? 547
+    readonly property int eye: Switch.eyes(Themes.now.theme, Themes.now.wallpaper[Themes.now.theme] ?? Themes.json(Themes.now.theme).picture)
     // From the switcher the bands slide away and the chosen one becomes the band between the lids.
     readonly property bool fromBands: Switch.open
     property real upper: 0

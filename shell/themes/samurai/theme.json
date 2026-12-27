@@ -1,0 +1,68 @@
+{
+  "id": "samurai",
+  "order": 12, "face": "lineup",
+  "name": "samurai", "kanji": "侍",
+  "line": "the hour in slabs, and a sword that cuts it",
+  "say": "She stands in front of the time. Papers hang on a red cord, the flame beside her knows how hard the machine works, and the sword leaves its scabbard as far as it is loud.",
+  "changes": "cut slabs, brush strokes round the window in use, a sword for the volume, folded papers for the password, fox ear and paw",
+  "dark": {
+    "bg": "#080607", "card": "#121011", "fg": "#fdfcf8", "muted": "#b1acaa", "line": "#3b3637", "ghost": "#1f1b1c",
+    "acc": "#f9523a", "deep": "#c92a14", "accText": "#f9523a", "slab": "#f9523a", "onSlab": "#190402",
+    "bar": "#0b090a", "rim": "#5a5455", "sub": "#d9d4d1", "rest": "#6b6566", "sea": "#2bdcd2", "gold": "#f3bf5f", "cover": "#fdfcf8", "caret": "#c6ff00", "alarm": "#f9523a",
+    "plate": "#100e0f", "plate2": "#1d191a", "s1": "#141213", "s2": "#1f1c1d", "s3": "#2a2627", "s4": "#49454a", "hair": "#4d4849",
+    "sheet": "#121011", "sheet2": "#181415", "sheet3": "#201a1b", "row": "#1f1b1c", "over": "#332c2d", "well": "#080607", "off": "#514b4d", "onRed": "#190402", "onRed2": "#3a0a04"
+  },
+  "light": {
+    "bg": "#f1ede6", "card": "#f7f4ee", "fg": "#171415", "muted": "#5b5456", "line": "#c9c3c0", "ghost": "#eae6e2",
+    "deep": "#c92a14", "accText": "#b32410",
+    "bar": "#f7f4ee", "rim": "#171415", "sub": "#3a3435", "rest": "#a9a3a4", "sea": "#0b7f80", "gold": "#8a5a10", "cover": "#171415", "caret": "#7a9900", "alarm": "#b32410",
+    "plate": "#f7f4ee", "plate2": "#e6e1de", "s1": "#f7f4ee", "s2": "#eae6e2", "s3": "#dad5d6", "s4": "#cfc9cb", "hair": "#b3adae",
+    "sheet": "#f7f4ee", "sheet2": "#efeae4", "sheet3": "#e6e0da", "row": "#e6e1dc", "over": "#d8d1cb", "well": "#ffffff", "off": "#cfc9cb"
+  },
+  "settings": { "head": "wedge", "mark": "acc", "onMark": "#190402", "edge": "acc", "line": 3, "on": ["acc", "#190402"], "cast": [10, 10, "deep"], "size": 52, "names": "display", "nameSize": 24, "lean": 0.2 },
+  "fonts": { "mono": "JetBrains Mono", "display": "Anton", "number": "Reggae One", "kanji": "Noto Sans CJK JP", "files": ["fonts/Anton-Regular.ttf", "fonts/ReggaeOne-Regular.ttf"] },
+  "picture": "figure.png",
+  "pictures": { "figure.png": { "eye": 0.36 }, "miyabi.png": { "eye": 0.306, "row": 440, "at": 1010, "face": 782 }, "emma.png": { "eye": 0.354, "row": 510, "at": 790, "face": 1155, "low": true }, "musashi.png": { "eye": 0.431, "row": 620, "at": 1140, "face": 690, "low": true }, "selene.png": { "eye": 0.319, "row": 460, "at": 1240, "face": 810, "low": true }, "saito.png": { "eye": 0.24, "row": 345, "at": 935, "face": 865, "low": true } },
+  "prints": "A figure cut out of her picture: flat dark tones, an ink edge, one red.",
+  "hangs": "in front of the time. Any other picture fills the ground behind it",
+  "eye": 612, "mid": 1832, "cut": 1500,
+  "hypr": true,
+  "bar": { "edge": "top", "size": 60, "zone": 52, "high": 42 },
+  "widgets": ["clock", "week", "weather", "music", "todo", "system"],
+  "parts": {
+    "window": ["the row", "the chosen window large, every other one below in its own shape"],
+    "icons": ["lacquer", "sixteen cut tiles, three flat tones and one bold sign"],
+    "clock": ["four slabs", "the hour as tall as she is, white hot where the minutes stand, cut once"],
+    "sounds": ["steel", "a guard pushed open, a string struck"],
+    "cursor": ["ear and paw", "a fox ear that points, a paw that presses and holds"],
+    "fetch": ["the flame", "the spirit beside your computer"]
+  },
+  "cursors": {
+    "katana": ["katana", "her sword in black steel, with a red grip and a ribbon"],
+    "one-cut": ["one cut", "cut once like the hour, the edge still glows"],
+    "streamer": ["paper streamer", "its tail is the folded paper that hangs from her sword"],
+    "cape": ["cape", "teal cloth with the yellow lining, caught by the wind"],
+    "rope": ["rope", "the red rope under the bar, bent to an arrow"],
+    "spirit-fire": ["spirit fire", "the pale fire of the spirit beside her"],
+    "red-sun": ["red sun", "the red sun over the black hill, from the record sleeve"]
+  },
+  "apps": {
+    "logo": [38, 17],
+    "dark": {
+      "head": "#1b1819", "onHead": "#cfcac8", "edge": "#f9523a", "soft": "#6fc9c4", "win": "#141112", "list": "#0d0b0c", "select": "#f9523a", "onSelect": "#190402", "bar": "#1b1718", "onBar": "#e4dfdc",
+      "0": "#0d0b0c", "1": "#ff6a55", "2": "#f9523a", "3": "#f3bf5f", "4": "#6fc9c4", "5": "#e9a9a0", "6": "#3d7078", "7": "#e9e8ea", "8": "#9a9392", "10": "#c6ff00", "12": "#3d7078", "13": "#f9523a", "14": "#2d2526",
+      "graphLow": "#2bdcd2", "graphMid": "#fdfcf8", "graphHigh": "#f9523a", "cyan": "#2bdcd2"
+    },
+    "light": {
+      "head": "#f3f1ee", "onHead": "#171415", "edge": "#171415", "soft": "#0b6f73", "win": "#e6e3e4", "list": "#f7f5f2", "select": "#171415", "onSelect": "#fdfcf8", "bar": "#e6e3e4", "onBar": "#3c3637",
+      "0": "#171415", "1": "#ad2210", "2": "#ad2210", "3": "#8a5a10", "4": "#0b6f73", "5": "#8b3a2c", "6": "#3d7078", "7": "#f3f1ee", "8": "#5b5456", "10": "#7a9900", "12": "#3d7078", "13": "#f9523a", "14": "#e0dad5",
+      "graphLow": "#17a39f", "graphMid": "#171415", "graphHigh": "#c92a14", "cyan": "#0b7f80"
+    },
+    "border": 2, "caps": false, "lean": 12, "tabs": "slant",
+    "map": true,
+    "prompt": "{#1;30;105} {path} {#0;95}◤{#}{git}{err} ",
+    "git": "{#0;33;106} {branch} {#0;96}◤{#}", "error": " {#1;31}{status}{#}",
+    "syntax": { "keyword": "accText", "string": "soft", "number": "gold", "function": "fg bold", "type": "gold", "comment": "muted" },
+    "files": { "view": "icons", "icon": 80, "size": 11, "mark": "bar", "look": "light" }
+  }
+}

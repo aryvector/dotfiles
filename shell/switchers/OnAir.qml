@@ -25,7 +25,9 @@ Item {
     property real lever: 0
     onChosenChanged: lever = 0
     onHangsChanged: lever = 0
-    function pull(to) { lever = Math.max(0, Math.min(1, to)) }
+    // The panel would swap what is on air with itself: then the source after it comes next. Never "no picture", the last one.
+    function fill() { if (about(chosen).live) put((chosen + 1) % (hangs ? Math.max(1, count - 1) : count)) }
+    function pull(to) { fill(); lever = Math.max(0, Math.min(1, to)) }
     function letGo() {
         if (lever < 1) return;
         Switch.apply(true);
@@ -191,30 +193,9 @@ Item {
             }
 
             // ---- the panel
-            Act { x: 2210; y: 1090; text: "cut"; says: "shift+enter"; onClicked: Switch.apply(true) }
-            Act { x: 2362; y: 1090; text: "take"; says: "enter · " + (root.take ? root.take + " ms" : "a cut"); lit: true; onClicked: Switch.apply(false) }
-            Column {
-                visible: !root.hangs
-                x: 60; y: 1210
-                Head { width: 780; says: "// on take" }
-                Row { Lcd { width: 86; text: "changes"; color: "#8a8a8a" } Mono { width: 694; wrapMode: Text.Wrap; lineHeightMode: Text.FixedHeight; lineHeight: 26; color: "#e8e6df"; text: Switch.brings(root.t) } }
-                Row { Lcd { width: 86; text: "stays"; color: "#8a8a8a" } Lcd { text: "your windows, workspaces and keys" } }
-            }
-            Column {
-                visible: !root.hangs
-                x: 900; y: 1210
-                Head { width: 560; says: "// rundown 番組表" }
-                Lcd { text: Switch.draft.sun ? Sun.text : `${Switch.draft.look} all day` }
-                Lcd { text: "a new wallpaper every 30 min: " + (Switch.draft.rotate ? "on" : "off") }
-                Lcd { color: "#8a8a8a"; text: "only while the desktop is empty" }
-            }
-            Column {
-                visible: !root.hangs
-                x: 1520; y: 1210
-                Head { width: 630; says: "// without opening this room" }
-                Cap { height: 30; keys: ["super", "shift", "`"]; says: "take the next source" }
-                Cap { height: 30; keys: ["super", "ctrl", "`"]; says: "take one at random" }
-            }
+            Act { x: 2210; y: 1090; text: "cut"; says: "shift+enter"; onClicked: { root.fill(); Switch.apply(true) } }
+            Act { x: 2362; y: 1090; text: "take"; says: "enter · " + (root.take ? root.take + " ms" : "a cut"); lit: true; onClicked: { root.fill(); Switch.apply(false) } }
+            Strip { visible: !root.hangs && Switch.built; x: 64; y: 1208; reach: 2090; tile: 116 }
             Column {
                 visible: root.hangs
                 x: 60; y: 1210
@@ -254,32 +235,5 @@ Item {
         }
     }
 
-    // ---- the keys
-    Row {
-        x: 60; y: 1390
-        spacing: 34
-        Cap { visible: Switch.level !== "mix"; keys: ["1", "1234567890-"[Math.min(11, root.count) - 1]]; between: "to"; says: "or" }
-        Cap { visible: Switch.level !== "mix"; keys: ["←", "→"]; says: root.hangs ? "put one on next" : "put a source on next" }
-        Cap { visible: Switch.level === "mix"; keys: ["←", "→"]; says: "a strip" }
-        Cap { visible: Switch.level === "mix"; keys: ["↑", "↓"]; says: "or the wheel: turn it" }
-        Cap { visible: Switch.level === "mix" && Switch.row < 6; keys: ["1", "1234567890-"[Math.min(11, Switch.themes.length) - 1]]; between: "to"; says: "straight to a source" }
-        Cap { visible: Switch.level === "mix" && Switch.part === "widgets"; keys: ["space"]; says: "press a pad"; onClicked: Switch.toggle(root.t.widgets[Switch.chip]) }
-        Cap { visible: Switch.level === "mix"; keys: ["backspace"]; says: "its own again" }
-        Cap { visible: Switch.level === "mix"; keys: ["s"]; says: "store"; onClicked: Switch.nameIt() }
-        Cap { keys: ["enter"]; says: "take"; onClicked: Switch.apply(false) }
-        Cap { visible: Switch.level !== "mix"; keys: ["space"]; says: "hold to see it full screen" }
-        Cap { visible: root.hangs && !!root.p.before; keys: ["o"]; says: "hold: the picture before" }
-        Cap { visible: Switch.level === "themes"; keys: ["↓"]; says: "its wallpapers"; onClicked: Switch.enter("pictures") }
-        Cap { visible: Switch.level === "themes" && !Switch.entry.saved; keys: ["r"]; says: "one at random"; onClicked: Switch.other("random") }
-        Cap { visible: Switch.level === "themes" && !!Switch.entry.saved; keys: ["delete"]; says: "forget this mix" }
-        Cap { visible: root.hangs; keys: ["↑"]; says: "back to the sources"; onClicked: Switch.back() }
-        Cap { keys: ["esc"]; says: Switch.level === "mix" ? "back to the room" : "leave the room"; onClicked: Switch.level === "mix" ? Switch.back() : Switch.close() }
-    }
-    Row {
-        anchors { right: parent.right; rightMargin: 60 }
-        y: 1390
-        spacing: 34
-        Cap { keys: ["tab"]; says: "another face" }
-        Cap { visible: Switch.level === "themes"; keys: ["m"]; says: "mix"; onClicked: Switch.enter("mix") }
-    }
+    Caps { x: 60; y: 1390; scale: Math.min(1, (root.width - 120) / width); transformOrigin: Item.Left }
 }

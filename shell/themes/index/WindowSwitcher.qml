@@ -295,6 +295,6 @@ PanelWindow {
             onMoved: (w, area, event) => root.moved(w, area, event)
         }
         Dock { y: 1384 + root.rise; width: parent.width; height: 56; s: root.s }
-        Bar { t: root.t; y: -root.rise; width: parent.width; height: 52; shown: root.page; way: ["hop"] }
+        Bar { t: root.t; y: -root.rise; width: parent.width; height: 50; shown: root.page; way: ["hop"] }
     }
 }

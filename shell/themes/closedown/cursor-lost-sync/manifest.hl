@@ -1,0 +1,4 @@
+name = rice-closedown-lost-sync
+description = lost sync, a cursor of closedown
+version = 0.1
+cursors_directory = hyprcursors

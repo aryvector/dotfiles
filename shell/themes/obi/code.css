@@ -1,0 +1,13 @@
+/* obi: a printed page. A folder is a word with a stroke behind it, the chosen file has a mark in the margin. */
+.monaco-workbench {
+  --text: 14px; --down: none; --right: none; --twist: 0px; --head: 400 14px var(--ui); --title: var(--muted); --before: "// "; --name: var(--muted); --pick: {{card}}; --onpick: var(--fg); --mark: inset 2px 0 var(--acc);
+  --opened: var(--fg); --strip: var(--bg); --stripe: inset 0 -2px var(--acc); --between: var(--seam); --weight: 400; --onbar: var(--muted); --branch: var(--acc);
+}
+.monaco-workbench .part.sidebar { background: var(--bg) !important; }
+.monaco-workbench .explorer-folders-view .folder-icon .label-name { color: var(--fg) !important; }
+.monaco-workbench .explorer-folders-view .folder-icon .label-name::after { content: "/"; }
+.monaco-workbench .monaco-editor .line-numbers.active-line-number { color: var(--fg); font-weight: 700; }
+/* a notice is a slip of the other paper */
+.monaco-workbench .notification-toast { --vscode-notificationsErrorIcon-foreground: {{bg}}; --vscode-notificationsWarningIcon-foreground: {{bg}}; --vscode-notificationsInfoIcon-foreground: {{bg}}; }
+.monaco-workbench .notification-toast .notifications-list-container, .monaco-workbench .notification-toast .monaco-list-row { background: var(--fg) !important; }
+.monaco-workbench .notification-toast .monaco-list-row :not(.monaco-button) { color: var(--bg) !important; }

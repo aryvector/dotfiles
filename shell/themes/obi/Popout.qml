@@ -10,7 +10,7 @@ PanelWindow {
     id: root
     required property var t
     required property var bar          // the bar's window
-    property real lift: 52             // the height of what it stands on
+    property real lift: 42             // the height of what it stands on
     property real middle: 0            // where the part is, in units
     property real wide: 340
     property var keys: null            // a function that takes a key: true when it was for it

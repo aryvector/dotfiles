@@ -36,7 +36,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; left: true }
-    margins { top: 48 * unit; left: Math.max(0, Math.min(room - wide - 16, middle - wide / 2)) * unit }
+    margins { top: 44 * unit; left: Math.max(0, Math.min(room - wide - 16, middle - wide / 2)) * unit }
     implicitWidth: wide * unit
     implicitHeight: Math.min(hold.childrenRect.height + 72, 1440 - 48 - 60) * unit
     WlrLayershell.layer: WlrLayer.Top
@@ -53,8 +53,8 @@ PanelWindow {
         color: root.day.c.bg
         border { width: 2; color: root.day.c.fg }
         Rectangle { width: parent.width; height: 4; color: root.day.c.deep }
-        Mono { k: root.day; x: 22; y: 20; text: root.title; color: root.day.c.muted; font.pixelSize: 14 }
-        Mono { k: root.day; anchors { right: parent.right; rightMargin: 22 } y: 20; text: root.side; color: root.day.c.muted; font.pixelSize: 14 }
+        Mono { k: root.day; x: 22; y: 20; width: Math.min(implicitWidth, side.x - x - 12); text: root.title; color: root.day.c.muted; font.pixelSize: 14 }
+        Mono { id: side; k: root.day; anchors { right: parent.right; rightMargin: 22 } y: 20; text: root.side; color: root.day.c.muted; font.pixelSize: 14 }
         focus: true
         Keys.onPressed: event => { if (event.key === Qt.Key_Escape) root.visible = false; else root.pressed(event) }
         Item { id: hold; x: 22; y: 50; width: parent.width - 44; height: parent.height - 72 }

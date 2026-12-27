@@ -1,11 +1,11 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
-import "Words.js" as Words
 import "../../services/when.js" as When
 
-// Draws the lock screen; ../../lock.qml takes the keys. The large sticker asks for the password, blink sleeps on the
-// field and wakes up when something is typed. Everything in 1/1440 of the screen height.
+// Draws the lock screen; ../../lock.qml takes the keys. The sheet is back over the screen, with the time on it as large as it goes, and
+// she looks out where it does not reach. Every letter of the password is a sticker on the label.
 Item {
     id: root
     required property var t
@@ -21,122 +21,73 @@ Item {
     property bool login: false      // nobody is logged in yet, and the keys f1 to f3 are drawn by greeter.qml
 
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
-    readonly property real unit: Math.min(width / 2560, height / 1440)
-    readonly property date since: new Date()
+    readonly property bool upright: height > width
+    readonly property real unit: upright ? width / 1440 : Math.min(width / 2560, height / 1440)
+    readonly property string pictures: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/aryshell/sticker/"
+    readonly property string song: (player?.trackTitle ?? "").replace(/\s+/g, " ").toLowerCase()
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    Rectangle { anchors.fill: parent; color: root.c.bg }
+    Rectangle { anchors.fill: parent; color: root.c.under }
+
+    component Word: Txt { t: root.t; color: root.c.print; font.pixelSize: 24 }
+
     Item {
         id: page
-        width: root.width / root.unit
-        height: root.height / root.unit
+        width: root.width / root.unit; height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
-        readonly property real gap: (width - 2560) / 3
-        readonly property real drop: (height - 1440) / 2
-
-        Mat { anchors.fill: parent; c: root.c; from: [740 + page.gap, 710 + page.drop, 540] }
-        Figure {
-            t: root.t
-            light: root.light
-            picture: "file://" + (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/aryshell/sticker/mage.png"
-            x: 120 + page.gap; y: 246 + page.drop
-            turn: 2
-            sun: 900; sunAt: Qt.point(170, 14)
-            dots: 532; dotsAt: Qt.point(760, 574)
+        Image {
+            id: her
+            x: root.upright ? 140 : 1650 + (page.width - 2560); y: root.upright ? 1580 : page.height - 1500
+            width: 1300; height: 1773
+            source: "file://" + root.pictures + "figure.png"
+            sourceSize.width: 1300 * Math.min(1, root.unit)
+            asynchronous: true
         }
-        Bubble { x: 1040 + page.gap; y: 176 + page.drop; rotation: 4; t: root.t; west: true; text: "合言葉は？"; says: "and the password is?" }
-        Rectangle {
-            x: 40; y: 32
-            width: mark.implicitWidth + 26; height: 38
-            radius: 10
-            color: root.t.dark.acc
-            border { width: 2; color: root.c.ink }
-            Mono { id: mark; t: root.t; anchors.centerIn: parent; text: root.user + "/index_"; color: root.c.ink; font { pixelSize: 20; bold: true } }
-        }
+        Loader { active: her.status === Image.Error; sourceComponent: Own { t: root.t; upright: root.upright } }
+        Sheet { anchors.fill: parent; c: root.c; upright: root.upright; pose: root.upright ? [1660, 1900, 300, 450, 66] : [1640 + page.width - 2560, 2360 + page.width - 2560, 450, 300, 66] }
 
+        Digits { t: root.t; x: 56; y: root.upright ? 90 : 80 + (page.height - 1440) / 2; high: root.upright ? 470 : 520; time: When.hour(clock.date, root.t.twelve) + ":" + Qt.formatTime(clock.date, "mm"); half: When.half(clock.date, root.t.twelve); ink: root.c.paper }
         Item {
-            id: side
-            x: page.width - 1000 - page.gap; y: page.drop
-            Tag { id: numerals; t: root.t; y: 212; text: When.time(clock.date, root.t.twelve).split(" ")[0]; ink: root.c.fg }
-            Mono { t: root.t; x: numerals.width + 12; y: 246; text: When.half(clock.date, root.t.twelve); color: root.c.pinkText; font { pixelSize: 48; bold: true } }
-            Tape {
-                x: 14; y: 510; width: Math.max(470, date.implicitWidth + 120); height: 48
-                rotation: -2
-                color: root.t.dark.pink
-                Mono { id: date; t: root.t; anchors.centerIn: parent; text: When.date(clock.date, "dddd d MMM", root.t.monthFirst).toLowerCase() + " · week " + Words.week(clock.date); color: root.c.ink; font { pixelSize: 20; bold: true } }
-            }
-            Mono {
-                t: root.t; y: 700
-                readonly property int minutes: Math.max(0, Math.round((clock.date - root.since) / 60000))
-                text: (root.login ? "// log in" : "// locked " + (minutes > 119 ? Math.floor(minutes / 60) + " h ago" : minutes > 0 ? minutes + " min ago" : "at " + When.time(root.since, root.t.twelve))) + " · user " + root.user
-                color: root.c.muted
-                font { pixelSize: 15; letterSpacing: 1.2 }
-            }
-
-            Rectangle { x: 10; y: 770; width: 800; height: 112; radius: 56; color: root.message ? root.t.dark.pink : root.t.dark.acc }
+            x: 76; y: root.upright ? 1040 : 1112 + (page.height - 1440) / 2
+            width: 1000; height: 300
+            Big { t: root.t; x: 2; width: 900; text: When.date(clock.date, "dddd d MMMM", root.t.monthFirst).toLowerCase(); color: root.c.print; font.pixelSize: 38 }
+            RectangularShadow { y: 70; width: 800; height: 112; offset.y: 6; blur: 14; color: "#7714183a" }
             Rectangle {
-                y: 760
-                width: 800; height: 112
-                radius: 56
-                color: root.c.card
-                border { width: 4; color: root.c.edge }
-                Row {
-                    x: 44
-                    height: parent.height
-                    spacing: 18
-                    // Fourteen at most: the field is full then, and nobody can count a long password.
-                    Repeater {
-                        model: Math.min(14, root.typed)
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 32; height: 32; radius: 16
-                            color: root.c.edge
-                            Rectangle { anchors { fill: parent; margins: 2.5 } radius: 14; color: root.t.dark.acc; border { width: 3; color: root.c.ink } }
-                        }
-                    }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 48; radius: 3; color: root.c.edge }
-                }
+                id: slip
+                y: 70; width: 800; height: 112
+                color: root.c.paper
+                readonly property string says: [root.caps ? "caps lock is on" : "", root.message.toLowerCase()].filter(part => part).join(", ")
+                Slaps { visible: root.typed > 0; t: root.t; x: 22; anchors.verticalCenter: parent.verticalCenter; count: root.typed; most: 6; size: 88; ink: root.c.ink }
+                Big { t: root.t; visible: root.typed > 6; x: 610; height: 112; verticalAlignment: Text.AlignVCenter; text: "+"; color: root.c.ink; font.pixelSize: 40 }
+                Txt { t: root.t; visible: !root.typed; x: 28; width: 640; height: 112; verticalAlignment: Text.AlignVCenter; text: slip.says || (root.login ? root.user + ", the password" : "the password"); color: root.c.ink; font { pixelSize: 28; weight: Font.ExtraBold } }
+                Rectangle { x: 702; y: 18; width: 76; height: 76; color: root.c.ink; Sign { anchors.centerIn: parent; size: 32; weight: 3.4; name: root.typed ? "right" : "lock"; color: root.c.paper } }
             }
-            Blink { t: root.t; light: root.light; x: 644; y: 656; width: 116; mood: root.message ? "sad" : root.typed ? "look" : "sleep" }
-
+            // While letters stand there, what is wrong is said below.
+            Word { id: wrong; visible: root.typed > 0 && !!slip.says; y: 192; width: 1280; text: slip.says; font.weight: Font.ExtraBold }
             Row {
-                x: 20; y: 906
-                spacing: 12
-                Key { t: root.t; on: true; text: "enter" }
-                Mono { t: root.t; height: 30; verticalAlignment: Text.AlignVCenter; text: root.login ? "logs in" : "unlocks"; color: root.c.fg; font.pixelSize: 15 }
-                Mono {
-                    t: root.t
-                    height: 30; verticalAlignment: Text.AlignVCenter
-                    width: Math.min(implicitWidth, 620)
-                    text: root.message ? root.message : ["caps lock is " + (root.caps ? "on" : "off"), root.layout, "blink wakes up when you type"].filter(s => s).join(" · ")
-                    color: root.message || root.caps ? root.c.pinkText : root.c.muted
-                    font { pixelSize: 15; bold: !!root.message || root.caps }
-                }
-            }
-
-            Row {
-                x: 3; y: 1010
-                spacing: 17
-                Pill { visible: root.notices > 0; t: root.t; c: root.c; on: true; tone: root.t.dark.pink; text: root.notices === 1 ? "1 note kept for you" : root.notices + " notes kept for you" }
-                Pill { visible: !!root.player?.trackTitle; t: root.t; c: root.c; text: (root.player?.isPlaying ? "now playing · " : "paused · ") + (root.player?.trackTitle ?? "").replace(/\s+/g, " ").toLowerCase() }
-                Mono { t: root.t; visible: !!root.player?.trackTitle; height: 34; verticalAlignment: Text.AlignVCenter; text: "F4 " + (root.player?.isPlaying ? "pause" : "play") + ", F5 next"; color: root.c.muted; font.pixelSize: 15 }
+                y: wrong.visible ? 232 : 206
+                spacing: 34
+                component Fact: Row { id: fact; property string sign; property string says; spacing: 10; Sign { anchors.verticalCenter: parent.verticalCenter; size: 26; weight: 2.8; name: fact.sign; color: root.c.print } Word { width: Math.min(implicitWidth, 380); text: fact.says } }
+                Fact { visible: !root.login; sign: "bell"; says: root.notices ? root.notices + " new" : "nothing new" }
+                Fact { visible: !!root.layout; sign: "key"; says: root.layout.toLowerCase() }
+                Fact { visible: !root.login && !!root.song; sign: "note"; says: root.song }
+                Word { visible: !root.login && !!root.song; text: "f4 " + (root.player?.isPlaying ? "pause" : "play") }
+                Word { visible: !root.login && !!root.song; text: "f5 next" }
             }
             Row {
                 visible: !root.login
-                x: 3; y: 1280
-                spacing: 17
+                y: wrong.visible ? 276 : 250
+                spacing: 34
                 Repeater {
                     model: [["f1", "sleep", "suspend"], ["f2", "restart", "reboot"], ["f3", "shut down", "poweroff"]]
-                    Pill {
+                    Rectangle {
                         required property var modelData
-                        readonly property bool asks: root.power === modelData[2]
-                        t: root.t; c: root.c
-                        height: 48
-                        on: asks
-                        tone: root.t.dark.pink
-                        text: modelData[0] + (asks ? " again: " : " · ") + modelData[1]
+                        readonly property bool armed: root.power === modelData[2]
+                        width: says.implicitWidth + (armed ? 20 : 0); height: 36
+                        color: armed ? root.c.mark : "transparent"
+                        Word { id: says; anchors.centerIn: parent; text: parent.modelData[0] + " " + (parent.armed ? "again: " : "") + parent.modelData[1]; color: parent.armed ? root.c.onMark : root.c.print }
                     }
                 }
             }

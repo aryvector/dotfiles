@@ -44,7 +44,7 @@ Item {
     }
     Rim { model: 60; radius: root.size / 2 - 8; lit: root.minute + 1; tick: 26 }
     Rim { model: 24; radius: root.size * 0.39 - 10; lit: root.hour + 1; tick: 34; thick: 5; strong: 6 }
-    Bracket { anchors.centerIn: parent; width: root.size * 0.42; height: width * 0.62; ink: root.k.c.acc; arm: 26; thick: 3 }
+    Bracket { anchors.centerIn: parent; width: root.size * 0.46; height: width * 0.66; ink: root.k.c.acc; arm: 26; thick: 3 }
     Column {
         anchors.centerIn: parent
         spacing: 4

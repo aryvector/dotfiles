@@ -4,7 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.services
 
-// What a bar item opens: a panel above the bar at that item. Esc, a click elsewhere or the item again closes it.
+// What a bar item opens: a window under the bar at that item. Esc, a click elsewhere or the item again closes it.
 PanelWindow {
     id: root
     required property var t
@@ -33,10 +33,10 @@ PanelWindow {
     screen: bar?.screen ?? null
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    anchors { bottom: true; left: true }
-    margins { bottom: 74 * unit; left: Math.max(12, Math.min(room - wide - 26, middle - wide / 2)) * unit }
-    implicitWidth: (wide + 14) * unit
-    implicitHeight: Math.min((inside.childrenRect.height + 18) * unit, (screen?.height ?? 1440) - 74 * unit)
+    anchors { top: true; left: true }
+    margins { top: 24 * unit; left: Math.max(12, Math.min(room - wide - 12, middle - wide / 2)) * unit - 24 * unit }
+    implicitWidth: (wide + 48) * unit
+    implicitHeight: Math.min((inside.childrenRect.height + 52) * unit, (screen?.height ?? 1440) - 30 * unit)
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-popout"
@@ -44,7 +44,7 @@ PanelWindow {
     HyprlandFocusGrab { active: root.visible; windows: [root, root.bar]; onCleared: root.visible = false }
 
     Item {
-        width: root.wide + 14
+        width: root.wide + 48
         height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
@@ -52,8 +52,7 @@ PanelWindow {
         Keys.onEscapePressed: root.visible = false
         Keys.onPressed: event => root.keys?.(event)
 
-        Rectangle { x: 14; y: 14; width: root.wide; height: parent.height - 14; color: root.c.acc }
-        Rectangle { width: root.wide; height: parent.height - 14; color: root.c.bg; border { width: 2; color: root.c.fg } }
-        Item { id: inside; x: 2; y: 2; width: root.wide - 4 }
+        Rectangle { x: 24; y: 24; width: root.wide; height: parent.height - 48; color: root.c.bg; border { width: 2; color: root.c.acc } Glow { z: -1; lit: true } }
+        Item { id: inside; x: 26; y: 26; width: root.wide - 4 }
     }
 }

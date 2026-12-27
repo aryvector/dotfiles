@@ -29,7 +29,7 @@ Rectangle {
         }
     }
     component Head: Mono { k: root.k; color: root.k.c.muted; font { pixelSize: 14; letterSpacing: 1.12 } }
-    Head { id: title; x: 21; y: 16 }
+    Head { id: title; x: 21; y: 16; width: Math.min(implicitWidth, root.width - 42) }
     Row {
         id: right
         anchors { right: parent.right; rightMargin: 21 }

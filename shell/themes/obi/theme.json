@@ -24,14 +24,18 @@
     "border": 1, "tabs": "separator", "tabLine": "bottom",
     "prompt": "{user}@{host} {#32}{path}{#}{git}{err}> ",
     "git": " ({branch})", "error": " {#31}{status}{#}",
-    "syntax": {"keyword": "accText bold", "string": "#d9b98a", "number": "#e88a6a", "function": "#a9c7e8", "type": "#d0b0e0 bold", "comment": "muted italic"},
+    "syntax": {"keyword": "fg bold", "string": "accText", "number": "accText", "function": "#a9c7e8", "type": "#d0b0e0", "comment": "muted italic"},
     "files": { "view": "details", "row": 40, "glyph": 16, "font": "Gelasio", "size": 15, "mark": "bar" }
   },
-  "picture": "musashi-dark.jpg",
-  "eye": 560, "cut": 340,
-  "bar": { "edge": "bottom", "size": 364, "zone": 52 },
+  "picture": "musashi-dark.jpg", "pictures": { "flag-dark.jpg": { "eye": 0.27, "row": 400 }, "girl-dark.jpg": { "eye": 0.37, "row": 545 }, "knight-dark.jpg": { "eye": 0.32, "row": 480 }, "lines-dark.jpg": { "eye": 0.4, "row": 552 }, "prayer-dark.jpg": { "eye": 0.37, "row": 535 }, "satsuki-dark.jpg": { "eye": 0.18, "row": 285 }, "guts-dark.jpg": { "eye": 0.27, "row": 389 }, "griffith-dark.jpg": { "eye": 0.28, "row": 403 }, "hunter-dark.jpg": { "eye": 0.22, "row": 317 }, "maria-dark.jpg": { "eye": 0.45, "row": 648 }, "snake-dark.jpg": { "eye": 0.27, "row": 389 }, "boss-dark.jpg": { "eye": 0.21, "row": 302 }, "integra-dark.jpg": { "eye": 0.22, "row": 317 }, "malenia-dark.jpg": { "eye": 0.19, "row": 274 }, "aizen-dark.jpg": { "eye": 0.13, "row": 187 }, "spike-dark.jpg": { "eye": 0.24, "row": 346 }, "revy-dark.jpg": { "eye": 0.22, "row": 317 }, "smoker-dark.jpg": { "eye": 0.25, "row": 360 } },
+  "eye": 560, "mid": 2090, "cut": 340,
+  "bar": { "edge": "bottom", "size": 364, "zone": 42 },
   "hypr": true,
   "widgets": ["clock", "date", "plan", "music", "weather", "todo", "machine", "tabs"],
+  "cursors": {
+    "band": ["band", "a paper point tucked into the lime band"],
+    "folded": ["folded", "one sheet folded to a point, lime inside"]
+  },
   "parts": {
     "window": ["contents", "your windows are the chapters of a book"],
     "icons": ["seals", "square seal prints"],

@@ -10,8 +10,8 @@ if light then ink, line, page, strip, muted, spot = "rgb(1a1a1a)", "rgb(1a1a1a)"
 hl.config({
   general = {
     border_size = 1,
-    gaps_in = { top = 41, right = 5, bottom = 5, left = 5 },
-    gaps_out = { top = 46, right = 11, bottom = 11, left = 11 },
+    gaps_in = { top = 32, right = 3, bottom = 3, left = 3 },
+    gaps_out = { top = 34, right = 6, bottom = 6, left = 6 },
     col = { active_border = ink, inactive_border = line },
   },
   decoration = {

@@ -43,7 +43,7 @@ Item {
                 t: root.t
                 x: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, Math.max(0, root.width - 90))
+                width: Math.min(implicitWidth, Math.max(1, root.width - 90))
                 text: root.name
                 color: root.ink
                 font { pixelSize: 0.7 * root.height; capitalization: Font.AllUppercase; letterSpacing: 1.5 }

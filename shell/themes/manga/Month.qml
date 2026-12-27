@@ -9,6 +9,7 @@ Item {
     property int turn: 0                 // months from now
     property real row: 32
     property int size: 16
+    property bool ahead: false           // what is over is pale and what comes is bold
     property int hovered: -1
     readonly property var first: new Date(clock.date.getFullYear(), clock.date.getMonth() + turn, 1)
     readonly property string name: Settings.date(first, "MMMM yyyy").toLowerCase()
@@ -29,7 +30,7 @@ Item {
     SystemClock { id: clock; precision: SystemClock.Hours }
     Repeater {
         model: Settings.weekdays
-        Mono { required property string modelData; required property int index; x: index * root.cell; width: root.cell; height: root.row; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.s.muted; font.pixelSize: root.size; text: modelData }
+        Mono { required property string modelData; required property int index; x: index * root.cell; width: root.cell; height: root.row; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; s: root.s; color: root.ahead ? root.s.hush : root.s.muted; font.pixelSize: root.size; text: modelData }
     }
     Repeater {
         model: 7 * root.weeks
@@ -38,13 +39,14 @@ Item {
             required property int index
             readonly property date date: root.date(index)
             readonly property bool today: date.toDateString() === clock.date.toDateString()
+            readonly property bool gone: root.ahead && date < clock.date && !today
             readonly property bool inside: date.getMonth() === root.first.getMonth()
             visible: inside
             x: index % 7 * root.cell; y: (1 + Math.floor(index / 7)) * root.row
             width: root.cell; height: root.row
-            Rectangle { visible: day.today || root.hovered === day.index; anchors { fill: parent; topMargin: 1; bottomMargin: 1 } color: day.today ? root.s.acc : root.s.ghost }
-            Mono { anchors.centerIn: parent; s: root.s; color: day.today ? root.s.black : root.s.fg; font { pixelSize: root.size; bold: day.today } text: day.date.getDate() }
-            Rectangle { visible: root.tasks(day.date).length > 0; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } width: parent.width - 12; height: 3; color: day.today ? root.s.black : root.s.fg }
+            Rectangle { visible: day.today || root.hovered === day.index; antialiasing: true; anchors { fill: parent; topMargin: 1; bottomMargin: 1 } color: day.today ? root.s.acc : root.s.ghost }
+            Mono { anchors.centerIn: parent; s: root.s; color: day.today ? root.s.black : day.gone ? root.s.hush : root.s.fg; font { pixelSize: root.size; bold: day.today || root.ahead && !day.gone } text: day.date.getDate() }
+            Rectangle { visible: root.tasks(day.date).length > 0; antialiasing: true; anchors { bottom: parent.bottom; bottomMargin: day.today && root.ahead ? 4 : 0; horizontalCenter: parent.horizontalCenter } width: parent.width - 12; height: 3; color: day.today ? root.s.black : root.s.fg }
             HoverHandler { onHoveredChanged: if (hovered) root.hovered = day.index; else if (root.hovered === day.index) root.hovered = -1 }
         }
     }

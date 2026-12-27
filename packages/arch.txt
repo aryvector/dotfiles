@@ -14,6 +14,7 @@ grim                     # screenshots, stills of the desktops for the theme swi
 slurp                    # draws the box for screenshots, recording and text
 hyprpicker               # holds the picture still while the box is drawn
 gpu-screen-recorder      # Super+Shift+R
+zbar                     # Super+Shift+T, reads QR codes
 tesseract                # Super+Shift+T, reads the words in a picture
 tesseract-data-eng       # for English
 tesseract-data-jpn       # for Japanese

@@ -1,7 +1,7 @@
 -- The words on the title strips that the plugin hyprbars draws. The hypr.lua of a theme asks for them:
 --   says(window)         the name of the app as the bar says it, and what its window shows without that name
 --   words(name, title)   a function of the theme that makes the words of a strip of them
-local names = { dolphin = "files", texteditor = "notes", gedit = "notes", qbittorrent = "torrents", ["brave-browser"] = "brave", ["code-oss"] = "code" }
+local names = { dolphin = "files", texteditor = "notes", gedit = "notes", qbittorrent = "torrents", ["brave-browser"] = "brave", ["code-oss"] = "code", ["aryshell-code"] = "code" }
 
 local function says(w)
   local class = w.class:lower():match("([^.]*)$")

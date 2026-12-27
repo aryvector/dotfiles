@@ -1,0 +1,61 @@
+{
+  "id": "jam",
+  "order": 14, "face": "cards",
+  "name": "jam", "kanji": "いちごジャム",
+  "line": "breakfast, and rabbits live on the table",
+  "say": "A breakfast table seen from above. The time is written in jam on the toast, chocolate runs down from the bar, and what is loud, full or chosen gets more jam.",
+  "changes": "the table, the chocolate bar, the checked cloth on the windows, the jam in every slider",
+  "prints": "The table is laid on it: menu cards at the edges, and a slice of toast for the time.",
+  "hangs": "over the whole screen, under the cards",
+  "dark": {
+    "bg": "#3b1a15", "card": "#4d241a", "raised": "#623122", "paper": "#5a2b1f", "paperLow": "#43201a", "rim": "#d99a63", "cast": "#80200a06",
+    "fg": "#ffeed8", "muted": "#dcae8e", "line": "#1d0a07", "faint": "#8a5240", "track": "#2a100c", "field": "#2f130e",
+    "acc": "#c4261f", "onAcc": "#fff8ec", "accText": "#ff9f82", "honey": "#ffc46b", "cream": "#fff3df", "ink": "#3a1a14",
+    "toast": "#6d3a1e", "crust": "#2c130b", "crustLight": "#7d4322", "onToast": "#ffeed8", "onToastSub": "#f3cfa9", "glow": "#a8642f", "hole": "#3a1b10", "holeEdge": "#8b4d26", "onHole": "#ffd9a0",
+    "choc": "#4a221b", "chocLow": "#34150f", "chocEdge": "#1d0a07", "shine": "#a86d57", "onChoc": "#ffeed8", "onChocSub": "#e3b697",
+    "frame": "#4a2118", "frameLine": "#c4261f", "onFrame": "#ffeed8", "onFrameSub": "#dcae8e", "veil": "#a61c0906"
+  },
+  "light": {
+    "bg": "#fff3df", "card": "#fff8ec", "raised": "#ffe6d4", "paper": "#fffaf0", "paperLow": "#fbe5c6", "rim": "#3a1a14", "cast": "#805b2314",
+    "fg": "#3a1a14", "muted": "#765039", "line": "#3a1a14", "faint": "#b98f6d", "track": "#eec48c", "field": "#ffffff",
+    "acc": "#b3221c", "onAcc": "#fff8ec", "accText": "#a81f1a", "honey": "#985000",
+    "toast": "#dd9f56", "crust": "#8a4a22", "crustLight": "#c07a3c", "onToast": "#3a1a14", "onToastSub": "#4f2415", "glow": "#ffd79a", "hole": "#8a4719", "holeEdge": "#e2a257", "onHole": "#ffe2b8",
+    "chocEdge": "#2a0f0b",
+    "frame": "#fff3df", "frameLine": "#b3221c", "onFrame": "#3a1a14", "onFrameSub": "#6b4534", "veil": "#8c5b2314"
+  },
+  "settings": { "head": "none", "edge": "line", "line": 4, "radius": 26, "cast": [6, 10, "cast"], "on": ["acc", "onAcc"], "size": 40, "big": "display", "words": "text", "names": "display", "nameSize": 20 },
+  "fonts": { "mono": "Maple Mono", "text": "Kiwi Maru", "display": "Potta One", "files": ["fonts/KiwiMaru-Medium.ttf", "fonts/PottaOne-Regular.ttf", "fonts/MapleMono-Regular.ttf", "fonts/MapleMono-Bold.ttf"] },
+  "apps": {
+    "logo": [31, 19],
+    "dark": { "bg": "#3b1a15", "card": "#4d241a", "side": "#43201a", "line": "#6b3727", "edge": "#a8694a", "ghost": "#5a2b1f", "muted": "#dcae8e", "accText": "#ff9f82", "slab": "#c4261f", "onSlab": "#fff8ec", "win": "#43201a", "list": "#3b1a15", "head": "#5a2b1f", "bar": "#c4261f", "onBar": "#fff8ec", "tabGround": "#3b1a15",
+      "keyword": "#ff8d72", "string": "#ffc46b", "number": "#cfe08a", "call": "#ffe08a", "kind": "#ffb9a0",
+      "0": "#2a100c", "1": "#ff8d72", "2": "#cfe08a", "3": "#ffc46b", "4": "#ffc46b", "5": "#ffb9c4", "6": "#cfe08a", "10": "#cfe08a", "12": "#dd9f56", "13": "#cc2e26", "14": "#cfe08a" },
+    "light": { "bg": "#fff8ec", "card": "#ffecd6", "side": "#fbe6c8", "line": "#e2bf94", "edge": "#3a1a14", "ghost": "#f6d8b2", "muted": "#765039", "accText": "#a81f1a", "slab": "#b3221c", "onSlab": "#fff8ec", "win": "#fbe6c8", "list": "#fff8ec", "head": "#fbe6c8", "bar": "#3b1a15", "onBar": "#ffe9c9", "tabGround": "#fff8ec",
+      "keyword": "#b3221c", "string": "#56670f", "number": "#985000", "call": "#985000", "kind": "#985000",
+      "0": "#3a1a14", "1": "#b3221c", "2": "#56670f", "3": "#8a5000", "4": "#985000", "5": "#9c2f4a", "6": "#56670f", "10": "#a9b84a", "12": "#dd9f56", "13": "#e08a94", "14": "#a9b84a" },
+    "terminal": "dark", "ui": "Kiwi Maru", "pad": 12, "border": 3, "radius": 14, "tabs": "slant",
+    "prompt": "{#33}{path}{#}{git}{err} ",
+    "git": " {#1;31}{branch}{#}", "error": " {#35}{status}{#}",
+    "syntax": { "keyword": "keyword bold", "string": "string", "number": "number", "function": "call", "type": "kind", "comment": "muted italic" },
+    "files": { "view": "icons", "icon": 96, "size": 12, "font": "Kiwi Maru", "words": "Kiwi Maru", "mark": "pill", "types": { "video": "mpv", "code": "code", "text": "editor" } }
+  },
+  "picture": "table.jpg",
+  "pictures": { "table.jpg": { "eye": 0.44 }, "bakery.jpg": { "eye": 0.32, "row": 461 }, "cat.jpg": { "eye": 0.19, "row": 274 }, "diner.jpg": { "eye": 0.49, "row": 706 }, "kitchen.jpg": { "eye": 0.32, "row": 461 }, "oven.jpg": { "eye": 0.45, "row": 648 }, "shop.jpg": { "eye": 0.5, "row": 720 }, "storybook.jpg": { "eye": 0.52, "row": 749 }, "supper.jpg": { "eye": 0.33, "row": 475 }, "tea.jpg": { "eye": 0.4, "row": 576 }, "terrace.jpg": { "eye": 0.51, "row": 734 }, "baguettes.jpg": { "eye": 0.36, "row": 518 }, "brownie.jpg": { "eye": 0.43, "row": 619 }, "cats.jpg": { "eye": 0.54, "row": 778 }, "corner.jpg": { "eye": 0.37, "row": 533 }, "counter.jpg": { "eye": 0.5, "row": 720 }, "donuts.jpg": { "eye": 0.35, "row": 504 }, "dough.jpg": { "eye": 0.53, "row": 763 }, "evening.jpg": { "eye": 0.5, "row": 720 }, "jars.jpg": { "eye": 0.5, "row": 720 }, "latte.jpg": { "eye": 0.5, "row": 720 }, "loaves.jpg": { "eye": 0.39, "row": 562 }, "pancakes.jpg": { "eye": 0.5, "row": 720 }, "paris.jpg": { "eye": 0.5, "row": 720 }, "pie.jpg": { "eye": 0.5, "row": 720 }, "rain.jpg": { "eye": 0.24, "row": 346 }, "stew.jpg": { "eye": 0.19, "row": 274 } },
+  "eye": 640, "mid": 1470, "cut": 1380,
+  "hypr": true,
+  "bar": { "edge": "top", "size": 110, "zone": 60 },
+  "widgets": ["clock", "week", "weather", "todo", "machine", "music"],
+  "cursors": {
+    "jam-knife": ["jam knife", "silver, an ivory grip and strawberry jam; on a link it runs and drips"],
+    "piping-bag": ["piping bag", "checked cloth and a steel star nozzle; on a link the jam comes out"],
+    "tasting-pick": ["tasting pick", "steel, a raspberry and toast in chocolate; on a link a thread of jam winds round it"]
+  },
+  "parts": {
+    "window": ["the whole table", "every window as a card, whole, the chosen one on checked cloth"],
+    "icons": ["breakfast", "every app is something from the kitchen"],
+    "clock": ["written in jam", "the time as jam from the spoon"],
+    "sounds": ["a spoon on a cup", "two taps for a note, a drop into the jar when the timer ends"],
+    "cursor": ["strawberry", "a strawberry points, a paw takes hold, the jar fills while you wait"],
+    "fetch": ["rabbit in the jar", "the jar holds as much jam as the memory in use"]
+  }
+}

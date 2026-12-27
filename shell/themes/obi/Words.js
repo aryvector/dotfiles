@@ -30,8 +30,8 @@ function when(task, now, clock) {
     const start = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
     const days = Math.round((start(task.when) - start(now)) / 86400000), time = task.time ? " at " + clock : "";
     const name = (d, format) => d.toLocaleDateString(Qt.locale("en_US"), format).toLowerCase();
-    if (days < 2) return ["today", "tomorrow"][days] + time;
-    if (days < 14) return name(task.when, "dddd") + " the " + nth(task.when.getDate()) + time;
+    if (days > -2 && days < 2) return ["yesterday", "today", "tomorrow"][days + 1] + time;
+    if (days > 0 && days < 14) return name(task.when, "dddd") + " the " + nth(task.when.getDate()) + time;
     return "the " + nth(task.when.getDate()) + " of " + name(task.when, "MMMM") + (task.when.getFullYear() === now.getFullYear() ? "" : " " + task.when.getFullYear());
 }
 

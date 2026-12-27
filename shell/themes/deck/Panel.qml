@@ -48,7 +48,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: 64 * unit
+    margins.top: 48 * unit
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: guest ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: "aryshell-panel"
@@ -81,7 +81,7 @@ PanelWindow {
 
     Item {
         id: sheet
-        y: -64 * root.unit
+        y: -48 * root.unit
         width: root.wide
         height: root.screen.height / root.unit
         scale: root.unit

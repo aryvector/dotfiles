@@ -1,0 +1,31 @@
+// plush: the whale, and beside it what it swims in. Colours are palette slots only, but for the whale itself.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 1, "left": 1, "right": 4 } },
+  "display": {
+    "separator": "",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "1;35", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 1 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num", "bar"] },
+    "bar": { "width": 14, "char": { "elapsed": "━", "total": "╌" }, "border": null, "color": { "elapsed": null, "total": null } }
+  },
+  "modules": [
+    "break",
+    { "type": "title", "format": "{#1;32}hello {user-name}, {#}you are held tight" },
+    { "type": "custom", "format": "{#34}︶︶︶︶︶︶︶︶︶︶︶︶︶︶︶︶{#}" },
+    { "type": "os", "key": "os       ", "format": "{pretty-name}" },
+    { "type": "kernel", "key": "kernel   ", "format": "{release}" },
+    { "type": "wm", "key": "wm       ", "format": "{pretty-name} {version}" },
+    { "type": "shell", "key": "shell    ", "format": "{pretty-name} {version}" },
+    { "type": "uptime", "key": "up       ", "format": "{formatted}" },
+    { "type": "cpu", "key": "cpu      ", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "gpu", "key": "gpu      ", "hideType": "integrated", "driverSpecific": true, "format": "{name}" },
+    { "type": "memory", "key": "memory   ", "format": "{#34}{percentage-bar}{#}  {used} of {total}" },
+    { "type": "disk", "key": "disk     ", "folders": "/", "format": "{#32}{size-percentage-bar}{#}  {size-used} of {size-total}" },
+    "break",
+    { "type": "custom", "format": "{#34}●{#}  {#32}●{#}  {#33}●{#}  {#35}●{#}  {#36}●{#}  {#31}●{#}" }
+  ]
+}

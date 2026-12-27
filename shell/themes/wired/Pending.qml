@@ -21,7 +21,7 @@ Column {
             width: ListView.view.width
             height: 48
             Rectangle { anchors { fill: parent; bottomMargin: 4 } color: line.index % 2 ? "transparent" : root.c.card }
-            Mono { t: root.t; x: 12; y: 4; width: parent.width - 24; elide: Text.ElideRight; text: line.modelData.name; font.pixelSize: 16 }
+            Mono { t: root.t; x: 12; y: 4; width: parent.width - 24; elide: Text.ElideRight; text: line.modelData.name; color: root.c.fg; font.pixelSize: 16 }
             Mono { t: root.t; x: 12; y: 24; width: parent.width - 24; elide: Text.ElideRight; text: line.modelData.from + " → " + line.modelData.to; color: root.c.muted }
         }
     }
