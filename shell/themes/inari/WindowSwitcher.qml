@@ -282,7 +282,7 @@ PanelWindow {
                         readonly property int size: pitch > 200 ? 76 : 60
                         y: Math.min(360, root.floor - 340 - pitch * Math.min(5, room.windows.length)) + index * pitch; x: room.edge(y + 50); width: room.seen(y + 50); height: 140
                         AppSign { visible: !one.rest; anchors.horizontalCenter: parent.horizontalCenter; t: root.t; w: one.w; size: one.size; ink: "#fbf4ea" }
-                        Say { t: root.t; size: 24; y: one.size + 12; x: 10; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; text: one.rest ? `and ${room.windows.length - 4} more` : Apps.title(one.w) || Apps.of(one.w).name; color: "#fbf4ea"; style: Text.Outline; styleColor: "#a0000000" }
+                        Say { t: root.t; size: 24; y: one.size + 12; x: 20; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; text: one.rest ? `and ${room.windows.length - 4} more` : Apps.title(one.w) || Apps.of(one.w).name; color: "#fbf4ea"; style: Text.Outline; styleColor: "#a0000000" }
                     }
                 }
             }

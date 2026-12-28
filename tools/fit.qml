@@ -78,6 +78,7 @@ Scope {
         for (const window of windows()) {
             const all = painted(window), name = String(window).replace(/_QML.*|\(.*$/g, "").replace("qs::wayland::layershell::WaylandPanelInterface", "window");
             const say = (what, by, one, more = "") => said.push({ what, by: Math.round(by), where: [...one.way.slice(0, 5), name].join(" < "), text: one.text.slice(0, 60), at: one.shape[0].map(Math.round), more });
+            // Meant in inari: the hour is cut in two (Sliced), a key stands on the corner of its window (Letter), and the leaning slices of its switcher lie over each other.
             const texts = [];
             all.forEach((one, i) => {
                 if (!("text" in one)) return;
@@ -92,13 +93,13 @@ Scope {
                 // The middle too: words in the centre of a small plate leave it on both sides.
                 const under = [...ends, between(...ends, 0.5)].map(end => last(all, i, other => !("text" in other) && !light(other) && one.holds.slice(0, other.far ? undefined : 4).includes(other.of) && !/^(Edge|Hair|Dots)$/.test(other.type) && outside(other.shape, end) < -1));
                 const over = ends.map(end => all.slice(i + 1).some(other => other.full && outside(other.shape, end) < -8));      // the edge of a large letter is air
-                if (over[0] !== over[1]) say("goes under something", 0, one);
-                if ((under[0] !== under[1] || under[2] > under[0]) && !one.way.includes("Strip")) {                    // the title of closedown stands on the steps of its own grey
+                if (over[0] !== over[1] && !(name === "WindowSwitcher" && Themes.now.theme === "inari")) say("goes under something", 0, one);
+                if ((under[0] !== under[1] || under[2] > under[0]) && !one.way.includes("Strip") && !one.way.includes("Letter")) {                    // the title of closedown stands on the steps of its own grey
                     // The frame is the one that holds one end and not the other, the uppermost of them.
                     const top = Math.max(...under), by = Math.max(...one.shape.map(p => outside(all[top].shape, p)));
                     if (by > 2) say("leaves its frame", by, one, all[top].type + " " + all[top].shape.map(p => p.map(Math.round)).join(" "));
                 }
-                for (const clip of one.clips) {
+                if (!one.way.includes("Sliced")) for (const clip of one.clips) {
                     const by = Math.max(...(clip.rolls ? ends : one.shape).map(p => outside(clip.shape, p)));
                     if (by > 2 && (!clip.rolls || Math.max(outside(clip.shape, ends[0]), outside(clip.shape, ends[1])) > 2) && ends.some(p => outside(clip.shape, p) < 0)) { say("is cut off", by, one); break }
                 }

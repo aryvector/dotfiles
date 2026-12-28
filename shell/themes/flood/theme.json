@@ -1,6 +1,7 @@
 {
   "id": "flood",
   "order": 13,
+  "night": {"bg": "#060a11", "fg": "#ebf6fd", "muted": "#a9d8f8", "line": "#1c548e"},
   "name": "flood", "kanji": "怪",
   "line": "one colour, and something stands in front of it",
   "say": "The opening titles of an old monster show. One colour floods the screen, all else is black in front of it. The wallpaper says which colour. The window in use burns and looks at you.",

@@ -99,6 +99,7 @@ ShellRoot {
             Part { name: "Launcher" }
             Part { name: "Said" }
             Change {}
+            LazyLoader { active: Look.motion !== "none" && Themes.now.mix[Themes.now.theme]?.cursor === "samurai:katana"; source: "themes/samurai/Slash.qml" }
             LazyLoader { active: Settings.open; source: "switchers/SettingsWindow.qml" }
             Connections { target: Shots; function onDraw(path) { if (!root.drawing) root.drawing = path } }
             LazyLoader { active: root.drawing !== ""; Draw { file: root.drawing; onFinished: root.drawing = "" } }

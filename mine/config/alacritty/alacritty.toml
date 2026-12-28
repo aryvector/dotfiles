@@ -1,0 +1,99 @@
+[general]
+working_directory = "None"
+live_config_reload = true
+]
+
+]
+TERM = "xterm-256color"
+WINIT_X11_SCALE_FACTOR = "1.0"
+]
+
+]
+dimensions = { columns = 100, lines = 30 }
+dynamic_padding = true
+decorations = "Full"
+opacity = 0.8
+title = "Alacritty@CachyOS"
+class = { instance = "Alacritty", general = "Alacritty" }
+decorations_theme_variant = "Dark"
+]
+
+]
+history = 10000
+multiplier = 3
+]
+
+]
+normal = { family = "monospace", style = "Regular" }
+bold = { family = "monospace", style = "Bold" }
+italic = { family = "monospace", style = "Italic" }
+bold_italic = { family = "monospace", style = "Bold Italic" }
+size = 12.0
+
+#aryshell# [colors]
+#aryshell# draw_bold_text_with_bright_colors = true
+
+#aryshell# [colors.primary]
+#aryshell# background = "0x2E3440"
+#aryshell# foreground = "0xD8DEE9"
+
+#aryshell# [colors.normal]
+#aryshell# black = "0x3B4252"
+#aryshell# red = "0xBF616A"
+#aryshell# green = "0xA3BE8C"
+#aryshell# yellow = "0xEBCB8B"
+#aryshell# blue = "0x81A1C1"
+#aryshell# magenta = "0xB48EAD"
+#aryshell# cyan = "0x88C0D0"
+#aryshell# white = "0xE5E9F0"
+
+#aryshell# [colors.bright]
+#aryshell# black = "0x4C566A"
+#aryshell# red = "0xBF616A"
+#aryshell# green = "0xA3BE8C"
+#aryshell# yellow = "0xEBCB8B"
+#aryshell# blue = "0x81A1C1"
+#aryshell# magenta = "0xB48EAD"
+#aryshell# cyan = "0x8FBCBB"
+#aryshell# white = "0xECEFF4"
+#aryshell# ]
+
+#aryshell# ]
+#aryshell# semantic_escape_chars = ",│`|:\"' ()[]{}<>\t"
+#aryshell# save_to_clipboard = true
+#aryshell# ]
+
+#aryshell# ]
+#aryshell# style = { shape = "Underline", blinking = "Off" }
+#aryshell# unfocused_hollow = true
+#aryshell# thickness = 0.15
+#aryshell# ]
+
+#aryshell# ]
+#aryshell# hide_when_typing = true
+#aryshell# bindings = [
+#aryshell# { mouse = "Middle", mods = "None", action = "PasteSelection" },
+#aryshell# ]
+#aryshell# ]
+
+#aryshell# ]
+#aryshell# bindings = [
+#aryshell# { key = "Paste", mods = "None", action = "Paste" },
+#aryshell# { key = "Copy", mods = "None", action = "Copy" },
+#aryshell# { key = "L", mods = "Control", action = "ClearLogNotice" },
+#aryshell# { key = "L", mods = "Control", mode = "~Vi", chars = "\f" },
+#aryshell# { key = "PageUp", mods = "Shift", mode = "~Alt", action = "ScrollPageUp" },
+#aryshell# { key = "PageDown", mods = "Shift", mode = "~Alt", action = "ScrollPageDown" },
+#aryshell# { key = "Home", mods = "Shift", mode = "~Alt", action = "ScrollToTop" },
+#aryshell# { key = "End", mods = "Shift", mode = "~Alt", action = "ScrollToBottom" },
+#aryshell# { key = "V", mods = "Control|Shift", action = "Paste" },
+#aryshell# { key = "C", mods = "Control|Shift", action = "Copy" },
+#aryshell# { key = "F", mods = "Control|Shift", action = "SearchForward" },
+#aryshell# { key = "B", mods = "Control|Shift", action = "SearchBackward" },
+#aryshell# { key = "C", mods = "Control|Shift", mode = "Vi", action = "ClearSelection" },
+#aryshell# { key = "Key0", mods = "Control", action = "ResetFontSize" },
+#aryshell# ]
+#aryshell# ]
+#aryshell# ]
+#aryshell# ]
+import = ["@HOME@/.local/share/aryshell/current/alacritty.toml"]

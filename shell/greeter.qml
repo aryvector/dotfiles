@@ -108,7 +108,7 @@ ShellRoot {
     component Strip: Item {
         id: strip
         readonly property var t: parent?.t ?? null
-        readonly property var c: Object.assign({ bg: "#0e0e0e", fg: "#e8e6df", muted: "#8a8a8a", line: "#2a2a2a" }, t?.dark, root.choice[1] === "light" ? t?.light : {})
+        readonly property var c: Object.assign({ bg: "#0e0e0e", fg: "#e8e6df", muted: "#8a8a8a", line: "#2a2a2a" }, t?.dark, root.choice[1] === "light" ? t?.night ?? t?.light : {})
         readonly property real unit: Math.min(width / 2560, height / 1440)
         Rectangle {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 32 * strip.unit }

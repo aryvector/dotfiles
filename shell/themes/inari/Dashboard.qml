@@ -471,7 +471,7 @@ PanelWindow {
                     Slab { visible: open.containsMouse; anchors { fill: parent; leftMargin: -14; rightMargin: -14; topMargin: -2; bottomMargin: 8 } lean: 8; fill: root.c.ghost }
                     Sign { y: 11; size: 28; name: meter.one.sign; ink: root.c.fg; hole: root.c.bg }
                     Say { t: root.t; x: 44; y: 8; width: 150; text: meter.one.name; color: root.c.fg }
-                    Say { t: root.t; size: 23; anchors { right: parent.right; rightMargin: 72 } y: 10; text: meter.one.more; color: root.c.muted }
+                    Say { t: root.t; size: 23; anchors { right: parent.right; rightMargin: 84 } y: 10; text: meter.one.more; color: root.c.muted }
                     Big { t: root.t; size: 46; anchors.right: parent.right; y: -5; text: meter.one.says; color: root.c.hot }
                     component Steel: Item {
                         property color dark

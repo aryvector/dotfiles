@@ -17,7 +17,7 @@ MouseArea {
             readonly property int part: Math.max(0, Math.min(100, Math.round(100 * row[1])))
             x: 124 * index + 36; width: 124; height: parent.height
             Sword { x: 0; y: parent.height; rotation: [5, -4, 3, -6][one.index % 4]; part: one.part / 100 }
-            Big { t: root.t; size: 62; x: 24; y: one.height - 166; text: one.part; color: root.c.over; style: Text.Outline; styleColor: "#c0000000" }
+            Big { t: root.t; size: one.part > 99 ? 44 : 62; x: 24; y: one.height - (one.part > 99 ? 150 : 166); text: one.part; color: root.c.over; style: Text.Outline; styleColor: "#c0000000" }
             Sign { x: 28; y: one.height - 92; size: 30; name: one.row[0]; ink: "#fbf4ea" }
         }
     }

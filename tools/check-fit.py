@@ -42,7 +42,7 @@ for file in (copy / 'shell').rglob('*.qml'):
     text = file.read_text(); new = text.replace('SystemClock {', 'FitClock {').replace('Quickshell.env("USER")', f'"{USER}"')
     # Its windows cannot be found from outside, so each tells the helper about itself.
     new = re.sub(r'^(\s*(?:Panel|Popup|Floating)Window \{\n\s*id: (\w+)\n)', r'\1    readonly property QtObject fit: QtObject { Component.onCompleted: FitList.windows = [...FitList.windows, \2] }\n', new, flags=re.M)
-    if 'FitList' in new and 'import qs.services' not in new: new = new.replace('import qs.core\n', 'import qs.core\nimport qs.services\n', 1)
+    if 'FitList' in new and 'import qs.services' not in new: new = new.replace('import Quickshell\n', 'import Quickshell\nimport qs.services\n', 1)
     if new == text: continue
     file.write_text(new)
     if 'FitClock {' in new: (file.parent / 'FitClock.qml').write_text(CLOCK)

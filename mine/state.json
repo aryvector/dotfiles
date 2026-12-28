@@ -1,0 +1,80 @@
+{
+  "theme": "inari",
+  "look": "dark",
+  "sun": false,
+  "wallpaper": {
+    "deck": "roses.jpg",
+    "wired": "lighter.png",
+    "manga": "kishibe.jpg",
+    "obi": "musashi-dark.jpg",
+    "index": "acheron.jpg",
+    "torn": "visor.jpg",
+    "samurai": "figure.png",
+    "jam": "table.jpg",
+    "zip": "jane.jpg",
+    "plush": "umbrella.jpg",
+    "rouge": "jane.jpg",
+    "sticker": "powa.jpg",
+    "mix": "first-snow.png",
+    "coldboot": "hiyuki.jpg",
+    "menu": "virtuosa.png",
+    "closedown": "asleep.jpg",
+    "flood": "ghost.jpg"
+  },
+  "mix": {
+    "index": {
+      "cursor": "index:fist"
+    },
+    "sticker": {
+      "cursor": "sticker:sunny"
+    },
+    "samurai": {
+      "cursor": "samurai:one-cut"
+    },
+    "manga": {
+      "cursor": "manga:screentone"
+    },
+    "wired": {
+      "cursor": "wired:fading"
+    },
+    "plush": {
+      "cursor": "plush:parasol"
+    },
+    "menu": {},
+    "jam": {},
+    "closedown": {
+      "cursor": "closedown:lost-sync"
+    },
+    "mix": {
+      "cursor": "mix:blush"
+    },
+    "deck": {
+      "cursor": "deck:afterburner"
+    },
+    "torn": {
+      "cursor": "torn:double-image"
+    },
+    "coldboot": {
+      "cursor": "coldboot:frost"
+    },
+    "obi": {},
+    "flood": {
+      "cursor": "flood:torn"
+    },
+    "inari": {}
+  },
+  "hidden": [
+    "dock"
+  ],
+  "off": [],
+  "motion": "full",
+  "face": "follow",
+  "rotate": false,
+  "work": 25,
+  "rest": 5,
+  "sounds": false,
+  "hours": "24",
+  "week": "monday",
+  "dates": "day",
+  "terminal": ""
+}

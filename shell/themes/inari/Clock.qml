@@ -17,6 +17,6 @@ Item {
     Sliced { id: line; visible: root.flat; x: root.size * 0.12; t: root.t; size: root.size; text: root.hours + ":" + root.minutes; ink: root.dye }
     Sliced { visible: !root.flat; x: root.size * 0.05; t: root.t; size: root.size; text: root.hours; ink: root.dye }
     Sliced { visible: !root.flat; x: root.size * 0.2; y: root.size * 0.795; t: root.t; size: root.size; text: root.minutes; ink: root.dye }
-    Big { visible: text; t: root.t; x: root.size * 1.22; y: root.size * (root.flat ? 0.6 : 1.3); size: root.size * 0.16; text: Settings.half(clock.date); color: root.dye }
+    Big { visible: text; t: root.t; x: root.size * 1.25; y: root.size * (root.flat ? 0.6 : 1.3); size: root.size * 0.16; text: Settings.half(clock.date); color: root.dye }
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.visible }
 }

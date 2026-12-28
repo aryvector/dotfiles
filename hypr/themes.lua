@@ -17,6 +17,17 @@ hl.bind("SUPER + code:49", hl.dsp.event("aryshell theme"), { description = "them
 hl.bind("SUPER + SHIFT + code:49", hl.dsp.event("aryshell theme next"), { description = "next theme" })
 hl.bind("SUPER + CTRL + code:49", hl.dsp.event("aryshell theme random"), { description = "any other theme" })
 
+-- For a cursor that answers a click (shell/themes/samurai/Slash.qml): where a button came up, if it did not drag anything. Not in a game.
+local down
+hl.bind("mouse:272", function() down = hl.get_cursor_pos() end, { ignore_mods = true, non_consuming = true })
+hl.bind("mouse:272", function()
+  local at, front = hl.get_cursor_pos(), hl.get_active_window()
+  if down and at and math.abs(at.x - down.x) + math.abs(at.y - down.y) < 8 and not (front and front.fullscreen == 2) then
+    hl.dispatch(hl.dsp.event(("aryshell click %d %d"):format(math.floor(at.x), math.floor(at.y))))
+  end
+  down = nil
+end, { ignore_mods = true, non_consuming = true, release = true })
+
 local go = require("aryshell.go")
 local function focus(window)
   local still = hl.get_config("cursor.no_warps")

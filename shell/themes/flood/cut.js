@@ -24,7 +24,7 @@ function sheet(w, h, off, seed, keep) {
 function flames(w, h, high, wide, step, seed) {
     const rnd = chance(seed), points = [];
     for (let a = 0; a < w - step * 0.3; a += rnd(step * 0.6, step * 1.4)) { const l = high * rnd(0.35, 1); points.push([a, 4], [Math.min(w, a + step * 0.42), -l], [Math.min(w, a + step * 0.62), -l * 0.35]) }
-    for (let a = 0; a < h - step; a += rnd(step * 0.8, step * 1.7)) { const l = wide * rnd(0.5, 1); points.push([w, a], [w + l, a - l * 1.1], [w + l * 0.3, a + step * 0.5]) }
+    for (let a = 0; a < h - step; a += rnd(step * 0.8, step * 1.7)) { const l = wide * rnd(0.5, 1); points.push([w, a], [w + l, a + step * 0.7 - l * 1.5], [w + l * 0.3, a + step * 0.7]) }
     points.push([w, h], [0, h]);
     for (let a = h; a > step; a -= rnd(step * 0.8, step * 1.7)) { const l = wide * rnd(0.5, 1); points.push([-l * 0.3, a], [-l, a - l * 1.5], [0, a - step * 0.7]) }
     return joined(points);

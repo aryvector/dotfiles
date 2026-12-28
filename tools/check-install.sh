@@ -24,7 +24,7 @@ box=/home/box failed=0 count=0
 log=$box/log
 mkdir "$box/bin" || exit 1
 stand_in() { printf '#!/bin/bash\nbox=%s\necho "%s $*" >>$box/log\n%s\n' "$box" "$1" "$2" >"$box/bin/$1"; chmod +x "$box/bin/$1"; }
-stand_in pacman 'case $1 in -T) shift; [[ -e $box/has ]] || { printf "%s\n" "$@"; exit 127; } ;; -Syu) touch $box/has ;; *) exit 1 ;; esac'
+stand_in pacman 'case $1 in -T) shift; [[ -e $box/has ]] || { printf "%s\n" "$@"; exit 127; } ;; -Syu) touch $box/has ;; -Slq) grep -vx steam /home/repo/mine/packages.txt ;; *) exit 1 ;; esac'
 stand_in sudo '[[ ! -e $box/no-password ]] && exec "$@"'
 stand_in Hyprland 'echo "Hyprland $(cat $box/version 2>/dev/null || echo 0.57.2) built from branch v0"'
 # In front of its answer stands a warning, unless the locale is UTF-8.
@@ -34,6 +34,8 @@ stand_in hyprctl 'case "$*" in eval*) echo ok ;; *" keep"*) touch $box/shell ;; 
 stand_in curl 'echo "{\"results\":[{\"name\":\"Oslo\",\"country\":\"Norway\",\"latitude\":59.913,\"longitude\":10.738}]}"'
 stand_in localectl 'echo "   X11 Layout: de"; echo "  X11 Variant: nodeadkeys"'
 stand_in gsettings ''
+stand_in code ''
+stand_in chsh ''
 stand_in systemctl ''
 
 new_home() { # <name>
@@ -223,6 +225,29 @@ before=$(tree)
 printf '%s\n' '' '' '' '' no | script -qec "/home/repo/install.sh --themes menu" /dev/null >"$box/out" 2>&1
 is "asked, no: says so" said "Stopped, nothing was changed."
 is "asked, no: changes nothing" same "$before" "$(tree)"
+
+# ---- mine/restore.sh: the whole desktop of the owner
+new_home mine; mkdir -p "$HOME/.config/hypr"; echo '-- from before' >"$HOME/.config/hypr/hyprland.lua"; before=$(tree)
+mine() { /home/repo/mine/restore.sh "$@" >"$box/out" 2>&1; }
+is "mine, dry run" mine --dry-run
+is "mine, dry run: changes nothing" same "$before" "$(tree)"
+is "mine, no: stops" not mine <<<no
+is "mine, no: changes nothing" same "$before" "$(tree)"
+is "mine: it goes through" mine <<<yes
+is "mine: a package that pacman does not know is named" said "left out: steam"
+is "mine: and not asked for" not grep -q 'pacman -Syu.* steam' "$log"
+is "mine: the others are" grep -q 'pacman -Syu.* bitwarden' "$log"
+is "mine: the settings are there" grep -q 'MONITOR1' "$HOME/.config/hypr/config/monitors.lua"
+is "mine: with aryshell in it, once" same 1 "$(grep -c "aryshell\.init" "$HOME/.config/hypr/hyprland.lua")"
+is "mine: the file from before is kept" grep -rqx -- '-- from before' "$HOME/.local/state/aryshell/backup"
+is "mine: no mark is left" not grep -rq '@HOME@' "$HOME/.config"
+is "mine: the theme" same "$(jq -c '[.theme, .mix]' /home/repo/mine/state.json)" "$(jq -c '[.theme, .mix]' "$HOME/.local/state/aryshell/state.json")"
+is "mine: on at the next login" same on "$(cat "$HOME/.local/state/aryshell/mode")"
+is "mine: Neovim" test -e "$HOME/.config/nvim/init.lua"
+is "mine: every extension" same "$(wc -l </home/repo/mine/extensions.txt)" "$(grep -c 'code --install-extension' "$log")"
+before=$(tree)
+is "mine, again" mine <<<yes
+is "mine, again: changes nothing" same "$before" "$(tree)"
 
 echo "arch: $((count - failed)) of $count"
 exit $((failed > 0))

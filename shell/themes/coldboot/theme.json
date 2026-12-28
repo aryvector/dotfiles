@@ -1,6 +1,7 @@
 {
   "id": "coldboot",
   "order": 15,
+  "night": {},
   "face": "gaze",
   "name": "cold boot",
   "kanji": "雪",

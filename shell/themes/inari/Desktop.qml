@@ -37,15 +37,22 @@ PanelWindow {
 
     Hung { id: wall; t: root.t; x: root.wallX; y: root.wallY; width: root.wallW; height: root.wallH; sourceSize.width: Math.ceil(Math.max(root.modelData?.width ?? 0, (root.modelData?.height ?? 0) * 16 / 9)) }
 
+    Rectangle {
+        visible: root.shown && root.tall
+        y: (page.cut(0) - 1300) * root.unit; width: root.width; height: root.height - y
+        gradient: Gradient { GradientStop { position: 0; color: "#000a0507" } GradientStop { position: 0.3; color: "#b80a0507" } GradientStop { position: 0.6; color: "#e00a0507" } }
+    }
     Item {
         id: page
         visible: root.shown
         width: root.width / root.unit; height: root.height / root.unit
         scale: root.unit
         transformOrigin: Item.TopLeft
-        readonly property color ink: root.about.words === "ink" ? "#1c0d10" : "#f1ee7a"
-        readonly property color rest: root.about.words === "ink" ? "#1c0d10" : "#f4ece2"
-        readonly property color shade: root.about.words === "ink" ? "#90fff2d8" : "#a0000000"
+        // On an upright screen the words lie on a shade over the lower part of the figure.
+        readonly property bool inked: root.about.words === "ink" && !root.tall
+        readonly property color ink: page.inked ? "#1c0d10" : "#f1ee7a"
+        readonly property color rest: page.inked ? "#1c0d10" : "#f4ece2"
+        readonly property color shade: page.inked ? "#90fff2d8" : "#a0000000"
         readonly property bool rightSide: !root.tall && root.about.side === "right"
         readonly property real edge: rightSide ? width - 760 : 104
         // The cut: from the left edge down there to the right edge up here.
@@ -56,16 +63,16 @@ PanelWindow {
         // The hour stands behind the figure, if the picture brings her cut out.
         Loader {
             active: Look.shows("clock")
-            x: root.mine ? page.edge - 24 : page.edge; y: root.tall ? page.cut(0) - 1220 : 30
+            x: root.mine ? page.edge - 24 : page.edge; y: root.tall ? page.cut(0) - 800 : 30
             sourceComponent: root.mine ? numbers : other
-            Component { id: numbers; Item { width: 560; height: 740; Part { name: "Clock"; width: 520; height: 740; props: Themes.sourceOf("Clock", Themes.next ?? Themes.now) === root.t.id ? { dye: Qt.binding(() => page.ink) } : {} } } }
+            Component { id: numbers; Item { width: 560; height: 740; Part { name: "Clock"; width: 520; height: 740; props: Themes.sourceOf("Clock", Themes.next ?? Themes.now) === root.t.id ? { dye: Qt.binding(() => page.ink), flat: Qt.binding(() => root.tall), size: Qt.binding(() => root.tall ? 270 : 430) } : {} } } }
             Component { id: other; Item { width: 560; height: 700; Part { name: "Clock"; fit: true; width: 520; height: 640 } } }
             MouseArea { anchors.fill: parent; onClicked: Busy.toggle("dashboard") }
         }
     }
     Image {
         x: root.wallX; y: root.wallY; width: root.wallW; height: root.wallH
-        visible: root.shown && !!root.about.front
+        visible: root.shown && !root.tall && !!root.about.front
         source: root.about.front ? root.pieces + root.about.front : ""
         sourceSize.width: wall.sourceSize.width
         asynchronous: true
@@ -91,13 +98,13 @@ PanelWindow {
                         required property int index
                         readonly property bool here: index === Settings.column(clock.date)
                         width: 62; height: 48
-                        Slab { anchors.centerIn: parent; width: day.here ? 74 : 60; height: day.here ? 48 : 40; lean: 14; lit: day.here; fill: day.here ? "#e0202c" : "transparent"; ink: root.about.words === "ink" ? "#9a6a3a" : "#c07a72"; thick: day.here ? 0 : 2 }
+                        Slab { anchors.centerIn: parent; width: day.here ? 74 : 60; height: day.here ? 48 : 40; lean: 14; lit: day.here; fill: day.here ? "#e0202c" : "transparent"; ink: page.inked ? "#9a6a3a" : "#c07a72"; thick: day.here ? 0 : 2 }
                         Say { t: root.t; anchors.centerIn: parent; size: day.here ? 28 : 24; text: Settings.weekdays[day.index][0].toUpperCase(); color: day.here ? "#ffffff" : page.rest; opacity: day.here ? 1 : 0.8 }
                     }
                 }
             }
         }
-        DeskTodo { visible: Look.shows("todo"); x: page.edge; y: root.tall ? page.cut(0) - 300 : 926; t: root.t; c: root.c; ink: root.about.words === "ink" ? "#b80f1b" : "#ffffff"; rest: page.rest; due: root.about.words === "ink" ? "#b80f1b" : "#ff7a80"; shade: page.shade; onOpened: Busy.toggle("dashboard", "plan") }
+        DeskTodo { visible: Look.shows("todo"); x: page.edge; y: root.tall ? page.cut(0) - 300 : 926; t: root.t; c: root.c; ink: page.inked ? "#b80f1b" : "#ffffff"; rest: page.rest; due: page.inked ? "#b80f1b" : "#ff7a80"; shade: page.shade; onOpened: Busy.toggle("dashboard", "plan") }
         Text {
             visible: !root.tall
             x: page.rightSide ? 60 : page.width - 60 - width; y: 540
@@ -105,7 +112,7 @@ PanelWindow {
             color: "#ffffff"
             lineHeightMode: Text.FixedHeight; lineHeight: 142
             font { family: "Yuji Boku"; pixelSize: 138 }
-            style: Text.Outline; styleColor: root.about.words === "ink" ? "#1c0d10" : "#a00a14"
+            style: Text.Outline; styleColor: page.inked ? "#1c0d10" : "#a00a14"
         }
 
         // ---- under the cut

@@ -98,7 +98,7 @@ Item {
             x: root.tall ? 40 : 68; y: 70
             Sliced { x: 21; t: root.t; size: 430; ink: root.c.over; text: { const h = When.hour(clock.date, root.t.twelve); return root.t.twelve || h.length > 1 ? h : "0" + h } }
             Sliced { x: 86; y: 342; t: root.t; size: 430; ink: root.c.over; text: Qt.formatTime(clock.date, "mm") }
-            Big { visible: text; t: root.t; x: 530; y: 600; size: 70; text: When.half(clock.date, root.t.twelve); color: root.c.over }
+            Big { visible: text; t: root.t; x: 540; y: 600; size: 70; text: When.half(clock.date, root.t.twelve); color: root.c.over }
             Big { x: 52; y: 726; t: root.t; size: 56; text: When.date(clock.date, "dddd d MMMM", root.t.monthFirst); color: root.c.over; style: Text.Outline; styleColor: "#a0000000" }
         }
 

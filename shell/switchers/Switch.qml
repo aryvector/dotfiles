@@ -80,10 +80,15 @@ Singleton {
     }
 
     property var previews: []
+    // The picture of a cursor. One of the owner's own (tools/apps.py) has its picture beside it.
+    function cursorPicture(id, kind) {
+        const own = `cursors/${id}-${kind}.png`;
+        return previews.includes(own) ? Themes.pictures + own : `${Themes.folder}${id}/preview/cursor${kind ? "-" + kind : ""}.png`;
+    }
     Process {
         id: previewed
         running: true
-        command: ["sh", "-c", 'cd "$1" && ls -d */previews/*.jpg', "sh", decodeURIComponent(Themes.pictures.replace("file://", ""))]
+        command: ["sh", "-c", 'cd "$1" && ls -d */previews/*.jpg cursors/*.png', "sh", decodeURIComponent(Themes.pictures.replace("file://", ""))]
         stdout: StdioCollector { onStreamFinished: root.previews = text.split("\n") }
     }
 

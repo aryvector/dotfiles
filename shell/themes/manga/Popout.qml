@@ -61,7 +61,7 @@ PanelWindow {
             height: inside.childrenRect.height + 58
             color: root.s.bg
             border { width: 5; color: root.s.fg }
-            Tag { s: root.s; spot: true; text: root.title; }
+            Tag { s: root.s; spot: true; text: root.title; most: root.wide }
             Item { id: inside; x: 5; y: 46; width: root.wide - 10 }
         }
     }

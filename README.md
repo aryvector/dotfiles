@@ -54,6 +54,20 @@ Then it lists every package, every file and every line it will touch, and waits 
 
 </details>
 
+<details>
+<summary>My whole computer, not only the themes</summary>
+
+[mine/](mine) holds the rest of my setup: the packages I installed, the extensions of my editor, my settings for Hyprland, fish, kitty and others, and which theme, wallpaper and cursor I use. After a fresh install of CachyOS:
+
+```sh
+mine/restore.sh --dry-run   # shows the packages and files
+mine/restore.sh             # one yes, then it does it, and runs install.sh too
+```
+
+It is made for my hardware (an AMD graphics card, one 2560×1440 monitor), so read the list before you use it on yours. Logins, keys and documents are not in it. `mine/save.sh` writes the state of the computer into the folder again.
+
+</details>
+
 <a name="party"></a>
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-party-dark.webp"><img src="pics/head-party-light.webp" alt="Party: fifteen members, each a whole desktop" width="838"></picture></p>
 

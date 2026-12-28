@@ -79,7 +79,7 @@ Row {
                     on: index === Switch.cursor
                     onPicked: Switch.point(index)
                     // The first of the four shapes in the picture is the arrow.
-                    Image { anchors.centerIn: parent; width: parent.height * 0.74; height: width; source: Switch.t.id ? Themes.folder + Switch.t.id + "/preview/cursor" + (parent.modelData ? "-" + parent.modelData : "") + ".png" : ""; sourceClipRect: Qt.rect(0, 0, 64, 64); mipmap: true }
+                    Image { anchors.centerIn: parent; width: parent.height * 0.74; height: width; source: Switch.t.id ? Switch.cursorPicture(Switch.t.id, parent.modelData) : ""; sourceClipRect: Qt.rect(0, 0, 64, 64); mipmap: true }
                 }
             }
         }

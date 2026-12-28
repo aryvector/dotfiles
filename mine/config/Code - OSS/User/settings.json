@@ -1,0 +1,34 @@
+{
+    "window.zoomLevel": 0,
+    "files.autoSave": "onWindowChange",
+    "workbench.colorTheme": "Vesper Black",
+    "editor.cursorBlinking": "phase",
+    "editor.cursorSmoothCaretAnimation": "on",
+    "workbench.colorCustomizations": {},
+    "workbench.sideBar.location": "right",
+    "files.exclude": {
+        "**/.trunk/*actions/": true,
+        "**/.trunk/*logs/": true,
+        "**/.trunk/*notifications/": true,
+        "**/.trunk/*out/": true,
+        "**/.trunk/*plugins/": true
+    },
+    "files.watcherExclude": {
+        "**/.trunk/*actions/": true,
+        "**/.trunk/*logs/": true,
+        "**/.trunk/*notifications/": true,
+        "**/.trunk/*out/": true,
+        "**/.trunk/*plugins/": true
+    },
+    "claudeCode.hideOnboarding": true,
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "claudeCode.newLook": true,
+    "workbench.editorAssociations": {
+        "*.copilotmd": "vscode.markdown.preview.editor",
+        "*.md": "vscode.markdown.preview.editor",
+        "*.html": "workbench.editor.browser"
+    },
+    "chat.viewSessions.orientation": "stacked",
+    "workbench.secondarySideBar.defaultVisibility": "hidden",
+    "workbench.preferredLightColorTheme": "Dark 2026"
+}

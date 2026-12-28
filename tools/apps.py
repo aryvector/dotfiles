@@ -190,7 +190,9 @@ def own_links():
     for theme in render.themes():
         t = theme['id']
         yield share / f'icons/rice-{t}', repo / f'shell/themes/{t}/cursor'
-        for kind in kinds(t): yield share / f'icons/rice-{t}-{kind}', repo / f'shell/themes/{t}/cursor-{kind}'
+        for kind in kinds(t):      # one in <data>/cursors/<theme>-<kind> goes before: drawings that may be used here but not passed on
+            mine = data / f'cursors/{t}-{kind}'
+            yield share / f'icons/rice-{t}-{kind}', mine if mine.is_dir() else repo / f'shell/themes/{t}/cursor-{kind}'
         yield share / f'fonts/aryshell-{t}', repo / f'shell/themes/{t}/fonts'
         for l in LOOKS:
             yield share / f'icons/aryshell-{t}-{l}', data / f'gen/{t}-{l}/icons'
