@@ -39,7 +39,22 @@ hl.on("hyprland.start", function() hl.exec_cmd(bin .. " shell " .. mode) end)
 hl.layer_rule({ match = { namespace = "^aryshell-.*" }, no_anim = true })
 require("aryshell.rules")
 require("aryshell.summon")
-if mode == "on" then require("aryshell.themes") end
+-- The plugin hyprbars, as hyprpm has built it for this very Hyprland, draws the strips of floating windows. `aryshell strips off`: without.
+-- It comes with the login and not into a session that is already full of windows: should it ever fail, it takes them with it. A
+-- file beside the socket says that it may come, `aryshell strips on` writes the same.
+local sign = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""
+local may = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/hypr/" .. sign .. "/aryshell-bars"
+if os.time() - (tonumber(sign:match("_(%d+)_")) or 0) < 60 then local file = io.open(may, "w") if file then file:close() end end
+if mode == "on" and io.open(may) and not io.open((os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state") .. "/aryshell/no-strips") then
+  local built = "/var/cache/hyprpm/" .. (os.getenv("USER") or "") .. "/"
+  local file = io.open(built .. "state.toml")
+  local hash = file and file:read("a"):match("hash%s*=%s*['\"](%x+)")
+  if file then file:close() end
+  local bars = io.open(built .. "hyprland-plugins/hyprbars.so")
+  if bars then bars:close() end
+  if bars and hash and sign:find(hash .. "_", 1, true) == 1 then hl.plugin.load(built .. "hyprland-plugins/hyprbars.so") end
+end
+if mode == "on" then require("aryshell.themes") require("aryshell.floats") end
 
 if mode == "on" then
   hl.unbind("SUPER + L")
@@ -157,7 +172,7 @@ if mode == "on" then
   for _, keys in ipairs({ "Print", "SUPER + SHIFT + S", "SUPER + Print" }) do
     local all = keys == "SUPER + Print"
     hl.unbind(keys)
-    hl.bind(keys, hl.dsp.exec_cmd(bin .. " screenshot" .. (all and " all" or "")), { description = all and "screenshot of the whole screen" or "screenshot: draw a box or click" })
+    hl.bind(keys, hl.dsp.exec_cmd(bin .. " screenshot" .. (all and " all" or "")), { description = all and "screenshot of the whole screen" or "screenshot: an area, a window or the screen" })
   end
   hl.unbind("SUPER + SHIFT + R")
   hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(bin .. " record"), { description = "record the screen: draw a box or click, the same again stops it" })

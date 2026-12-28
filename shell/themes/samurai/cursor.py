@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Cuts cursor-katana/, the second cursor of this theme: every shape as an Xcursor file with 24, 32 and 48 px and as a hyprcursor.
 usage: cursor.py      Needs rsvg-convert and pillow. Everything is on a field of 50: black steel with a bright edge, and red where it cuts.
-A sword is long and slim, so that this set is drawn a quarter larger than the size that is asked for (LARGER)."""
-import io, math, os, shutil, struct, subprocess, zipfile
+This set is drawn half as large again as the size that is asked for (LARGER); she and her katana take a field of FIELD, and of SWING while she cuts."""
+import base64, io, math, os, random, re, shutil, struct, subprocess, zipfile
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-SIZES, BEAT, LARGER = (24, 32, 48), 60, 1.25
+SIZES, BEAT, LARGER = (24, 32, 48), 60, 1.5
 INK, EDGE, RIM, RED, DEEP, PINK, STEEL, IRON, BLACK, SEA, ICE = '#0b090a', '#fdfcf8', '#b9c4c7', '#f9523a', '#b8260f', '#ffa288', '#8b9a9e', '#2b3335', '#1f1b1c', '#2bdcd2', '#c4ecee'
 
 def path(points): return 'M' + 'L'.join(f'{x:.2f} {y:.2f}' for x, y in points) + 'Z'
@@ -17,66 +17,108 @@ def tint(d, c): return f'<path d="{d}" fill="{c}"/>'
 
 class Pen:
     """Pieces with an ink line around each, and one rim of pale steel around all of them, so that they stand on any ground."""
-    def __init__(self, big): self.big, self.w, self.under, self.over = big, 1.6 if big else 1.9, '', ''
+    def __init__(self, big): self.big, self.w, self.under, self.over, self.field, self.scale = big, 1.6 if big else 1.9, '', '', 50, 1
     def cut(self, d, fill, more='', turn='', join='miter', rule=''):
         how = f'stroke-linejoin="{join}" stroke-miterlimit="3"{rule}'
         self.under += f'<path d="{d}" fill="{RIM}" stroke="{RIM}" stroke-width="{self.w + 1.6}" {how}{turn}/>'
         self.over += f'<g{turn}><path d="{d}" fill="{INK}" stroke="{INK}" stroke-width="{self.w}" {how}/><path d="{d}" fill="{fill}"{rule}/>{more}</g>'
         return self
     def ink(self, d, w=1.0, c=INK): self.over += f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{self.w * w}"/>'; return self
-    def svg(self): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50" height="50">{self.under}{self.over}</svg>'
+    def svg(self): return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {self.field} {self.field}" width="{self.field}" height="{self.field}">{self.under}{self.over}</svg>'
 
-# Her sword. Every part lies on one circle, as in sword.js: s runs from the guard to the tip and below 0 along the grip, r > 0 is the side of the edge.
-TIP_AT, BLADE, GRIP, HALF, ROUND, TURN = (2.9, 2.9), 41, 16.3, 2.25, 185, math.radians(54)
-def at(s, r):
-    t = TURN + (s - BLADE) / ROUND
-    return TIP_AT[0] + (ROUND + r) * math.cos(t) - (ROUND - HALF) * math.cos(TURN), TIP_AT[1] - (ROUND + r) * math.sin(t) + (ROUND - HALF) * math.sin(TURN)
-def seg(a, b, r, n=14): return [at(a + (b - a) * i / n, r) for i in range(n + 1)]
-def band(a, b, r0, r1): return path(seg(a, b, r1) + seg(b, a, r0))
-def free(*points): return path([at(*p) for p in points])
-def strip(a, b, c, d, w0, w1, fork=2.6, n=18):
-    """A strip of cloth along a curve, wide and forked at its end."""
-    pts = [tuple((1 - t) ** 3 * a[k] + 3 * t * (1 - t) ** 2 * b[k] + 3 * t * t * (1 - t) * c[k] + t ** 3 * d[k] for k in (0, 1)) for t in (i / n for i in range(n + 1))]
-    up, down = [], []
-    for i, (x, y) in enumerate(pts):
-        (x0, y0), (x1, y1) = pts[max(0, i - 1)], pts[min(n, i + 1)]
-        l, h = math.hypot(x1 - x0, y1 - y0), (w0 + (w1 - w0) * i / n) / 2 * (1 - .45 * math.sin(i / n * 7) ** 2)
-        up.append((x - (y1 - y0) / l * h, y + (x1 - x0) / l * h)); down.append((x + (y1 - y0) / l * h, y - (x1 - x0) / l * h))
-    (x0, y0), (x1, y1) = pts[-3], pts[-1]
-    l = math.hypot(x1 - x0, y1 - y0); ex, ey = (x1 - x0) / l * fork, (y1 - y0) / l * fork
-    return path(up[:-1] + [(up[-1][0] + ex, up[-1][1] + ey), (x1 - ex * .5, y1 - ey * .5), (down[-1][0] + ex * .3, down[-1][1] + ey * .3)] + down[:-1][::-1])
-
-def sword(p, s=1.0, cuts=False):
-    L, h, g = BLADE, HALF, -GRIP
-    turn = f' transform="translate({TIP_AT[0] * (1 - s):.2f} {TIP_AT[1] * (1 - s):.2f}) scale({s})"' if s != 1 else ''
-    def cut(d, fill, more='', join='round'): p.cut(d, fill, more, turn, join)
-    if cuts:   # the red trail of a cut, along the edge
-        far = lambda k: [at(1 + (L - 5) * i / 26, h + k * math.sin(math.pi * (i / 26) ** .62) ** 1.2) for i in range(27)]
-        near = [at(1 + (L - 5) * i / 26, h - .5) for i in range(26, -1, -1)]
-        cut(path(far(7.4) + near), RED, tint(path(far(4.2) + near), '#ffc069') + tint(path(far(1.8) + near), '#fff6e8'), 'miter')
-    x, y = at(g + .4, -2)
-    cut(strip((x, y), (x - 6, y + 1), (x - 8, y - 9), (x - 17, y - 5.5), 1.4, 3.4), DEEP, '', 'miter')
-    cut(strip((x, y), (x - 5, y + 7), (x - 12, y - 4), (x - 22, y + 3), 1.6, 4.2), RED, tint(strip((x - 1, y + 1), (x - 5, y + 6), (x - 12, y - 5), (x - 20, y + 1.6), .4, 1.2, .2), PINK), 'miter')
-    # the blade: dark steel, the bright edge with its wavy line, a glint
-    blade = path(seg(1, L - 7.5, h) + [at(L - 5, h * .78), at(L - 2.6, h * .2), at(L, -h)] + seg(L - 1, 1, -h))
-    wave = [at(1 + (L - 1) * i / 22, h * .3 + (.42 * math.sin(i * 1.5) + .22 * math.sin(i * 2.6 + 1)) * h / 2.4) for i in range(23)]
-    steel = tint(band(0, L, -h, -h * .3), '#20282b') + ''.join(tint(free((q, -h), (q + k, -h), (q + k + 1.6, -h * .3), (q + 1.6, -h * .3)), '#0d1112') for q, k in ((4, 5), (17, 7), (30, 4)))
-    steel += tint(path(wave + seg(L, 0, h + 1)), '#f4fbfb') + (tint(band(0, L - 5, -h * .42, -h * .26), '#7e959c') if p.big else '')
-    steel += tint(free((L - 7.8, h), (L - 6.6, -h * .3), (L - 6, -h * .3), (L - 7.2, h)), '#11171a') + tint(free((L * .52, -h), (L * .52 + 1.7, -h), (L * .52 + 3.6, h), (L * .52 + 1.9, h)), '#ffffff')
-    cut(blade, '#39474c', f'<clipPath id="blade"><path d="{blade}"/></clipPath><g clip-path="url(#blade)">{steel}</g>', 'miter')
-    # the grip: red cord crossed over pale skin
-    grip, step, wrap = band(g, -1.6, -h, h), 3.5, ''
-    for i in range(-1, int(GRIP / step) + 1):
-        q = g + i * step + .4
-        for a, b, c in ((q, q + step, DEEP), (q + step, q, RED)): wrap += f'<path d="{free((a - 1.15, -h), (a + 1.15, -h), (b + 1.15, h), (b - 1.15, h))}" fill="{c}" stroke="{INK}" stroke-width=".4"/>'
-    cut(grip, '#fbf4ea', f'<clipPath id="grip"><path d="{grip}"/></clipPath><g clip-path="url(#grip)">{wrap}</g>')
-    cut(free((g - 2.2, -h * 1.6), (g - 2.2, h * 1.6), (g + .4, h * 1.6), (g + .4, -h * 1.6)), '#6f787c', tint(free((g - 2.2, h * .5), (g - 2.2, h * 1.6), (g + .4, h * 1.6), (g + .4, h * .5)), '#c9d2d4'))
-    # the gold plate and the square guard
-    cut(free((.6, -h * 1.2), (6, -h * 1.05), (6, h * 1.05), (.6, h * 1.2)), '#d9b56a', tint(free((.6, -h * 1.2), (6, -h * 1.05), (6, -h * .3), (.6, -h * .3)), '#94743a') + tint(free((2, -h * .25), (4.4, -h * .25), (4.4, h * .4), (2, h * .4)), '#a01d10'))
-    side = lambda k: [(1.3, k * h * 1.7), (.9, k * h * 2.35), (-.9, k * h * 2.35), (-1.7, k * h * 1.7)]
-    cut(free(*side(-1)[::-1], *side(1)), '#4b5559', tint(free((-1.7, 0), (1.3, 0), *side(1)), '#aab4b7'))
-    x, y = at(g + .6, -1.8)
-    cut(path([(x + 2 * math.cos(j * math.pi / 4), y + 1.7 * math.sin(j * math.pi / 4)) for j in range(8)]), RED)
+# She, out of figure.png as she stands there: fox ears, straight fringe, hair that flies, teal cape, the long katana in its sheath and the end of
+# its hilt held out: that is the point of the cursor. What tells her from anybody is laid over the picture in flat colours, so that it holds at
+# 40 px. On a link she draws, raises it and cuts once through that point; the last frame, the blade out with its edge still hot, stays.
+PALE, HOT, GOLD, DARK, COLD, CAPE, J = EDGE, '#ffd9a0', '#e3bd62', '#15191b', '#5f6f75', '#1f8f90', 'stroke-linejoin="miter" stroke-miterlimit="4"'
+FIELD, ROOM, SWING, REACH = 71, 13, 97, 36      # REACH: from her hand to the point when it is out
+END = 2, 13.5; GRIP = END[0] + REACH * .7071, END[1] + REACH * .7071
+CUTS = (80, 60, 45, 55, 60, 60, 60000)
+TURN = (0, 60, -46, -52, -40, -16, 0)      # of the katana in each frame; + is up and back
+AWAY = ' transform="translate(-25 37)"'      # signs stand below the hilt
+W, H, LARGE, LEAN = 1346, 1193, .0502, 14      # the picture as it was traced; its size in the field; how far she leans
+def fill(d, c, w=0): return f'<path d="{d}" fill="{c}"' + (f' stroke="{INK}" stroke-width="{w}" stroke-linejoin="round"' if w else '') + '/>'
+def line(d, c, w): return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>'
+def strip(y0, y1, a, b, k, top, end, n=18):      # a strip along a sword that bends by k between top and end
+    ys = [y0 + (y1 - y0) * i / n for i in range(n + 1)]; at = lambda f, y: k * math.sin(math.pi * min(1, max(0, (y - top) / (end - top)))) + (f(y) if callable(f) else f)
+    return 'M' + 'L'.join(f'{at(a, y):.2f} {y:.2f}' for y in ys) + 'L' + 'L'.join(f'{at(b, y):.2f} {y:.2f}' for y in ys[::-1]) + 'Z'
+def lay(d, how=''):      # the pale rim and the ink under a shape
+    return tuple(f'<path d="{d}" {how} fill="{c}" stroke="{c}" stroke-width="{w}" {J}/>' for c, w in ((RIM, 3.1), (INK, 1.2)))
+def katana(turn, hot=False):      # drawn: slim blade with its edge outside the curve, small guard, long grip
+    s = lambda y0, y1, a, b, n=18: strip(y0, y1, a, b, -2.5, -REACH, 6, n)
+    e = lambda y: -1.25 * min(1, ((y + REACH) / 7) ** .7); k = lambda y: 1.25 * min(1, (y + REACH) / 3)
+    blade, guard, grip = s(-REACH, -5, e, k), s(-5.2, -3.6, -3.1, 3.1, 2), s(-3.6, 7, -1.2, 1.2, 6); how = f'transform="translate({GRIP[0]} {GRIP[1]}) rotate({turn - 45})"'
+    art = fill(blade, PALE) + fill(s(-REACH + 4, -5, .35, k), '#728087') + (fill(s(-REACH, -5, e, -.1), RED) if hot else '') + fill(guard, GOLD) + fill(grip, '#39444a') + fill(s(5.4, 7, -1.2, 1.2, 2), PALE)
+    return lay(blade + guard + grip, how), f'<g {how}>{art}</g>'
+KEEP = 'M560 20H1000L1060 300L1345 340L1250 415L1345 470L1240 520L1345 640L1215 640L1290 800L1190 760L1345 850L1290 930L1120 925L1060 800L1010 880L900 860L800 800L690 780L650 850L545 925L575 800L470 700L380 640L0 600V360L280 440L560 500L660 520L660 380Z'      # ears, head, hair, cape, down to the belt
+HILT = 'M0 340L140 350L290 455L345 520L345 650L240 650L0 600Z'
+SHEATH = 'M455 590L560 610L800 760L1010 900L1250 1120L1240 1138L1175 1142L960 965L760 815L520 655Z'
+def corners(d):
+    q, x, y = [], 0, 0
+    for c, n in re.findall(r'([MLHV])([^MLHVZ]*)', d):
+        v = [float(i) for i in n.split()]; x, y = v if c in 'ML' else (v[0], y) if c == 'H' else (x, v[0]); q.append((x, y))
+    return q
+def picture(name, im): f = io.BytesIO(); im.quantize(128 if name else 16, method=Image.Quantize.FASTOCTREE).save(f, 'PNG', optimize=True); return base64.b64encode(f.getvalue()).decode()
+def cutout(hilt):      # (the pale rim and the ink under her, she herself), as pictures; without the hilt when the sword is out
+    im = Image.open(Path(__file__).resolve().parents[3] / 'wallpapers/others/samurai/figure.png').convert('RGBA').resize((W, H), Image.LANCZOS); keep = Image.new('L', im.size, 0)
+    pen = ImageDraw.Draw(keep); pen.polygon(corners(KEEP), fill=255)
+    if not hilt: pen.polygon(corners(HILT), fill=0)
+    a = Image.composite(im.getchannel('A'), Image.new('L', im.size, 0), keep); im = ImageEnhance.Color(im.convert('RGB').point(lambda v: int(255 * (v / 255) ** .86))).enhance(1.35); im.putalpha(a); o = ''
+    small = Image.new('L', ((W + 120) // 4, (H + 120) // 4), 0); small.paste(a.resize((W // 4, H // 4)), (15, 15))
+    for c, grow in ((RIM, 12), (INK, 6)):
+        q = Image.new('RGBA', small.size, c); q.putalpha(small.filter(ImageFilter.MaxFilter(2 * grow + 1)).filter(ImageFilter.GaussianBlur(1.5)))
+        o += f'<image x="-60" y="-60" width="{W + 120}" height="{H + 120}" preserveAspectRatio="none" xlink:href="data:image/png;base64,{picture(0, q)}"/>'
+    return o, f'<image width="{W}" height="{H}" xlink:href="data:image/png;base64,{picture(1, im.resize((W // 4, H // 4), Image.LANCZOS))}"/>'
+SHE = cutout(True), cutout(False)
+def rim(d): return ''.join(f'<path d="{d}" fill="{c}" stroke="{c}" stroke-width="{w}" stroke-linejoin="round"/>' for c, w in ((RIM, 97), (INK, 48)))
+def flat(lit=0):      # what makes her her, laid flat over the art: ears, light on the hair, the face under a straight fringe, shirt, cape
+    o=''
+    o+=fill('M628 118L700 175L772 232L735 280L700 215Z','#b59c96')+fill('M848 60L895 150L930 240L900 262L862 200Z','#b59c96')      # inside the ears
+    o+=line('M775 300C800 270 850 262 905 292','#7f979c',20)+line('M1010 395C1120 380 1240 375 1330 392','#6f868c',18)+line('M1030 470C1120 520 1230 540 1330 520','#6f868c',14)
+    o+=fill('M748 398L820 412L912 428L914 470L880 520L828 532L778 492L752 440Z','#fbe6da')      # her face under the straight fringe
+    for x,y in ((789,452),(888,464)): o+=fill(f'M{x-30-lit*8} {y-6}L{x-10} {y-24}L{x+32+lit*30} {y-16-lit*6}L{x+22} {y+16}L{x-6} {y+26}L{x-24} {y+14}Z','#e0141c')+line(f'M{x-34} {y-16}L{x-8} {y-30}L{x+32} {y-20}','#14090b',12)
+    o+=fill('M735 380L912 408L912 432L735 404Z','#1d2528')
+    o+=fill('M702 668L900 640L930 770L800 748L710 720Z','#ffffff')+fill('M700 735L922 772L916 800L700 765Z','#20282b')
+    o+=fill('M880 548L925 540L990 684L948 692Z','#f2c230')      # the lining of her cape
+    o+=fill('M985 520L1060 560L1180 740L1330 830L1345 850L1290 930L1110 925L1060 760L1000 690L930 545Z','#1f8f90')+line('M1010 580C1060 660 1080 740 1130 850','#59c6c2',16)
+    o+=fill('M690 775L640 855L540 930L570 800L600 745Z','#1f8f90')
+    return o
+def sheath():
+    return fill('M455 590L560 610L800 760L1010 900L1250 1120L1240 1138L1175 1142L960 965L760 815L520 655Z','#20282b',14)+line('M540 622C720 705 900 830 1215 1108','#9fb4ba',15)+line('M1190 1075L1160 1108','#eef4f4',18)
+def arm(): return fill('M400 530L520 520L640 552L725 575L780 562L865 590L880 660L760 690L640 655L520 625L430 600Z','#39464b',14)+line('M520 545L720 590','#93a7ad',15)+line('M868 556L895 655','#e8352c',42)+line('M520 545L548 551','#e8352c',16)
+def hilt():
+    g=fill('M8 425L80 396L112 412L250 482L280 520L250 560L75 480L60 540L18 530Z','#c9d4d6',14)
+    for x in (120,165,210): g+=line(f'M{x} {425+(x-120)*.5}L{x-14} {478+(x-120)*.5}','#39464b',15)
+    return g+fill('M285 480L400 485L425 530L395 560L275 525Z','#eebf4a',12)+fill('M258 500L300 520L345 600L320 622L262 600Z','#5d7077',12)
+def paper(): return fill('M420 618L450 660L436 672L452 706L432 735L412 700L424 688L408 660Z','#fff',8)+fill('M482 655L505 690L492 702L512 742L494 768L474 730L486 718L470 690Z','#fff',8)
+def she(x, y, what): return f'<g transform="translate({x:.2f} {y:.2f}) scale({LARGE}) rotate({LEAN}) translate(-8 -425)">{what}</g>'
+def spot(x, y): c, n = math.cos(math.radians(LEAN)), math.sin(math.radians(LEAN)); return ((x - 8) * c - (y - 425) * n) * LARGE, ((x - 8) * n + (y - 425) * c) * LARGE      # where a place of the picture is
+HAND = spot(385, 560)
+def ready(out=0, lit=0):      # the sword in its sheath, or a little way out
+    x, y = END[0] + out, END[1] + out
+    if not out: return she(x, y, rim(SHEATH) + SHE[0][0] + SHE[0][1] + flat() + sheath() + arm() + hilt() + paper())
+    a, b = x + HAND[0], y + HAND[1]; steel = f'M{a:.2f} {b:.2f}L{a - out:.2f} {b - out:.2f}'
+    return she(x, y, rim(SHEATH) + SHE[1][0]) + line(steel, RIM, 6) + she(END[0], END[1], rim('M8 425L112 412L280 520L250 560L18 530Z')) + she(x, y, SHE[1][1] + flat(lit) + sheath() + arm() + paper()) + line(steel, INK, 4.4) + line(steel, PALE, 2.4) + she(END[0], END[1], hilt())
+def lunge(turn=0, hot=False, lit=0):
+    x, y = GRIP[0] - HAND[0], GRIP[1] - HAND[1]; (r, i), blade = katana(turn, hot)
+    return she(x, y, rim(SHEATH) + SHE[1][0]) + r + i + she(x, y, SHE[1][1] + flat(lit) + sheath() + paper()) + blade + she(x, y, arm()) + f'<circle cx="{GRIP[0]:.2f}" cy="{GRIP[1]:.2f}" r="2.500" fill="#93a3a8" stroke="{INK}" stroke-width=".9"/>'
+def swing(a, b, w, core=True, out=0):      # the cut in the air: a thin crescent on the path of the point, from turn a to turn b
+    n = 26; at = lambda t, r: '%.2f %.2f' % (GRIP[0] + r * math.sin(math.radians(t - 45)), GRIP[1] - r * math.cos(math.radians(t - 45)))
+    ts = [a + (b - a) * i / n for i in range(n + 1)]; thick = lambda i, q: q * math.sin(math.pi * (i / n) ** 1.8)
+    shape = lambda q, r: 'M' + 'L'.join(at(t, REACH + out + r) for t in ts) + 'L' + 'L'.join(at(t, REACH + out + r - thick(i, q)) for i, t in reversed(list(enumerate(ts)))) + 'Z'
+    return f'<path d="{shape(w, .8)}" fill="{RED}" stroke="{INK}" stroke-width=".8" {J}/>' + (fill(shape(w * .45, .3), PALE) if core else '')
+def sparks(r, n=7, s=1):      # splinters that fly away from the point
+    g, o = random.Random(4), ''
+    for i in range(n):
+        q, d, z = g.uniform(0, 2 * math.pi), r * g.uniform(.5, 1), s * g.uniform(1.4, 2.8); c, k = math.cos(q), math.sin(q); x, y = END[0] + d * c, END[1] + d * k
+        o += f'<path d="M{x - z * c:.1f} {y - z * k:.1f}L{x - .5 * k:.1f} {y + .5 * c:.1f}L{x + z * c:.1f} {y + z * k:.1f}L{x + .5 * k:.1f} {y - .5 * c:.1f}Z" fill="{g.choice((RED, HOT, PALE))}" stroke="{INK}" stroke-width=".35"/>'
+    return o
+def star(r): return f'<path transform="translate({END[0]} {END[1]}) rotate(-14)" d="M0 {-r}L{r*.1} {-r*.1}L{r*.7} 0L{r*.1} {r*.1}L0 {r}L{-r*.1} {r*.1}L{-r*.7} 0L{-r*.1} {-r*.1}Z" fill="{PALE}" stroke="{RED}" stroke-width=".6"/>'
+def link(i):
+    she = lunge(TURN[i], i > 1, (0, .5, 1.6, 1.2, .7, .3, 0)[i]) if i else ready(6, .8)
+    return (she, she, swing(70, -48, 7) + swing(40, -52, 2, False, -7) + she + star(11), swing(30, -54, 4.500) + she + star(7) + sparks(8), swing(-6, -54, 2, False) + she + sparks(11), she + sparks(13, 6, .7), she)[i]
+def sword(p, i=None):
+    p.field, p.scale = FIELD if i is None else SWING, .83
+    p.over += ready() if i is None else f'<g transform="translate({ROOM} {ROOM})">{link(i)}</g>'
     return p
 
 # Two cuts that chase each other round, hers in red and that of the spirit in teal.
@@ -108,16 +150,16 @@ def glass(p, sign):
     return p.ink(sign, 1.3, DEEP)
 ASKS = 'M30.500 8L34 4.500H41L44.500 8V12.500L38.500 16V20H34V13.500L39.500 10.500V9.500H34.500V12H30.500ZM34 22.500H38.500V27H34Z'
 
-tip, mid = (2.5, 2.5), (25, 25)
+tip, mid = END, (25, 25)
 SHAPES = {   # name: (hot spot, draw(pen, frame), frames)
     'default': (tip, lambda p, i: sword(p), 1),
-    'pointer': (tip, lambda p, i: sword(p, cuts=True), 1),
+    'pointer': ((tip[0] + ROOM, tip[1] + ROOM), lambda p, i: sword(p, i=i), 7),
     'text': (mid, lambda p, i: p.cut('M16 4.500H34L31 9.500H27.500V40.500H31L34 45.500H16L19 40.500H22.500V9.500H19Z', '#eef4f4', tint('M25 4.500H34L31 9.500H27.500V40.500H31L34 45.500H25Z', '#3b4749') + tint('M22.500 21.500L27.500 19.500V28.500L22.500 30.500Z', RED)), 1),
     'wait': (mid, lambda p, i: chase(p, i), 8),
-    'progress': (tip, lambda p, i: chase(sword(p, .8), i, 37.5, 12.5, .46), 8),
-    'help': (tip, lambda p, i: sword(p, .8).cut(ASKS, '#ffc069'), 1),
-    'copy': (tip, lambda p, i: sword(p, .8).cut('M34 4H40V10.500H46.500V16.500H40V23H34V16.500H27.500V10.500H34Z', SEA), 1),
-    'context-menu': (tip, lambda p, i: sword(p, .8).cut('M30.500 4H46V22H27.500V7Z', '#eef4f4', tint('M30.500 4H46V9H27.500V7Z', RED) + tint('M31 12H43V14.500H31ZM31 16.500H39.500V19H31Z', INK)), 1),
+    'progress': (tip, lambda p, i: chase(sword(p), i, 12.5, 43.5, .42), 8),
+    'help': (tip, lambda p, i: sword(p).cut(ASKS, '#ffc069', '', AWAY), 1),
+    'copy': (tip, lambda p, i: sword(p).cut('M34 4H40V10.500H46.500V16.500H40V23H34V16.500H27.500V10.500H34Z', SEA, '', AWAY), 1),
+    'context-menu': (tip, lambda p, i: sword(p).cut('M30.500 4H46V22H27.500V7Z', '#eef4f4', tint('M30.500 4H46V9H27.500V7Z', RED) + tint('M31 12H43V14.500H31ZM31 16.500H39.500V19H31Z', INK), AWAY), 1),
     'move': (mid, lambda p, i: knot(point(point(point(point(p, 0), 90), 180), 270)), 1),
     'ew-resize': (mid, lambda p, i: size(p, 90), 1),
     'ns-resize': (mid, lambda p, i: size(p, 0), 1),
@@ -154,29 +196,30 @@ zoom-in zoom_in
 zoom-out zoom_out'''.splitlines()}
 
 out = Path(__file__).resolve().parent / 'cursor-katana'
-SAYS = 'Her sword in black steel with a red grip and a red ribbon: its tip is the point, on a link it cuts. While you wait, two cuts chase each other.'
+SAYS = 'She, her katana in its sheath; on a link she draws and cuts once. While you wait, two cuts chase each other.'
 if out.exists(): shutil.rmtree(out)
 (out / 'cursors').mkdir(parents=True); (out / 'hyprcursors').mkdir()
 (out / 'index.theme').write_text(f'[Icon Theme]\nName=rice-samurai-katana\nComment={SAYS}\n')
 (out / 'manifest.hl').write_text(f'name = rice-samurai-katana\ndescription = {SAYS}\nversion = 0.1\ncursors_directory = hyprcursors\n')
 for name, (hot, draw, frames) in SHAPES.items():
-    x, y = (2 * v for v in hot)
+    pen = Pen(True); draw(pen, 0); field = pen.field; x, y = (100 * v / field for v in hot)      # in hundredths of the field
+    waits = CUTS if name == 'pointer' else [BEAT] * frames; larger = LARGER * pen.scale * field / 50
     drawn = {big: [draw(Pen(big), i).svg() for i in range(frames)] for big in (False, True)}
     parts = []
     for px in SIZES:
-        wide = round(px * LARGER)
-        for svg in drawn[wide > 45]:
+        wide = round(px * larger)
+        for svg, wait in zip(drawn[px * LARGER > 45], waits):
             png = subprocess.run(['rsvg-convert', '-w', str(wide), '-h', str(wide)], input=svg.encode(), capture_output=True, check=True).stdout
-            parts.append((px, wide, Image.open(io.BytesIO(png)).convert('RGBa').tobytes('raw', 'BGRa')))
+            parts.append((px, wide, wait, Image.open(io.BytesIO(png)).convert('RGBa').tobytes('raw', 'BGRa')))
     start, toc, body = 16 + 12 * len(parts), b'', b''
-    for px, wide, raw in parts:
+    for px, wide, wait, raw in parts:
         toc += struct.pack('<3I', 0xfffd0002, px, start + len(body))
-        body += struct.pack('<9I', 36, 0xfffd0002, px, 1, wide, wide, int(x * wide / 100), int(y * wide / 100), BEAT if frames > 1 else 0) + raw
+        body += struct.pack('<9I', 36, 0xfffd0002, px, 1, wide, wide, int(x * wide / 100), int(y * wide / 100), wait if frames > 1 else 0) + raw
     (out / 'cursors' / name).write_bytes(struct.pack('<4s3I', b'Xcur', 16, 0x10000, len(parts)) + toc + body)
     for other in ALSO.get(name, []): os.symlink(name, out / 'cursors' / other)
     with zipfile.ZipFile(out / 'hyprcursors' / f'{name}.hlc', 'w', zipfile.ZIP_DEFLATED) as box:
-        lines = ['resize_algorithm = bilinear', f'nominal_size = {1 / LARGER}', f'hotspot_x = {x / 100:.4f}', f'hotspot_y = {y / 100:.4f}']
-        lines += [f'define_size = 0, {name}-{i}.svg' + (f', {BEAT}' if frames > 1 else '') for i in range(frames)]
+        lines = ['resize_algorithm = bilinear', f'nominal_size = {1 / larger}', f'hotspot_x = {x / 100:.4f}', f'hotspot_y = {y / 100:.4f}']
+        lines += [f'define_size = 0, {name}-{i}.svg' + (f', {waits[i]}' if frames > 1 else '') for i in range(frames)]
         lines += [f'define_override = {other}' for other in ALSO.get(name, [])]
         for file, text in [('meta.hl', '\n'.join(lines) + '\n')] + [(f'{name}-{i}.svg', drawn[False][i]) for i in range(frames)]:
             box.writestr(zipfile.ZipInfo(file, (2026, 1, 1, 0, 0, 0)), text, zipfile.ZIP_DEFLATED)

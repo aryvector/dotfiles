@@ -1,22 +1,15 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/cover-dark.webp"><img src="pics/cover-light.webp" alt="aryshell: fourteen desktops for Hyprland, one shell" width="838"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/cover-dark.webp"><img src="pics/cover-light.webp" alt="aryshell: fifteen desktops for Hyprland, one shell" width="838"></picture></p>
 
 <p>
-<a href="#watch"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-watch-dark.webp"><img src="pics/word-watch-light.webp" alt="Watch: the video" width="838"></picture></a>
 <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-install-dark.webp"><img src="pics/word-install-light.webp" alt="Install: ./install.sh" width="838"></picture></a>
-<a href="#party"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-party-dark.webp"><img src="pics/word-party-light.webp" alt="Party: fourteen members" width="838"></picture></a>
+<a href="#party"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-party-dark.webp"><img src="pics/word-party-light.webp" alt="Party: fifteen members" width="838"></picture></a>
 <a href="#equip"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-equip-dark.webp"><img src="pics/word-equip-light.webp" alt="Equip: mix the parts" width="838"></picture></a>
 <a href="#keys"><picture><source media="(prefers-color-scheme: dark)" srcset="pics/word-keys-dark.webp"><img src="pics/word-keys-light.webp" alt="Keys: the move list" width="838"></picture></a>
 </p>
 
-**aryshell** is fourteen complete desktops for Hyprland, in one Quickshell shell. Each one brings its own bar, window switcher, launcher, dashboard,
+**aryshell** is fifteen complete desktops for Hyprland, in one Quickshell shell. Each one brings its own bar, window switcher, launcher, dashboard,
 lock screen, icons, cursors, clock, terminal greeting and colours for your programs, in dark and in light.
 Pick one like a party member. Then give it the cursor of another.
-
-<a name="watch"></a>
-
-https://github.com/user-attachments/assets/98c56a9a-c364-47bc-9885-90826876030e
-
-The film shows the first eleven. Samurai, plush and jam came later.
 
 <a name="install"></a>
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-install-dark.webp"><img src="pics/head-install-light.webp" alt="Install" width="838"></picture></p>
@@ -62,7 +55,7 @@ Then it lists every package, every file and every line it will touch, and waits 
 </details>
 
 <a name="party"></a>
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-party-dark.webp"><img src="pics/head-party-light.webp" alt="Party: fourteen members, each a whole desktop" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-party-dark.webp"><img src="pics/head-party-light.webp" alt="Party: fifteen members, each a whole desktop" width="838"></picture></p>
 
 Press <kbd>Super</kbd> + <kbd>&#96;</kbd> (the key left of 1) to pick a member, or name one: `aryshell theme torn`. `aryshell light` and `aryshell dark` change its look.
 
@@ -89,17 +82,17 @@ Ink, paper and one chartreuse band. It carries the blurbs while the page is empt
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-sticker-dark.webp"><img src="pics/member-sticker-light.webp" alt="05 sticker shell: peel it off, she is underneath" width="838"></picture></p>
 
 **05 sticker shell** シール · `aryshell theme sticker`<br>
-The desktop is a sheet of vinyl with the day printed on it, half peeled off, and she looks out from under it. Windows are labels with a bar code, every app is a sticker.
+The desktop is a sheet of vinyl with the day printed on it, half peeled off, and she looks out from under it. Every window has a row of stickers on top, and every app is a sticker too.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-deck-dark.webp"><img src="pics/member-deck-light.webp" alt="06 command deck: a 1990s mecha control room" width="838"></picture></p>
 
 **06 command deck** 司令室 · `aryshell theme deck`<br>
 Everything is a readout. One bracket marks the thing that has the lock, and only what is inside it is in colour.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-ink-dark.webp"><img src="pics/member-ink-light.webp" alt="07 ink: her hair in ink" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-inari-dark.webp"><img src="pics/member-inari-light.webp" alt="07 Inari: one stroke of her blade, the city of the game under it" width="838"></picture></p>
 
-**07 ink** 墨 · `aryshell theme ink`<br>
-The empty desktop is her hair. The moment a window opens there is a bar and a thin line, and nothing else.
+**07 Inari** 稲 · `aryshell theme inari`<br>
+One stroke of her blade goes across the screen: above it the picture and the hour, below it the city of the game. The window you work in has her ears and a row of shrine gates on top, and the bar is low so that the windows get the room.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-mix-dark.webp"><img src="pics/member-mix-light.webp" alt="08 koma: a dating sim on an old computer" width="838"></picture></p>
 
@@ -114,7 +107,7 @@ A lonely late-night computer. The bar is a power line: every workspace is a pole
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-closedown-dark.webp"><img src="pics/member-closedown-light.webp" alt="10 closedown: the station has gone off the air" width="838"></picture></p>
 
 **10 closedown** 放送終了 · `aryshell theme closedown`<br>
-A test card after the last programme. Every block is a widget, one eye is pressed to the lens, every window wears a strip of grey.
+A test card after the last programme. Every block is a widget, and in the straight frame in the middle someone is still there. Every window wears a strip of the test card.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-torn-dark.webp"><img src="pics/member-torn-light.webp" alt="11 torn: a cursed tape on pause" width="838"></picture></p>
 
@@ -126,17 +119,22 @@ A face on a paused tape, ripped into bands. Where one was, the desktop says what
 **12 samurai** 侍 · `aryshell theme samurai`<br>
 She stands in front of the time. The flame beside her knows how hard the machine works, and the sword leaves its scabbard as far as it is loud.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-plush-dark.webp"><img src="pics/member-plush-light.webp" alt="13 plush: a hug, and everything is sewn" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-flood-dark.webp"><img src="pics/member-flood-light.webp" alt="13 flood: one colour, and something stands in front of it" width="838"></picture></p>
 
-**13 plush** ぬいぐるみ · `aryshell theme plush`<br>
-She holds her shark and will not let go. The windows wear her collar, the switches are fins, and at night everybody sleeps.
+**13 flood** 怪 · `aryshell theme flood`<br>
+One colour floods the screen, and something black stands in front of it. The wallpaper says which colour. The window you work in burns and looks at you.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-jam-dark.webp"><img src="pics/member-jam-light.webp" alt="14 jam: breakfast, and rabbits live on the table" width="838"></picture></p>
 
 **14 jam** いちごジャム · `aryshell theme jam`<br>
 A breakfast table seen from above. The time is written in jam on the toast, chocolate runs down from the bar, and a slider fills with jam.
 
-Every member comes with wallpapers made to fit it, most of them with a dozen or more. `aryshell wallpaper` shows them; your own pictures work too.
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/member-coldboot-dark.webp"><img src="pics/member-coldboot-light.webp" alt="15 cold boot: an old desktop, frozen over" width="838"></picture></p>
+
+**15 cold boot** 雪 · `aryshell theme coldboot`<br>
+An old desktop after a night of frost. Snow lies on the windows, icicles hang from the bar, and the moon in the picture is the clock.
+
+Every member comes with 11 to 27 wallpapers made to fit it, 253 in all. `aryshell wallpaper` shows them; your own pictures work too.
 
 > **None of the art is mine.** The wallpapers and the characters in them belong to the people who made them, in the screenshots here too. The MIT licence of this repo does not cover them.
 > [The list, with sources where I know them](wallpapers/others/README.md). Is one of them yours? Open an issue and I will name you or take it out, as you wish.
@@ -145,7 +143,7 @@ Every member comes with wallpapers made to fit it, most of them with a dozen or 
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/stages-dark.webp"><img src="pics/stages-light.webp" alt="The six theme switchers: gaze, loop line, on air, line-up, try it on and hand of cards" width="838"></picture></p>
 
-Six theme switchers show the fourteen desktops: **gaze**, **loop line**, **on air**, **line-up**, **try it on** and **hand of cards**. The arrows go the way the themes lie on the screen: <kbd>←</kbd> <kbd>→</kbd> theme and <kbd>↑</kbd> <kbd>↓</kbd> wallpaper, in gaze the other way round. The other keys are the same in all of them: <kbd>C</kbd> cursor, <kbd>L</kbd> light or dark, <kbd>M</kbd> mix, <kbd>T</kbd> which themes to go through. <kbd>Enter</kbd> puts it on. <kbd>Tab</kbd> shows the next switcher, <kbd>P</kbd> keeps the one that is shown.
+Six theme switchers show the fifteen desktops: **gaze**, **loop line**, **on air**, **line-up**, **try it on** and **hand of cards**. The arrows go the way the themes lie on the screen: <kbd>←</kbd> <kbd>→</kbd> theme and <kbd>↑</kbd> <kbd>↓</kbd> wallpaper, in gaze the other way round. The other keys are the same in all of them: <kbd>C</kbd> cursor, <kbd>L</kbd> light or dark, <kbd>M</kbd> mix, <kbd>T</kbd> which themes to go through. <kbd>Enter</kbd> puts it on. <kbd>Tab</kbd> shows the next switcher, <kbd>P</kbd> keeps the one that is shown.
 
 <table>
 <tr><td><kbd>Super</kbd> + <kbd>&#96;</kbd></td><td>theme switcher</td></tr>
@@ -155,7 +153,7 @@ Six theme switchers show the fourteen desktops: **gaze**, **loop line**, **on ai
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-pause-dark.webp"><img src="pics/head-pause-light.webp" alt="Pause: the lock screens" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/locks-dark.webp"><img src="pics/locks-light.webp" alt="The lock screens of the fourteen themes" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/locks-dark.webp"><img src="pics/locks-light.webp" alt="The lock screens of the fifteen themes" width="838"></picture></p>
 
 Every member has its own lock screen. <kbd>Super</kbd> + <kbd>L</kbd> or `aryshell lock` locks.
 
@@ -182,36 +180,54 @@ aryshell mix cursor own
 |--:|---|---|---|---|---|---|
 | 01 | `menu` | party | tiles | the big one | selector | status |
 | 02 | `manga` | overview | stickers | round the room | balloon tail | one panel |
-| 03 | `index` | hop letters | one line | old style | outline | a page |
+| 03 | `index` | hop letters | one line | old style | underscore | a page |
 | 04 | `obi` | contents | seals | the title | paper | colophon |
 | 05 | `sticker` | the label sheet | stickers | the print | slaps | the photo |
 | 06 | `deck` | tactical map | insignia | readout | sight | readout |
-| 07 | `ink` | the parting | brush | written time | pen | nine eyes |
+| 07 | `inari` | the cut sheet | cut signs | the hour in two | cut | the mask |
 | 08 | `mix` | the house with nine windows | pixel plates | bubble digits | heart arrow | a heart |
 | 09 | `wired` | the whole wire | nodes | pixel clock | pixel arrow | node |
 | 10 | `closedown` | the lamp | negatives | either side | register | test card |
 | 11 | `torn` | between her eyes | two rows slid | burnt in | sixteen cells | three bands |
 | 12 | `samurai` | the row | lacquer | four slabs | ear and paw | the flame |
-| 13 | `plush` | the school | toys | pillows | little shark | the whale |
+| 13 | `flood` | the burning tile | cut paper | the light behind | ringed eye | something in the light |
 | 14 | `jam` | the whole table | breakfast | written in jam | strawberry | rabbit in the jar |
+| 15 | `coldboot` | the desktops as small screens | thick icons | the moon | ice arrow | a snow crystal |
 
 </details>
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-weapons-dark.webp"><img src="pics/head-weapons-light.webp" alt="Weapons: the cursors" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/weapons-dark.webp"><img src="pics/weapons-light.webp" alt="The 50 cursors of the fourteen themes: the arrow and hand each one starts with, and the others under it" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/weapons-dark.webp"><img src="pics/weapons-light.webp" alt="The 71 cursors of the fifteen themes: the arrow and hand each one starts with, and the others under it" width="838"></picture></p>
 
-50 cursors: one for every member, and one to seven more for each. Each is a whole set: arrow, hand, text, wait, resize and the rest. <kbd>C</kbd> in the theme switcher goes through those of a member, and `aryshell mix cursor samurai:katana` takes one by name.
+71 cursors: one for every member, and two to seven more for each. Each is a whole set: arrow, hand, text, wait, resize and the rest. <kbd>C</kbd> in the theme switcher goes through those of a member, and `aryshell mix cursor samurai:katana` takes one by name.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-emblems-dark.webp"><img src="pics/head-emblems-light.webp" alt="Emblems: the icons" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/emblems-dark.webp"><img src="pics/emblems-light.webp" alt="The icons of the fourteen themes" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/emblems-dark.webp"><img src="pics/emblems-light.webp" alt="The icons of the fifteen themes" width="838"></picture></p>
 
 Every member draws the icons of your programs its own way.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/editors-dark.webp"><img src="pics/editors-light.webp" alt="Code in the look of samurai, plush, jam and torn" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/editors-dark.webp"><img src="pics/editors-light.webp" alt="Code in the look of samurai, flood, jam and torn" width="838"></picture></p>
 
 `aryshell apps on` dresses your programs too: terminal, files, and the editor. Code from the Arch package `code` gets the whole look, with tabs, side bar and letters. VSCodium and Visual Studio Code get the colours.
+
+<a name="strips"></a>
+**The strip above a window** is drawn by its theme too: a katana in samurai, dripping jam in jam, test bars in closedown. The title stands on the left. Move the mouse to the right end of the strip and three buttons appear: float, maximise, close.
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/strips-dark.webp"><img src="pics/strips-light.webp" alt="The strips of all fifteen themes: on the left above a window in the layout, on the right above a floating one" width="838"></picture></p>
+
+Windows in the layout have their strip at once. Floating windows need the Hyprland plugin [hyprbars](https://github.com/hyprwm/hyprland-plugins). `install.sh` does not install it. These two commands build it on your computer:
+
+```
+hyprpm update
+hyprpm add https://github.com/hyprwm/hyprland-plugins
+```
+
+Then log out and in again. aryshell loads the plugin by itself at the login, never into a session that is already running.
+
+- **After an update of Hyprland** run `hyprpm update` and log in again. A plugin built for another version is not loaded, and floating windows have no strip until then.
+- `aryshell strips off` takes the strips of floating windows away, `aryshell strips on` brings them back.
 
 `aryshell edit` opens a second editor beside them, to try out: Neovim in a terminal window, made to work like Code. You type at once, Shift and the arrows select, Ctrl+S saves, Ctrl+P finds a file, the right button has a menu. In Dolphin it stands under the right button of a file or folder, as "Open in Neovim". It follows the theme while it is open. A Neovim setup of your own is not touched.
 
@@ -227,6 +243,7 @@ Every member draws the icons of your programs its own way.
   | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Git: stage, compare, commit. It never pushes |
   | <kbd>F9</kbd>, <kbd>F5</kbd>, <kbd>F10</kbd>, <kbd>F11</kbd> | debug C, C++ and Python: breakpoint, start, step over, step into |
   | <kbd>F7</kbd>, <kbd>Ctrl</kbd>+<kbd>F5</kbd> | build a CMake project, run it. A single C, C++ or Python file runs too |
+  | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | the build task in `.vscode/tasks.json`, as in Code |
   | <kbd>Ctrl</kbd>+<kbd>Esc</kbd>, <kbd>Alt</kbd>+<kbd>K</kbd> | Claude Code beside the file, send it the selected lines |
   | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | all TODO and FIXME |
   | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd>, <kbd>L</kbd>, <kbd>J</kbd> | bookmark, the next one, the one before |
@@ -268,7 +285,7 @@ Super is the Windows key.
 <tr><td><kbd>Super</kbd> + <kbd>L</kbd></td><td>lock the screen</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd></td><td>stay awake</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>record the screen</td></tr>
-<tr><td><kbd>Print</kbd> or <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>screenshot of a part of the screen; "draw on it" in the notification adds arrows, boxes, pen lines or a black block</td></tr>
+<tr><td><kbd>Print</kbd> or <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></td><td>screenshot: a small bar asks for an area, a window or the screen; "draw on it" in the notification adds arrows, boxes, pen lines or a black block</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Print</kbd></td><td>screenshot of the whole screen</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></td><td>copy the words in a part of the screen, or what a QR code says</td></tr>
 <tr><td><kbd>Super</kbd> + <kbd>P</kbd></td><td>copy the colour of a point of the screen</td></tr>
@@ -294,6 +311,8 @@ Type one of these into the launcher, then <kbd>Enter</kbd>:
 | `10 min`, `1h30` | a timer that starts at once |
 | `+ tomorrow 9:30 dentist` | a task on your to-do list |
 
+The list can also be shared with [pawday](https://github.com/aryvector/pawday), a planner you host yourself: `aryshell pawday` connects it, and a tick on the phone is a tick on the desktop.
+
 Super and a letter goes to one app: it starts it, jumps to it, or goes back to the window before.
 
 <p><kbd>B</kbd> browser · <kbd>T</kbd> terminal · <kbd>E</kbd> files · <kbd>C</kbd> code · <kbd>N</kbd> notes · <kbd>G</kbd> Steam · <kbd>H</kbd> Heroic · <kbd>R</kbd> Blender · <kbd>O</kbd> OBS · <kbd>M</kbd> mpv · <kbd>K</kbd> Bitwarden</p>
@@ -317,10 +336,11 @@ Super and a letter goes to one app: it starts it, jumps to it, or goes back to t
 | `aryshell wallpaper` | the pictures of the theme that is on |
 | `aryshell mix <part> <theme>` | take the window, icons, clock, sounds, cursor or fetch from another theme; `own` gives it back |
 | `aryshell apps on`, `apps off` | terminal, editor, files and the other programs follow the theme, or are as before |
+| `aryshell strips on\|off` | the drawn strips above floating windows; they need the [plugin hyprbars](#strips) |
 | `aryshell edit [path]` | an editor that works like Code, in a terminal; `file:42` or `+42 file` opens it at that line |
 | `aryshell lock` | lock the screen |
 | `aryshell awake on\|off\|toggle` | no sleep, no lock and no dark screen until switched off |
-| `aryshell screenshot`, or `screenshot all` | a picture of a part of the screen, or all of it: in the clipboard and in `Pictures/screenshots`. "Draw on it" in the notification opens a window with arrow, box, pen, a black block to hide things, and cut |
+| `aryshell screenshot`, or `screenshot all` | a picture of an area, a window or the screen, or at once all of it: in the clipboard and in `Pictures/screenshots`. "Draw on it" in the notification opens a window with arrow, box, pen, a black block to hide things, and cut |
 | `aryshell record` | film a part of the screen; the same again stops it |
 | `aryshell text` | copy the words in a part of the screen, Japanese too, or what a QR code in it holds |
 | `aryshell colour` | click a point of the screen: its colour, as `#1f1f28`, is in the clipboard |
@@ -340,7 +360,7 @@ Super and a letter goes to one app: it starts it, jumps to it, or goes back to t
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-credits-dark.webp"><img src="pics/head-credits-light.webp" alt="Credits" width="838"></picture></p>
 
-- Fonts, all under the SIL Open Font License: Anton, Caprasimo, Cherry Bomb One, Dela Gothic One, DotGothic16, Fredoka, Gelasio, IBM Plex Mono, JetBrains Mono, Kiwi Maru, Londrina Solid, Maple Mono, Oswald, Potta One, Reggae One, Rubik, Unbounded, Yusei Magic, Zen Antique.
+- Fonts, all under the SIL Open Font License: Anton, Caprasimo, Chakra Petch, Dela Gothic One, DotGothic16, Gelasio, IBM Plex Mono, JetBrains Mono, Kiwi Maru, Londrina Solid, M PLUS 1 Code, Maple Mono, Oswald, Potta One, Protest Revolution, Reggae One, Rubik, Unbounded, Yuji Boku, Yusei Magic, Zen Kaku Gothic New.
 - Fonts under other terms: Departure Mono (MIT). Koma Hand is Short Stack (SIL Open Font License) cut into pixels.
 - The idea for koma: the [Miku Dating Sim GRUB theme](https://github.com/Thang1191/Miku-Dating-Sim-GRUB-Theme). None of its drawings are in here.
 - The names of the emoji: [gemoji](https://github.com/github/gemoji) by GitHub, MIT.

@@ -1,10 +1,10 @@
 # {{name}}, {{look}}. Made by aryshell from theme.json: change it there.
 [colors.primary]
-background = "{{bg}}"
+background = "{{term}}"
 foreground = "{{fg}}"
 [colors.cursor]
 cursor = "{{accText}}"
-text = "{{bg}}"
+text = "{{term}}"
 [colors.selection]
 background = "{{slab}}"
 text = "{{onSlab}}"

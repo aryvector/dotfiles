@@ -1,0 +1,93 @@
+{
+  "id": "coldboot",
+  "order": 15,
+  "face": "gaze",
+  "name": "cold boot",
+  "kanji": "雪",
+  "line": "an old desktop, frozen over",
+  "say": "Cold boot. The desktop of an old computer after a night of frost: pixel windows with striped titles, lavender folders, icicles on the bar, and the moon tells the hour.",
+  "changes": "the moon as a clock, striped title bars with snow on them, the Applications menu, icicles, thick folders, a message with an OK button",
+  "prints": "Cold pictures: snow, ice, blue hours. Where a moon stands free it becomes the clock, on the others the clock is a small window.",
+  "hangs": "on the whole screen, and it shines through the terminal",
+  "dark": {
+    "bg": "#16215c", "card": "#0c1444", "fg": "#eaf5ff", "muted": "#a6bbea", "line": "#4d63b8", "ghost": "#24337f", "deep": "#0c1444", "acc": "#8fd0ff",
+    "onAcc": "#0c1444", "edge": "#9fd0ff", "edgeOff": "#5f78ca", "rim": "#2b3b91", "rimHi": "#4a61bb", "pill": "#0c1444", "btn": "#1f2d74", "btnDark": "#111a4e",
+    "btnIn": "#3450a8", "btnInDark": "#22367f", "lit": "#a9dcff", "litFg": "#0c1444", "litSoft": "#22367f", "hot": "#ff8fb0", "pink": "#ff5f8f", "ice": "#86c3f5",
+    "ink": "#0c1444", "cursor": "#eaf5ff", "barA": "#4a61bb", "barB": "#26358a", "barC": "#1d2a72", "barD": "#16215c", "night": "yes"
+  },
+  "light": {
+    "bg": "#e2f1ff", "card": "#ffffff", "fg": "#17245a", "muted": "#4a5f9e", "line": "#86c3f5", "ghost": "#cfe6fb", "deep": "#cfe6fb", "acc": "#2f6bc9",
+    "onAcc": "#ffffff", "edge": "#17245a", "edgeOff": "#4e6bb0", "rim": "#bfe0ff", "rimHi": "#ffffff", "pill": "#f7fbff", "btn": "#f7fbff", "btnDark": "#bfe0ff",
+    "btnIn": "#bfe0ff", "btnInDark": "#86c3f5", "lit": "#17245a", "litFg": "#ffffff", "litSoft": "#bfe0ff", "hot": "#d5205c", "pink": "#ff5f8f", "ice": "#86c3f5",
+    "ink": "#17245a", "cursor": "#17245a", "barA": "#ffffff", "barB": "#eef7ff", "barC": "#d3e9ff", "barD": "#b9dcfb", "night": ""
+  },
+  "settings": {"head": "tab", "mark": "lit", "onMark": "litFg", "edge": "edge", "line": 2, "on": ["btnIn", "fg"], "cast": [8, 8, "ink"], "big": "mono", "size": 48, "bold": false, "caps": false},
+  "fonts": {"mono": "DotGothic16", "display": "DotGothic16", "files": ["fonts/DotGothic16-Regular.ttf"]},
+  "picture": "hiyuki.jpg",
+  "pictures": {
+    "hiyuki.jpg": {"eye": 0.134, "mid": 1564, "row": 193, "side": "right", "moon": [683, 558, 440], "gap": [10, 16]},
+    "lantern.jpg": {"eye": 0.246, "mid": 1485, "row": 354, "side": "right"},
+    "sanhua.jpg": {"eye": 0.258, "mid": 1144, "row": 372, "side": "right"},
+    "icefield.jpg": {"eye": 0.346, "mid": 899, "row": 498, "side": "right"},
+    "jingliu.jpg": {"eye": 0.318, "mid": 1375, "row": 458, "side": "right"},
+    "flute.jpg": {"eye": 0.183, "mid": 1699, "row": 264, "side": "right"},
+    "eula.jpg": {"eye": 0.19, "mid": 911, "row": 274, "side": "right"},
+    "shorekeeper.jpg": {"eye": 0.254, "mid": 1260, "row": 366, "side": "right"},
+    "changli.jpg": {"eye": 0.235, "mid": 1242, "row": 338, "side": "right"},
+    "crown.jpg": {"eye": 0.378, "mid": 1267, "row": 544, "side": "right"},
+    "aurora.jpg": {"eye": 0.485, "mid": 1280, "row": 698, "side": "right"},
+    "jinhsi.jpg": {"eye": 0.262, "mid": 1275, "row": 377, "side": "right"},
+    "raiden.jpg": {"eye": 0.307, "mid": 1275, "row": 442, "side": "right"},
+    "lotus.jpg": {"eye": 0.18, "mid": 1160, "row": 259, "side": "right"},
+    "acheron.jpg": {"eye": 0.163, "mid": 911, "row": 235, "side": "right"}
+  },
+  "eye": 193,
+  "mid": 1564,
+  "cut": 170,
+  "bar": {"edge": "top", "size": 46, "high": 46},
+  "hypr": true,
+  "widgets": ["clock", "icons", "machine", "today", "music", "snow"],
+  "cursors": {
+    "frost": ["frost", "a white arrow, blue with frost at the tip"],
+    "snow": ["snow", "a blue arrow, and snow lies on it"],
+    "icicle": ["icicle", "the arrow is an icicle; on a link it glints"],
+    "night": ["night", "a dark arrow with one star; on a link the star shines"],
+    "lavender": ["lavender", "a white arrow with a lavender edge; the hand is all lavender"]
+  },
+  "parts": {
+    "window": ["the desktops as small screens", "every workspace is a little monitor with its windows in it"],
+    "icons": ["thick icons", "things cut out of ice and lavender"],
+    "clock": ["the moon", "ticks around its rim and two splinters of ice"],
+    "cursor": ["ice arrow", "a plain pixel arrow with a blue edge; what loads is a growing crystal"],
+    "fetch": ["a snow crystal", "six arms out of pixels, and the machine beside it"]
+  },
+  "apps": {
+    "dark": {
+      "term": "#0c1b72", "bg": "#16215c", "card": "#0c1444", "page": "#0c1444", "side": "#16215c", "win": "#16215c", "list": "#0c1444", "line": "#3a4fa6", "edge": "#9fd0ff", "ghost": "#24337f",
+      "fg": "#f2f8ff", "muted": "#b9cbf7", "accText": "#8fe6ff", "slab": "#a9dcff", "onSlab": "#0c1444", "select": "#a9dcff", "onSelect": "#0c1444", "head": "#2b3b91", "onHead": "#eaf5ff",
+      "bar": "#2b3b91", "onBar": "#eaf5ff", "tabGround": "#16215c", "onTab": "#eaf5ff", "soft": "#d3e2fb", "cyan": "#a9dcff", "thing": "#6f88dc", "codeKey": "#ff9ab5", "codeText": "#ffe9b0", "codeNumber": "#ffd166",
+      "graphLow": "#86c3f5", "graphMid": "#8fe6ff", "graphHigh": "#ff9ab5", "codeCall": "#8fe6ff", "codeType": "#cfcdff", "codeNote": "#a6b8ea", "0": "#0c1444", "1": "#ffb0c6", "3": "#ffe08a", "4": "#a9ccff", "5": "#d6d4ff", "6": "#ff5f8f", "7": "#ffffff",
+      "10": "#86e0ff", "12": "#3a78d8", "13": "#22367f", "14": "#b6b4f2"
+    },
+    "light": {
+      "bg": "#e2f1ff", "card": "#ffffff", "page": "#ffffff", "side": "#e2f1ff", "win": "#e2f1ff", "list": "#ffffff", "line": "#86c3f5", "edge": "#17245a", "ghost": "#cfe6fb",
+      "fg": "#17245a", "muted": "#4a5f9e", "accText": "#2658ad", "slab": "#17245a", "onSlab": "#ffffff", "select": "#17245a", "onSelect": "#ffffff", "head": "#bfe0ff", "onHead": "#17245a",
+      "bar": "#bfe0ff", "onBar": "#17245a", "tabGround": "#e2f1ff", "onTab": "#17245a", "soft": "#34468a", "cyan": "#1f6a8c", "thing": "#17245a", "codeKey": "#c01850", "codeText": "#7a4a00", "codeNumber": "#a03c00",
+      "graphLow": "#86c3f5", "graphMid": "#3a78d8", "graphHigh": "#d5205c", "codeCall": "#2658ad", "codeType": "#5a48b0", "codeNote": "#5468a3", "0": "#17245a", "1": "#c01850", "3": "#7a5200", "4": "#2658ad", "5": "#5a48b0", "6": "#ff5f8f", "7": "#ffffff",
+      "10": "#86c3f5", "12": "#3a78d8", "13": "#bfe0ff", "14": "#b6b4f2"
+    },
+    "terminal": "dark",
+    "opacity": 0.79,
+    "mono": "Cold Boot Mono",
+    "size": 12,
+    "pad": 12,
+    "border": 2,
+    "tabs": "separator",
+    "tabLine": "top",
+    "prompt": "{#31}{path}{#}{git}{err} {#32}>{#} ",
+    "git": " {#90}{branch}{#}",
+    "error": " {#33}{status}{#}",
+    "syntax": {"keyword": "codeKey", "string": "codeText", "number": "codeNumber", "function": "codeCall", "type": "codeType", "comment": "codeNote"},
+    "files": {"view": "icons", "icon": 80, "size": 12, "mark": "fill"}
+  }
+}

@@ -39,8 +39,8 @@ hl.bind("XF86MonBrightnessUp", with("brightnessctl", "-q set 5%+"), { locked = t
 hl.bind("XF86MonBrightnessDown", with("brightnessctl", "-q -n2 set 5%-"), { locked = true, repeating = true, description = "darker" })
 -- Print, or Super+Shift+S as on Windows: a part of the screen, or all of it with a click.
 local screenshot = "'" .. (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/../bin/aryshell' screenshot"
-hl.bind("Print", hl.dsp.exec_cmd(screenshot), { description = "screenshot: draw a box or click" })
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(screenshot), { description = "screenshot: draw a box or click" })
+hl.bind("Print", hl.dsp.exec_cmd(screenshot), { description = "screenshot: an area, a window or the screen" })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(screenshot), { description = "screenshot: an area, a window or the screen" })
 
 -- aryshell:begin
 require("aryshell.init")

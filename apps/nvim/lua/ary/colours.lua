@@ -74,13 +74,21 @@ function M.paint()
   for name, value in pairs(groups(M.now)) do vim.api.nvim_set_hl(0, name, value) end
   vim.api.nvim_exec_autocmds('User', { pattern = 'AryColours' })
   vim.cmd 'redraw!'
+  M.margin()
+end
+
+-- What is left of the window under the last line has the ground of the terminal, which can be dark beside a light editor.
+function M.margin()
+  if vim.env.KITTY_WINDOW_ID and #vim.api.nvim_list_uis() > 0 then vim.api.nvim_ui_send('\27]11;' .. M.now.bg .. '\7') end
 end
 
 function M.setup()
   M.paint()
+  vim.api.nvim_create_autocmd('UIEnter', { callback = M.margin })
+  vim.api.nvim_create_autocmd('VimLeavePre', { callback = function() if vim.env.KITTY_WINDOW_ID then vim.api.nvim_ui_send '\27]111\7' end end })
   local watch, wait = vim.uv.new_fs_event(), vim.uv.new_timer()
   -- `current` is put in place as a link with a new name: a moment later everything it leads to is there.
-  watch:start(data, {}, function(_, name) if name == 'current' then wait:start(30, 0, vim.schedule_wrap(M.paint)) end end)
+  watch:start(data, {}, function(_, name) if name == 'current' then wait:start(30, 0, vim.schedule_wrap(M.paint)); vim.defer_fn(M.margin, 1000) end end)   -- kitty reads its colours again meanwhile
 end
 
 return M

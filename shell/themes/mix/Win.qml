@@ -12,7 +12,7 @@ Item {
     property string icon: "list"
     property bool active: false
     property bool paper: false
-    property bool bare: false              // the body is somebody else's: only the strip and the glow
+    property bool bare: false              // the body is somebody else's: only the glow
     property color body: c.bg
     property var buttons: []               // [[sign, function], …]
     property real heart: 1
@@ -40,6 +40,7 @@ Item {
     // Cut off, not squeezed, where the window is too narrow for all of it.
     Item {
         id: strip
+        visible: !root.bare
         width: root.width; height: 34
         clip: true
         Box { width: 34; color: root.active && !root.day ? root.c.lit : root.fill; Sign { visible: !root.key; anchors.centerIn: parent; name: root.key ? "" : root.icon; ink: root.ink } Mono { visible: root.key; t: root.t; anchors.centerIn: parent; text: root.key; color: root.active ? root.ink : root.c.fg } }

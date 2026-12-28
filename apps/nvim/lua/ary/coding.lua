@@ -259,6 +259,43 @@ function M.margin()
   end)
 end
 --- Errors in a shader, from glslangValidator. The end of the name says which kind it is.
+--- A message too long for the end of its line stands whole below it, while the cursor rests there.
+-- Not virtual_lines of Neovim: these wait for CursorHold, which does not come while typing, and here one is always typing.
+local whole, wait, shown = api.nvim_create_namespace 'ary.whole', vim.uv.new_timer(), nil
+local function wrapped(text, width)
+  local lines, line = {}, ''
+  for word in text:gmatch '%S+' do
+    if line ~= '' and fn.strdisplaywidth(line .. ' ' .. word) > width then lines[#lines + 1] = line; line = '' end
+    line = line == '' and word or line .. ' ' .. word
+    while fn.strdisplaywidth(line) > width do local n = math.max(1, #fn.strcharpart(line, 0, width)); lines[#lines + 1] = line:sub(1, n); line = line:sub(n + 1) end
+  end
+  if line ~= '' then lines[#lines + 1] = line end
+  return lines
+end
+local function hide_whole() if shown and api.nvim_buf_is_valid(shown.buf) then api.nvim_buf_clear_namespace(shown.buf, whole, 0, -1) end; shown = nil end
+local function show_whole()
+  hide_whole()
+  local buf, row = api.nvim_get_current_buf(), api.nvim_win_get_cursor(0)[1] - 1
+  if vim.b[buf].ary then return end
+  local info, left = fn.getwininfo(api.nvim_get_current_win())[1], fn.winsaveview().leftcol
+  local width = info.width - info.textoff
+  local free = width - (fn.virtcol { row + 1, '$' } - 1 - left) - 3
+  local indent = math.min(math.max(0, fn.indent(row + 1) - left), math.floor(width / 2))
+  local below = {}
+  local all = vim.diagnostic.get(buf, { lnum = row }); table.sort(all, function(a, b) return a.severity < b.severity end)
+  for _, d in ipairs(all) do
+    if fn.strdisplaywidth((d.message:gsub('\n.*', ''))) > free then
+      local colour = 'Diagnostic' .. ({ 'Error', 'Warn', 'Info', 'Hint' })[d.severity]
+      for part in d.message:gmatch '[^\n]+' do for _, l in ipairs(wrapped(part, width - indent - 1)) do below[#below + 1] = { { (' '):rep(indent) }, { l, colour } } end end
+    end
+  end
+  if #below > 0 then api.nvim_buf_set_extmark(buf, whole, row, 0, { virt_lines = below }); shown = { buf = buf, row = row } end
+end
+local function rested()
+  if shown and (shown.buf ~= api.nvim_get_current_buf() or shown.row ~= api.nvim_win_get_cursor(0)[1] - 1) then hide_whole() end
+  wait:start(300, 0, vim.schedule_wrap(show_whole))
+end
+
 local STAGES = { vert = true, tesc = true, tese = true, geom = true, frag = true, comp = true, mesh = true, task = true, rgen = true, rint = true, rahit = true, rchit = true, rmiss = true, rcall = true }
 local shaders = api.nvim_create_namespace 'ary.shader'
 local function shader(buf)
@@ -289,9 +326,13 @@ function M.setup()
     if cmd then vim.lsp.config(s[1], { cmd = cmd, filetypes = s[3], root_markers = s[4], settings = s[5], init_options = (s[1] == 'json' or s[1] == 'css' or s[1] == 'html') and { provideFormatter = true } or nil }); vim.lsp.enable(s[1]) end
   end
   vim.lsp.log.set_level 'off'
-  vim.filetype.add { extension = { cl = 'opencl' } }
+  vim.filetype.add { extension = { cl = 'opencl', mesh = 'glsl', task = 'glsl',
+    -- the plan of an RPM package has a Name, any other .spec is a list of words
+    spec = function(_, buf) for _, l in ipairs(api.nvim_buf_get_lines(buf, 0, 200, false)) do if l:find '^Name:' then return 'spec' end end; return 'jproperties' end } }
   on({ 'FileType', 'BufWritePost' }, function(e) if vim.bo[e.buf].filetype == 'glsl' then shader(e.buf) end end)
   vim.diagnostic.config { virtual_text = { spacing = 3, prefix = '', format = function(d) return (d.message:gsub('\n.*', '')) end }, signs = false, underline = true, update_in_insert = true, severity_sort = true }
+
+  on({ 'CursorMoved', 'CursorMovedI', 'BufEnter', 'DiagnosticChanged', 'WinResized' }, rested)
 
   -- Suggestions: from the language server first, then words of the open files.
   vim.o.autocompletedelay = 60

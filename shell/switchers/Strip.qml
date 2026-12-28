@@ -32,7 +32,7 @@ Row {
         opacity: on || over.hovered ? 1 : 0.78
         Rectangle { anchors { fill: parent; margins: -4 } z: 1; visible: tile.on; radius: root.radius ? root.radius + 4 : 0; color: "transparent"; border { width: 4; color: root.accent } }
         HoverHandler { id: over }
-        TapHandler { onTapped: tile.picked(); onDoubleTapped: Switch.apply(false) }
+        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: tile.picked(); onDoubleTapped: Switch.apply(false) }      // the click is its own, not also that of a card behind it
     }
 
     Column {
@@ -100,7 +100,7 @@ Row {
                 radius: root.radius
                 color: on ? root.ink : root.field
                 Text { anchors.centerIn: parent; text: choice.modelData; color: choice.on ? root.blank : root.ink; font { family: root.family; pixelSize: Math.round(root.tile * 0.2); weight: Font.Medium } }
-                TapHandler { onTapped: Switch.setLight(choice.index) }
+                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: Switch.setLight(choice.index) }
             }
         }
         Label { text: Switch.draft.sun ? "by the sun" : "" }

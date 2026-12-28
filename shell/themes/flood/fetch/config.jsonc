@@ -1,0 +1,33 @@
+// flood: something with two ringed eyes stands in the light, half a letter for each square, and the machine beside it.
+// Colours are palette slots only (see ../theme.json, apps): 30 black, 92 94 95 the flood from its light to its corners, 96 the eyes,
+// 31 names, 33 what is marked.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 1, "left": 2, "right": 4 } },
+  "display": {
+    "separator": " ",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "key": { "width": 9 },
+    "color": { "keys": "1;31", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 0 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num"], "ndigits": 0, "spaceBeforeUnit": "always", "color": { "green": "33", "yellow": "33", "red": "31" } }
+  },
+  "modules": [
+    "break",
+    "break",
+    { "type": "title", "format": "{#1;33}{user-name}{#} stands in {#1;33}{host-name}{#}" },
+    "break",
+    { "type": "os", "key": "os", "format": "{name}" },
+    { "type": "kernel", "key": "kernel", "format": "{sysname} {release}" },
+    { "type": "shell", "key": "shell", "format": "{pretty-name} {version}" },
+    { "type": "custom", "key": "desk", "format": "aryshell, flood" },
+    { "type": "wm", "key": "windows", "format": "{pretty-name} {version}" },
+    { "type": "cpu", "key": "cpu", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "gpu", "key": "gpu", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "uptime", "key": "up", "format": "{formatted}" },
+    { "type": "memory", "key": "memory", "format": "{used} of {total}" },
+    { "type": "disk", "key": "disk", "folders": "/", "format": "{size-percentage}" }
+  ]
+}

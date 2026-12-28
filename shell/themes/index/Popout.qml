@@ -10,7 +10,9 @@ PanelWindow {
     required property var s
     required property var bar          // the window of the bar
     property bool below: false         // it stands on the taskbar
+    property bool under: false         // the item is above it: the name of a window
     property real middle: 0            // where the item is, in units
+    property real down: 42             // and where this begins
     property real wide: 340
     property alias crumbs: frame.crumbs
     property alias note: frame.note
@@ -28,7 +30,8 @@ PanelWindow {
     }
     function toggle(item) {
         if (visible) return visible = false;
-        middle = item.mapToItem(null, item.width / 2, 0).x / unit;
+        middle = item.mapToItem(null, item.width / 2, 0).x / unit + (under ? wide / 2 : 0);
+        if (under) down = Math.min(item.mapToItem(null, 0, item.height).y, root.screen.height - implicitHeight) / unit;
         visible = true;
     }
 
@@ -37,7 +40,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: !below; bottom: below; left: true }
-    margins { top: 42 * unit; bottom: 45 * unit; left: Math.max(14, Math.min(room - wide - 34, middle - wide / 2 - 10)) * unit }
+    margins { top: down * unit; bottom: 45 * unit; left: Math.max(14, Math.min(room - wide - 34, middle - wide / 2 - 10)) * unit }
     implicitWidth: (wide + 20) * unit
     implicitHeight: Math.min(frame.height + 20, 1440 - 118) * unit
     WlrLayershell.layer: WlrLayer.Top

@@ -7,10 +7,10 @@
 #   ./install.sh --uninstall            take back what it did and restore the backups
 #   ./install.sh --login                the login screen looks like your theme too; --login-off brings back the old one
 #
-#   --themes menu,ink                   which themes; the first one is the one that is on [all]
+#   --themes menu,inari                   which themes; the first one is the one that is on [all]
 #   --weather "Oslo"                    the town for the weather, or off [off]
 #   --lyrics yes|no                   the words of the song that plays: lrclib.net gets its title and artist [no]
-#   --wallpapers all|original|own       all that come with the themes, only the original ones, or none [all]
+#   --wallpapers all|own                all that come with the themes, or none [all]
 #   --switch-on yes|no                  switch the desktop over at the end
 #                                       [yes in a running Hyprland with a Lua config, or when there is no config yet]
 set -euo pipefail
@@ -48,7 +48,7 @@ while (($#)); do
   esac
   shift
 done
-[[ $wallpapers =~ ^(all|original|own|)$ ]] || die "--wallpapers all, original or own"
+[[ $wallpapers =~ ^(all|own|)$ ]] || die "--wallpapers all or own"
 [[ $lyrics =~ ^(yes|no|)$ ]] || die "--lyrics yes or no"
 [[ $switch =~ ^(yes|no|)$ ]] || die "--switch-on yes or no"
 ((EUID)) || die "Please run this as yourself, not as root. Only pacman needs the password, and sudo asks for it then."
@@ -246,10 +246,9 @@ if [[ ! $uninstall ]]; then
   fi
   if [[ ! $wallpapers && $ask ]]; then
     title "Wallpapers"
-    line "all: every picture that comes with your themes"
-    line "original: only those made for aryshell. The others are by other artists"
+    line "all: every picture that comes with your themes. They are by other artists"
     line "own: none. You put your own into $data/<theme>/"
-    until question "Which" all; [[ $reply =~ ^(all|original|own)$ ]]; do :; done
+    until question "Which" all; [[ $reply =~ ^(all|own)$ ]]; do :; done
     wallpapers=$reply
   fi
   : "${wallpapers:=all}"
@@ -292,15 +291,13 @@ program_folders() {
 
 # The switcher shows the preview of a theme that was never on, so those come for all themes. Null after each name.
 wanted_pictures() {
-  local theme set
+  local theme
   [[ $wallpapers != own && -d $repo/wallpapers ]] || return 0
   for theme in "${picked[@]}"; do
-    for set in original others; do
-      [[ $set == original || $wallpapers == all ]] && [[ -d $repo/wallpapers/$set/$theme ]] || continue
-      find "$repo/wallpapers/$set/$theme" -type f ! -name 'preview.*' \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.webp' \) -print0 | sort -z
-    done
+    [[ -d $repo/wallpapers/others/$theme ]] || continue
+    find "$repo/wallpapers/others/$theme" -type f ! -name 'preview.*' \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.webp' \) -print0 | sort -z
   done
-  [[ $wallpapers != all ]] || find "$repo/wallpapers/others" -mindepth 2 -maxdepth 2 -name preview.jpg -print0 | sort -z
+  find "$repo/wallpapers/others" -mindepth 2 -maxdepth 2 -name preview.jpg -print0 | sort -z
 }
 pictures() {
   local from to theme previews=0

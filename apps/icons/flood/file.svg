@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M9 5L30 4L40 14L39 44L8 43Z" fill="{{paper}}" stroke="{{foldInk}}" stroke-width="2.500" stroke-linejoin="miter"/><path d="M30 4V14H40Z" fill="{{fold}}" stroke="{{foldInk}}" stroke-width="2.500" stroke-linejoin="miter"/><g fill="{{paperInk}}"><!-- sign --></g></svg>

@@ -4,7 +4,7 @@
   "name": "samurai", "kanji": "侍",
   "line": "the hour in slabs, and a sword that cuts it",
   "say": "She stands in front of the time. Papers hang on a red cord, the flame beside her knows how hard the machine works, and the sword leaves its scabbard as far as it is loud.",
-  "changes": "cut slabs, brush strokes round the window in use, a sword for the volume, folded papers for the password, fox ear and paw",
+  "changes": "cut slabs, a sword above every window and one for the volume, folded papers for the password, fox ear and paw",
   "dark": {
     "bg": "#080607", "card": "#121011", "fg": "#fdfcf8", "muted": "#b1acaa", "line": "#3b3637", "ghost": "#1f1b1c",
     "acc": "#f9523a", "deep": "#c92a14", "accText": "#f9523a", "slab": "#f9523a", "onSlab": "#190402",
@@ -22,7 +22,7 @@
   "settings": { "head": "wedge", "mark": "acc", "onMark": "#190402", "edge": "acc", "line": 3, "on": ["acc", "#190402"], "cast": [10, 10, "deep"], "size": 52, "names": "display", "nameSize": 24, "lean": 0.2 },
   "fonts": { "mono": "JetBrains Mono", "display": "Anton", "number": "Reggae One", "kanji": "Noto Sans CJK JP", "files": ["fonts/Anton-Regular.ttf", "fonts/ReggaeOne-Regular.ttf"] },
   "picture": "figure.png",
-  "pictures": { "figure.png": { "eye": 0.36 }, "miyabi.png": { "eye": 0.306, "row": 440, "at": 1010, "face": 782 }, "emma.png": { "eye": 0.354, "row": 510, "at": 790, "face": 1155, "low": true }, "musashi.png": { "eye": 0.431, "row": 620, "at": 1140, "face": 690, "low": true }, "selene.png": { "eye": 0.319, "row": 460, "at": 1240, "face": 810, "low": true }, "saito.png": { "eye": 0.24, "row": 345, "at": 935, "face": 865, "low": true } },
+  "pictures": { "figure.png": { "eye": 0.36 }, "miyabi.png": { "eye": 0.306, "row": 440, "at": 1010, "face": 782 }, "emma.png": { "eye": 0.354, "row": 510, "at": 790, "face": 1155, "low": true }, "musashi.png": { "eye": 0.431, "row": 620, "at": 1140, "face": 690, "low": true }, "selene.png": { "eye": 0.319, "row": 460, "at": 1240, "face": 810, "low": true }, "saito.png": { "eye": 0.24, "row": 345, "at": 935, "face": 865, "low": true }, "shion.png": { "eye": 0.233, "row": 335, "at": 940, "face": 916, "low": true }, "wolf.png": { "eye": 0.224, "row": 323, "at": 1170, "face": 729, "low": true }, "iori.png": { "eye": 0.182, "row": 262, "at": 925, "face": 1163, "low": true }, "yisang.png": { "eye": 0.164, "row": 236, "at": 680, "face": 1279, "low": true }, "faust.png": { "eye": 0.274, "row": 395, "at": 1195, "face": 795, "low": true } },
   "prints": "A figure cut out of her picture: flat dark tones, an ink edge, one red.",
   "hangs": "in front of the time. Any other picture fills the ground behind it",
   "eye": 612, "mid": 1832, "cut": 1500,
@@ -38,7 +38,7 @@
     "fetch": ["the flame", "the spirit beside your computer"]
   },
   "cursors": {
-    "katana": ["katana", "her sword in black steel, with a red grip and a ribbon"],
+    "katana": ["katana", "she, small, her katana in its sheath; on a link she draws and cuts once"],
     "one-cut": ["one cut", "cut once like the hour, the edge still glows"],
     "streamer": ["paper streamer", "its tail is the folded paper that hangs from her sword"],
     "cape": ["cape", "teal cloth with the yellow lining, caught by the wind"],

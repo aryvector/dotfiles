@@ -1,0 +1,2 @@
+{"high": 50, "size": 32, "line": 37, "cap": 48, "row": [["piece1", 166], ["piece2", 164], ["tile", 46], ["grow", 46], ["close", 46]],
+ "looks": {"light": {"#26357f": "#f7fbff", "#3f55b4": "#ffffff", "#5f78ca": "#17245a", "#a9dcff": "#17245a", "#070c30": "#86c3f5", "#6a4a9c": "#d9c2ee", "#b2508f": "#f2a9cd", "#ffb3c8": "#ff8fb0", "#86c3f5": "#5fa6e0"}}}

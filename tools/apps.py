@@ -25,7 +25,7 @@ config = Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config')
 share = data.parent
 state = Path(os.environ.get('XDG_STATE_HOME') or home / '.local/state') / 'aryshell'
 run = Path(os.environ.get('XDG_RUNTIME_DIR') or state) / 'aryshell'
-CURSOR_SIZE = 32
+CURSOR_SIZE = 24
 PARTS = ('cursor', 'icons', 'fetch')
 EDITORS = (('Code - OSS', '.vscode-oss'), ('VSCodium', '.vscode-oss'), ('Code', '.vscode'))
 NOCTALIAS = [config / f for f in ('kitty/kitty.conf', 'btop/btop.conf', 'alacritty/alacritty.toml', 'gtk-3.0/gtk.css', 'gtk-4.0/gtk.css', 'qt6ct/qt6ct.conf', 'kdeglobals')]
@@ -199,9 +199,10 @@ def own_links():
             yield share / f'themes/aryshell-{t}-{l}', data / f'gen/{t}-{l}/gtk-theme'
 
 def letters():
-    """The letters of code, and those of menus and buttons: fonts.mono of the theme, and apps.ui where it wants others there."""
+    """The letters of code, those of menus and buttons, and their size: fonts.mono of the theme, or apps.mono, apps.ui and apps.size."""
     t = next(t for t in render.themes() if t['id'] == theme()); mono = t.get('fonts', {}).get('mono', 'JetBrains Mono')
-    return mono, t.get('apps', {}).get('ui', mono)
+    own = t.get('apps', {})
+    return own.get('mono', mono), own.get('ui', mono), own.get('size', 10)
 
 @contextlib.contextmanager
 def fonts_change():
@@ -222,7 +223,7 @@ def settle():
             if str(path) not in now['links']: now['links'].append(str(path)); save()
             link(path, target)
     here = data / 'current'
-    mono, ui = letters()
+    mono, ui, size = letters()
     if (config / 'kitty').is_dir(): block(config / 'kitty/kitty.conf', f'include {here}/kitty.conf')
     if (config / 'fish').is_dir(): block(config / 'fish/config.fish', f'source "{data}/aryshell.fish"')
     if shutil.which('btop') and (config / 'btop/btop.conf').is_file():
@@ -249,7 +250,7 @@ def settle():
     icon = f'aryshell-{part("icons")}-{look()}'
     if shutil.which('qt6ct') or (config / 'qt6ct').is_dir():
         keys(config / 'qt6ct/qt6ct.conf', {('Appearance', 'color_scheme_path'): here / 'qt.conf', ('Appearance', 'custom_palette'): 'true', ('Appearance', 'icon_theme'): icon,
-                                           ('Interface', 'stylesheets'): here / 'qt.qss', **{('Fonts', k): f'"{family},10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"' for k, family in (('general', ui), ('fixed', mono))}})
+                                           ('Interface', 'stylesheets'): here / 'qt.qss', **{('Fonts', k): f'"{family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"' for k, family in (('general', ui), ('fixed', mono))}})
     kde, section = {('Icons', 'Theme'): icon}, ''
     for line in (here / 'kde.colors').read_text().split('\n'):
         if line.startswith('['): section = line
@@ -444,7 +445,7 @@ def show():
     setting('cursor-theme', cursor())
     setting('cursor-size', CURSOR_SIZE)
     setting('color-scheme', f'prefer-{tone()}')
-    setting('font-name', f'{letters()[1]} 10')   # GTK, and with it the menus of Brave and Code
+    setting('font-name', '{1} {2}'.format(*letters()))   # GTK, and with it the menus of Brave and Code
     if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'): quiet('hyprctl', 'setcursor', cursor(), str(CURSOR_SIZE))
     refresh()
     plain_editor()

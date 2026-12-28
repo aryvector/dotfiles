@@ -1,5 +1,6 @@
--- Windows are ink panels: a heavy edge, gutters between them, and room above each for the caption tab that Desktop.qml
--- pins there. Floating ones have the edge in the spot colour and lie on a flat block of ink.
+-- Windows are ink panels: a heavy edge, gutters between them, and room above each for the strip that Frames.qml
+-- draws there. Floating ones have the edge in the spot colour and lie on a flat block of ink.
+local config = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/"
 local state = os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state"
 local file = io.open(state .. "/aryshell/state.json")
 local light = file and file:read("a"):match('"look"%s*:%s*"light"') ~= nil
@@ -9,8 +10,9 @@ local ink, rest = light and "rgb(1a1a1a)" or "rgb(e8e6df)", light and "rgb(8a877
 hl.config({
   general = {
     border_size = 4,
-    gaps_in = { top = 30, right = 5, bottom = 5, left = 5 },
-    gaps_out = { top = 33, right = 10, bottom = 10, left = 10 },
+    -- 44 above a window are its strip, and 4 are air.
+    gaps_in = { top = 43, right = 5, bottom = 5, left = 5 },
+    gaps_out = { top = 48, right = 10, bottom = 10, left = 10 },
     col = { active_border = ink, inactive_border = rest },
   },
   decoration = {
@@ -23,16 +25,13 @@ hl.config({
 })
 hl.window_rule({ match = { float = false }, no_shadow = true })
 hl.window_rule({ match = { float = true }, border_size = 5, border_color = "rgb(c6ff00) " .. rest })
--- The strip of the plugin hyprbars, for floating windows only. Its names are errors while it is not loaded.
-if hl.plugin and hl.plugin.hyprbars then
-  hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
-  hl.config({ plugin = { hyprbars = {
-    bar_height = 30, bar_color = "rgb(c6ff00)", ["col.text"] = "rgb(0e0e0e)", bar_text_size = 16, bar_text_font = "JetBrains Mono", bar_text_weight = "bold",
-    bar_text_align = "left", bar_padding = 14, bar_part_of_window = true, bar_precedence_over_border = true,
-  } } })
-  dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return name .. (title ~= "" and " · " .. title or "") .. " · floating" end)
-  hl.plugin.hyprbars.add_button({ bg_color = "rgb(0e0e0e)", fg_color = "rgb(c6ff00)", size = 24, icon = "×", action = "hyprctl -q dispatch 'hl.dsp.window.close()'" })
-end
+dofile(config .. "strip.lua").dress("manga", {
+  bar = "rgb(e8e6df)", ink = "rgb(0e0e0e)", rest = "rgb(9c9a93)", off = "rgb(33322f)", font = "Yusei Magic",
+  words = function(name, title) return name .. (title ~= "" and " · " .. title or "") end,
+})
+
+-- Where the tiled windows are, for Frames.qml.
+dofile(config .. "frames.lua")(4)
 
 -- Hyprland does not say when a window changes its size, so look after everything that can do it, and tell the shell only
 -- when something has changed. Letting go of Super comes after a resize with the mouse.

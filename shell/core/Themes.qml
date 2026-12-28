@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../flood.js" as Flood
 
 // The themes, and the change from one to another. A Part is one piece of a theme on the screen. On a change every Part
 // makes the new piece beside the old one, unseen; only when all are there they take the place of the old ones together.
@@ -41,10 +42,13 @@ Singleton {
     // The same with its folders: what every part gets as `t`. One set of icons everywhere, also in a part from another theme.
     property var dressed: ({})
     function of(id) {
-        const icons = source("icons", now) ?? "menu", key = id + " " + icons;
-        if (!dressed[key]) dressed[key] = Object.assign({}, json(id), { dir: folder + id + "/", icons: folder + icons + "/icons/" });
+        const icons = source("icons", now) ?? "menu", hung = flooded(now, id), key = [id, icons, hung].join(" ");
+        if (!dressed[key]) dressed[key] = Object.assign({}, Flood.dress(json(id), hung), { dir: folder + id + "/", icons: folder + icons + "/icons/" });
         return dressed[key];
     }
+
+    // The picture, for a theme that takes its colours from it.
+    function flooded(choice, id) { return json(id)?.floods ? choice.wallpaper[id] ?? "" : "" }
 
     // The theme that a mixable part comes from, null when nobody has it.
     function source(part, choice) {
@@ -110,9 +114,10 @@ Singleton {
         patience.stop();
         const before = now;
         now = next;
-        for (const part of parts) part.show();
+        // A desktop that gets its size can let go of its clock while the others are shown.
+        for (const part of parts) if (parts.includes(part)) part.show();
         // What Hyprland draws for a theme stands in its hypr.lua, which hypr/init.lua runs.
-        frames.running = (before.theme !== now.theme || before.look !== now.look) && !!(json(before.theme).hypr || json(now.theme).hypr);
+        frames.running = (before.theme !== now.theme || before.look !== now.look || flooded(before, now.theme) !== flooded(now, now.theme)) && !!(json(before.theme).hypr || json(now.theme).hypr);
         next = null;
         if (!frames.running) done();
     }

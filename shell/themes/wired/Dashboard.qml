@@ -347,7 +347,7 @@ PanelWindow {
             }
             // ---- the focus
             Sheet {
-                id: focus
+                id: pomo
                 part: "f"
                 y: days.y + days.height + root.gap; height: root.tall - y
                 Part { name: "f"; text: "focus"; more: Pomodoro.running ? "until " + Settings.time(new Date(Date.now() + Pomodoro.left * 1000)) : Pomodoro.begun ? "waits" : Pomodoro.today + " today"; calm: !Pomodoro.running }

@@ -21,15 +21,6 @@ Item {
     HoverHandler { id: hover }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    // For a window: what a right click on its name offers.
-    function ask(item, w) {
-        const same = offer.w === w && offer.visible;
-        offer.visible = false;
-        if (same || !w) return;
-        offer.w = w;
-        offer.toggle(item);
-    }
-
     // Quickshell asks for the state of a window only when it opens.
     Connections {
         target: Hyprland
@@ -144,7 +135,7 @@ Item {
             visible: (!!root.front || Command.open) && room > 60
             spacing: 10
             TapHandler { enabled: !Command.open; acceptedButtons: Qt.MiddleButton; onTapped: Windows.close(root.front) }
-            TapHandler { enabled: !Command.open; acceptedButtons: Qt.RightButton; onTapped: root.ask(titled, root.front) }
+            TapHandler { enabled: !Command.open; acceptedButtons: Qt.RightButton; onTapped: offer.ask(root.front, titled) }
             Anton { id: app; t: root.t; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 240, titled.room); text: Command.open ? "command" : root.front ? Apps.of(root.front).name : ""; color: root.c.fg; font { pixelSize: 21; letterSpacing: 0.6; capitalization: Font.AllUppercase } }
             Mono { t: root.t; height: 42; visible: text && width > 30; text: Command.open || !root.front ? "" : Apps.title(root.front); width: Math.min(implicitWidth, titled.room - app.width - 10); color: root.c.muted; font.pixelSize: 15 }
         }
@@ -241,21 +232,7 @@ Item {
             onLoaded: item.done.connect(() => trayMenu.visible = false)
         }
     }
-    Popout {
-        id: offer
-        property var w: null
-        t: root.t; c: root.c; light: root.light
-        bar: root.bar
-        wide: 340
-        name: w ? Apps.of(w).name : ""
-        Column {
-            width: parent.width
-            Repeater {
-                model: Windows.choices(offer.w)
-                Pick { required property var modelData; t: Object.assign({}, root.t, { dark: root.c }); text: modelData.name; onClicked: { const run = modelData.run; offer.visible = false; run() } }
-            }
-        }
-    }
+    Choices { id: offer; t: root.t; c: root.c; light: root.light; bar: root.bar }
     Popout {
         id: list
         t: root.t; c: root.c; light: root.light

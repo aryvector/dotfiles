@@ -27,8 +27,8 @@
   "bar": { "edge": "bottom", "size": 64, "zone": 58, "high": 46 },
   "widgets": ["clock", "weather", "todo", "workspaces", "music", "system"],
   "cursors": {
-    "slipped-dagger": ["slipped dagger", "a long dagger that slips in bands like the tape; on a link it rips apart and shows red"],
-    "cursed-nail": ["cursed nail", "old iron through a paper charm; on a link the charm burns"]
+    "double-image": ["double image", "the red ghost of a bad tape behind it; on a link the picture slips"],
+    "red-paper": ["red paper", "an arrow torn out of red paper; on a link it rips in two"]
   },
   "parts": {
     "window": ["between her eyes", "the bands draw apart, the chosen window comes between"],

@@ -9,8 +9,8 @@ import qs.services
 import "kit.js" as Kit
 import "skin.js" as Skin
 
-// The hour stands behind her in slabs, the sword lies in front and cuts it. With windows only the black is left, and four
-// strokes of a brush in the gap round the one in use.
+// The hour stands behind her in slabs, the sword lies in front and cuts it. With windows only the black is left, and a
+// sword above each tiled one.
 PanelWindow {
     id: root
     required property var t
@@ -27,7 +27,6 @@ PanelWindow {
     readonly property bool between: Busy.beside !== "" && Busy.beside === modelData?.name && width >= 1.33 * height      // the launcher on her left, control on her right
     readonly property bool aside: between || Busy.sheet === "config" && Busy.sheetScreen === modelData?.name
     property var frames: ({})               // address: { x, y, w, h }, the tiled windows
-    readonly property var front: frames[Windows.front?.address] ?? null
 
     screen: modelData
     anchors { left: true; right: true; top: true; bottom: true }
@@ -67,18 +66,16 @@ PanelWindow {
         }
     }
 
-    // ---- with windows: a thin line round each, the strokes round the one in use
+    // ---- with windows: a sword above each tiled one
     Repeater {
-        model: root.shown ? [] : Object.values(root.frames).filter(at => at !== root.front)
-        Rectangle { required property var modelData; x: modelData.x - 6; y: modelData.y - 6; width: modelData.w + 12; height: modelData.h + 12; color: "transparent"; border { width: 2; color: root.s.line } }
-    }
-    Draw {
-        readonly property var at: root.front ?? { x: 0, y: 0, w: 100, h: 100 }
-        visible: !root.shown && !!root.front
-        x: at.x; y: at.y; width: at.w; height: at.h
-        pad: 40
-        on: [at, visible]
-        draw: (c, w, h) => { if (visible) Kit.strokes(c, 0, 0, w, h, 11) }
+        model: ScriptModel { values: root.shown ? [] : Object.keys(root.frames) }
+        Title {
+            required property string modelData
+            readonly property var at: root.frames[modelData] ?? { x: 0, y: 0, w: 0, h: 0 }
+            s: root.s
+            w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
+            x: at.x; y: at.y - height; width: at.w
+        }
     }
 
     // ---- without: the picture
@@ -115,13 +112,14 @@ PanelWindow {
             visible: !root.own || !!root.hero
             // The files of the others end at the edges of the screen, so they only move sideways, and not further than control, which is cut at its foot, hides.
             readonly property real big: sheet.tall ? 1.25 : sheet.height / 1440      // upright: below the cards
+            readonly property real drop: sheet.tall && root.hero ? Math.max(0, 575 - root.hero.row) : 0      // upright: her head below the cards
             function stand(it) {
                 if (sheet.tall) return Math.max(1600 - 2560 * big, Math.min(0, 800 - it.face * big));
                 const rest = sheet.width - (2560 - it.at) * big;
                 const face = it.face * big, most = rest - 350;
                 return root.between ? Math.max(most, 1610 + sheet.far * 0.6 - face) : root.aside ? Math.max(most, Math.min(rest, 1450 + sheet.far * 0.6 - face)) : rest;
             }
-            x: root.hero ? stand(root.hero) : (root.between ? 560 : root.aside ? 735 : 804) + sheet.far * (root.aside ? 0.6 : 1); y: root.hero ? sheet.height - 1440 * big : (root.aside ? 76 : 44) + sheet.low
+            x: root.hero ? stand(root.hero) : (root.between ? 560 : root.aside ? 735 : 804) + sheet.far * (root.aside ? 0.6 : 1); y: root.hero ? sheet.height - (1440 - drop) * big : (root.aside ? 76 : 44) + sheet.low
             scale: root.hero ? big : root.aside ? 0.62 / 0.7 : 1
             transformOrigin: Item.TopLeft
             Behavior on scale { enabled: Look.motion === "full"; NumberAnimation { duration: 160; easing.type: Easing.OutQuint } }
@@ -134,7 +132,7 @@ PanelWindow {
                 // Upright the top of the file is on the screen: there it fades.
                 layer { enabled: sheet.tall && !!root.hero; effect: MultiEffect { maskEnabled: true; maskSource: fade; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
             }
-            Rectangle { id: fade; visible: false; width: 2560; height: 1440; layer.enabled: sheet.tall && !!root.hero; gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 0.24; color: "white" } } }
+            Rectangle { id: fade; visible: false; width: 2560; height: 1440; layer.enabled: sheet.tall && !!root.hero; gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: Math.max(0.01, 0.24 - her.drop / 1440); color: "white" } } }
             // Without the pictures only the sword is there, before a moon.
             Loader {
                 id: moon

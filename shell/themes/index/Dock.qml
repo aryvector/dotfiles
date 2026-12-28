@@ -68,13 +68,8 @@ Rectangle {
                     onClicked: event => {
                         if (event.button === Qt.LeftButton) return root.press(tile.item);
                         const w = root.last(tile.item);
-                        if (!w) return;
                         if (event.button === Qt.MiddleButton) return Windows.close(w);
-                        const same = menu.visible && menu.w === w;
-                        menu.visible = false;
-                        if (same) return;
-                        menu.w = w;
-                        menu.toggle(tile);
+                        menu.ask(w, tile);
                     }
                 }
             }
@@ -121,32 +116,7 @@ Rectangle {
     }
 
     // What can be done with a window: the right button on its icon.
-    Popout {
-        id: menu
-        property var w: null
-        s: root.s
-        bar: root.bar
-        below: true
-        wide: 400
-        crumbs: menu.w ? Words.crumbs(Apps.of(menu.w), Apps.title(menu.w)) : []
-        onVisibleChanged: if (!visible) w = null
-        onWChanged: if (!w) visible = false
-        Column {
-            width: parent.width
-            Repeater {
-                model: Windows.choices(menu.w)
-                Rectangle {
-                    id: choice
-                    required property var modelData
-                    width: parent.width; height: 42
-                    color: pick.containsMouse ? Qt.alpha(root.s.acc, 0.12) : "transparent"
-                    Mono { x: 18; height: 41; verticalAlignment: Text.AlignVCenter; s: root.s; color: pick.containsMouse ? root.s.accText : root.s.fg; text: choice.modelData.name }
-                    Dash { anchors.bottom: parent.bottom; width: parent.width; ink: root.s.line }
-                    MouseArea { id: pick; anchors.fill: parent; hoverEnabled: true; onClicked: { menu.visible = false; choice.modelData.run() } }
-                }
-            }
-        }
-    }
+    Choices { id: menu; s: root.s; bar: root.bar; below: true }
 
     // The shelf of the overview, for the mouse.
     Popout {

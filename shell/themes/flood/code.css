@@ -1,0 +1,17 @@
+/* flood: names stand on tabs cut out of paper, the open one is lit, the rest is black (light look: pale paper with ink). */
+.monaco-workbench {
+  --cut: polygon(5px 3px, calc(100% - 12px) 0, 100% 100%, 0 100%);
+  --text: 14px; --foot: 13px; --head: 400 15px/18px var(--display); --heads: 700 14px var(--ui); --title: {{onTab}}; --name: var(--fg); --down: "⌄"; --right: "›"; --arrows: var(--ui);
+  --page: {{page}}; --opened: {{onTab}}; --closed: var(--muted); --weight: 700; --stripe: none; --tab: var(--cut); --strip: {{side}}; --now: {{ghost|mix page 40}}; --seam: {{line}};
+  --rim: {{border}}px solid {{edge}}; --cast: none; --pick: {{select}}; --onpick: {{onSelect}};
+}
+.monaco-workbench .part.sidebar { background: {{side}} !important; }
+/* the name of the folder, as the tab of a window; the lists under it have plain words */
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) .split-view-view:first-child > .pane > .pane-header .title { background: {{tabGround}}; clip-path: var(--cut); padding: 2px 20px 2px 12px; flex: none; }
+.monaco-workbench .part.sidebar .split-view-view:not(:first-child) > .pane > .pane-header .title, .monaco-workbench .part.sidebar:not(:has(.explorer-folders-view)) .pane-header .title { color: var(--fg) !important; }
+.monaco-workbench .tabs-container .tab { font-family: var(--ui); }
+.monaco-workbench .tabs-container .tab:is(.active, .active.selected) { background: {{tabGround}} !important; }
+.monaco-workbench .tabs-container .tab.active :is(.action-label, .codicon) { color: {{onTab}} !important; }
+.monaco-workbench .part.panel > .title > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item.checked .action-label { background: {{tabGround}} !important; color: {{onTab}} !important; }
+.monaco-workbench .scrollbar > .slider { background: {{line}} !important; }
+.monaco-workbench :is(.monaco-button, .monaco-inputbox, .monaco-select-box) { border: 2px solid {{edge}} !important; border-radius: 0 !important; }

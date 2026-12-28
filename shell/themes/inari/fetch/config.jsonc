@@ -1,0 +1,32 @@
+// inari: the fox mask, cut in two, and the machine beside it. Kitty shows logo.png, any other terminal the same in half letters.
+// Colours are palette slots only (see ../theme.json, apps): 31 names, 33 the greeting, 30 92 31 33 32 90 37 the row of colours.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 1, "left": 1, "right": 4 } },
+  "display": {
+    "separator": " ",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "key": { "width": 10 },
+    "color": { "keys": "1;31", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 0 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num"], "ndigits": 0, "spaceBeforeUnit": "always", "color": { "green": "33", "yellow": "33", "red": "31" } }
+  },
+  "modules": [
+    "break",
+    { "type": "command", "key": " ", "keyWidth": 0, "outputColor": "1;33", "text": "h=$(date +%-H); [ $h -ge 5 ] && [ $h -lt 12 ] && echo Good morning || { [ $h -ge 12 ] && [ $h -lt 18 ] && echo Good afternoon || echo Good evening; }" },
+    "break",
+    { "type": "os", "key": "system", "format": "{name}" },
+    { "type": "wm", "key": "desktop", "format": "{pretty-name} {version}" },
+    { "type": "custom", "key": "theme", "format": "aryshell, inari" },
+    { "type": "shell", "key": "shell", "format": "{pretty-name} {version}" },
+    { "type": "cpu", "key": "cpu", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "gpu", "key": "gpu", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "memory", "key": "memory", "format": "{used} of {total}" },
+    { "type": "disk", "key": "disk", "folders": "/", "format": "{size-percentage}" },
+    { "type": "uptime", "key": "up", "format": "{formatted}" },
+    "break",
+    { "type": "custom", "format": "{#30}◢█◤{#92}◢█◤{#31}◢█◤{#33}◢█◤{#32}◢█◤{#90}◢█◤{#37}◢█◤{#}" }
+  ]
+}

@@ -3,8 +3,8 @@ local file = io.open((os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.loc
 local light = file and file:read("a"):match('"look"%s*:%s*"light"')
 if file then file:close() end
 -- crumb and crust: a floating window is a slice of toast.
-local c = light and { line = "3a1a14", crumb = "dd9f56", crust = "7c3f1e", text = "3a1a14", button = "fff3df", ink = "3a1a14", jam = "b3221c" }
-  or { line = "1d0a07", crumb = "6d3a1e", crust = "1d0a07", text = "ffeed8", button = "ffe3bd", ink = "3a1a14", jam = "c4261f" }
+local c = light and { line = "3a1a14", crumb = "dd9f56", crust = "7c3f1e", text = "3a1a14", dim = "6b4534" }
+  or { line = "1d0a07", crumb = "6d3a1e", crust = "1d0a07", text = "ffeed8", dim = "dcae8e" }
 local function rgb(hex) return "rgb(" .. hex .. ")" end
 
 hl.config({
@@ -23,21 +23,11 @@ hl.window_rule({ match = { float = true }, border_size = 20, rounding = 34, bord
 -- A frame stands where its window will be, so a window that slides there would come after it.
 for _, leaf in ipairs({ "windows", "workspaces", "border" }) do hl.animation({ leaf = leaf, enabled = false }) end
 
--- With the plugin hyprbars a floating window has its name on the toast and three round buttons: tile it, make it as large as
--- the screen, close it.
-if hl.plugin and hl.plugin.hyprbars then
-  hl.config({ plugin = { hyprbars = {
-    enabled = true, bar_height = 60, bar_color = rgb(c.crumb), ["col.text"] = rgb(c.text),
-    bar_text_font = "Potta One", bar_text_weight = "normal", bar_text_size = 26, bar_text_align = "left", bar_padding = 20, bar_button_padding = 12,
-    bar_part_of_window = true, bar_precedence_over_border = true, bar_blur = false,
-  } } })
-  local function button(color, ink, icon, action) hl.plugin.hyprbars.add_button({ bg_color = rgb(color), fg_color = rgb(ink), size = 38, icon = icon, action = "hyprctl -q dispatch '" .. action .. "'" }) end
-  button(c.jam, "fff8ec", "✕", "hl.dsp.window.close()")
-  button(c.button, c.ink, "□", "hl.dsp.window.fullscreen({ mode = 1 })")
-  button(c.button, c.ink, "◧", 'hl.dsp.window.float({ action = "disable" })')
-  hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
-  dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return title ~= "" and title or name end)
-end
+-- A floating window has its name on the toast, a strawberry before it, jam that runs down, and three biscuits as buttons.
+dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").dress("jam", {
+  bar = rgb(c.crumb), ink = rgb(c.text), off = rgb(c.dim), font = "Potta One",
+  words = function(name, title) return title ~= "" and title or name end,
+})
 
 -- Hyprland tells nobody that a window was resized or dragged into another place. So: look ten times a second, and with
 -- every frame while something moves. This costs one short loop over the windows on the screen.

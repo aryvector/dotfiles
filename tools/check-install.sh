@@ -76,7 +76,7 @@ new_home fresh; before=$(tree)
 is "dry run" install --dry-run --yes --weather Oslo
 is "dry run: changes nothing" same "$before" "$(tree)"
 is "dry run: no password, no network" not grep -qE '^(sudo|curl)' "$log"
-is "without a terminal it wants --yes" not install --themes ink
+is "without a terminal it wants --yes" not install --themes inari
 is "without --yes: changes nothing" same "$before" "$(tree)"
 touch "$box/no-password"
 is "wrong password: it fails" not install --yes
@@ -92,9 +92,9 @@ is "fresh: the first theme is on" same closedown "$(jq -r .theme "$HOME/.local/s
 is "fresh: no song goes anywhere unasked" same off "$(cat "$HOME/.local/state/aryshell/lyrics")"
 is "fresh: the place" same $'59.9 10.7\nOslo' "$(cat "$HOME/.local/state/aryshell/place")"
 share=$HOME/.local/share/aryshell
-is "fresh: a picture in a folder" cmp "$share/closedown/light/eye.jpg" /home/repo/wallpapers/others/closedown/light/eye.jpg
-is "fresh: the original pictures" same "" "$(cd /home/repo/wallpapers/original/closedown && find . -type f ! -name '*.md' ! -exec test -e "$share/closedown/{}" \; -print)"
-is "fresh: only the preview of a theme that was not chosen" same preview.jpg "$(ls "$share/ink")"
+is "fresh: a picture in a folder" cmp "$share/menu/previews/makima.jpg" /home/repo/wallpapers/others/menu/previews/makima.jpg
+is "fresh: the pictures of a theme" same "" "$(cd /home/repo/wallpapers/others/closedown && find . -type f ! -name '*.md' ! -exec test -e "$share/closedown/{}" \; -print)"
+is "fresh: only the preview of a theme that was not chosen" same preview.jpg "$(ls "$share/inari")"
 is "fresh: all previews" same "$(ls -d /home/repo/shell/themes/*/ | wc -l)" "$(ls "$share"/*/preview.jpg | wc -l)"
 is "fresh: no README among them" same "" "$(find "$share" -name '*.md')"
 after=$(tree)
@@ -112,23 +112,23 @@ is "uninstall: the home is as it was" same "$before" "$(tree)"
 
 # ---- a config of their own, other things in the way, and a space in the path
 new_home "my home"; touch "$box/has"
-mkdir -p "$HOME"/{.config/{hypr,quickshell/aryshell,kitty},dots,.local/share/aryshell/ink}
+mkdir -p "$HOME"/{.config/{hypr,quickshell/aryshell,kitty},dots,.local/share/aryshell/inari}
 printf 'hl.config({ general = { border_size = 7 } })\n-- no newline at the end' >"$HOME/dots/hyprland.lua"
 chmod 640 "$HOME/dots/hyprland.lua"
 ln -s ../../dots/hyprland.lua "$HOME/.config/hypr/hyprland.lua"
 ln -s /nowhere "$HOME/.config/hypr/aryshell"
 echo theirs >"$HOME/.config/quickshell/aryshell/shell.qml"
-echo mine >"$HOME/.local/share/aryshell/ink/lock.png"
+echo mine >"$HOME/.local/share/aryshell/inari/inari.jpg"
 echo 'font_size 12' >"$HOME/.config/kitty/kitty.conf"
 before=$(tree)
-is "own config" install --yes --themes ink --switch-on no
+is "own config" install --yes --themes inari --switch-on no
 is "own config: no packages needed, no password" not called sudo
 is "own config: it stays a link" test -L "$HOME/.config/hypr/hyprland.lua"
 is "own config: their part is untouched" grep -q "border_size = 7" "$HOME/dots/hyprland.lua"
 is "own config: Lua can read it" luac -p "$HOME/dots/hyprland.lua"
 is "own config: ours comes last" same "-- aryshell:end" "$(tail -1 "$HOME/dots/hyprland.lua")"
 is "own config: their folder is in the backup" grep -rqx theirs "$HOME/.local/state/aryshell/backup"
-is "own config: a picture of theirs stays" same mine "$(cat "$HOME/.local/share/aryshell/ink/lock.png")"
+is "own config: a picture of theirs stays" same mine "$(cat "$HOME/.local/share/aryshell/inari/inari.jpg")"
 is "own config: not switched on" not test -e "$HOME/.local/state/aryshell/mode"
 is "own config: says how" said "shell on"
 cat >"$box/commands.lua" <<'END'
@@ -139,6 +139,7 @@ hl = setmetatable({}, { __index = function() return any() end })
 hl.exec_cmd, hl.dsp = show, setmetatable({ exec_cmd = show }, { __index = function() return any() end })
 hl.on = function(event, run) if event == "hyprland.start" then run() end end
 hl.get_current_submap = function() return "" end
+hl.get_windows, hl.get_workspaces = function() return {} end, function() return {} end
 package.path = os.getenv("HOME") .. "/.config/hypr/?.lua;" .. package.path
 require("aryshell.init")
 END
@@ -147,11 +148,11 @@ is "a space in the path: Hyprland gets its commands" same 10 "$(lua "$box/comman
 is "a space in the path: a shell finds aryshell in each" same "" "$(lua "$box/commands.lua" | while read -r command; do (eval "set -- $command"; [[ -x $1 && $# -ge 2 ]]) || echo "$command"; done)"
 rm "$HOME/.local/state/aryshell/mode"
 after=$(tree)
-is "own config, again" install --yes --themes ink
+is "own config, again" install --yes --themes inari
 is "own config, again: changes nothing" same "$after" "$(tree)"
 is "own config, uninstall" install --uninstall --yes
 is "own config, uninstall: the home is as it was" same "$before" "$(tree)"
-install --yes --themes ink --switch-on no
+install --yes --themes inari --switch-on no
 echo 'hl.config({ misc = { vrr = 1 } })' >>"$HOME/dots/hyprland.lua"
 mkdir -p "$HOME"/.local/state/aryshell/code/{folders,logs}; echo '{"files":[{"draft":{"lines":["not saved"]}}]}' >"$HOME/.local/state/aryshell/code/folders/a.json"
 is "changed since, uninstall" install --uninstall --yes
@@ -179,7 +180,7 @@ aryshell=$HOME/.local/bin/aryshell hidden=0
 export XDG_CACHE_HOME=$box/cache
 for _ in 1 2 3 4; do
   "$aryshell" apps off >/dev/null; fc-match x >/dev/null; "$aryshell" apps on >/dev/null
-  [[ $(fc-match -f '%{family}' 'Menu Frame') == 'Menu Frame' ]] || hidden=$((hidden + 1))
+  [[ $(fc-match -f '%{family}' 'Menu Lean') == 'Menu Lean' ]] || hidden=$((hidden + 1))
 done
 is "live: the fonts of the themes are found each time they come back" same 0 $hidden
 unset XDG_CACHE_HOME
@@ -197,12 +198,12 @@ mkdir -p "$HOME/.config/hypr"; echo 'bind = SUPER, Q, exec, kitty' >"$HOME/.conf
 before=$(tree)
 is "old config: cannot be switched on" not install --yes --switch-on yes
 is "old config: changes nothing then" same "$before" "$(tree)"
-is "old config" install --yes --themes obi --wallpapers original
+is "old config" install --yes --themes obi --wallpapers own
 is "old config: warns before the update" said CAREFUL
 is "old config: no hyprland.lua that would hide it" not test -e "$HOME/.config/hypr/hyprland.lua"
 is "old config: the end says what comes first" said '"This needs your hand"'
 is "old config: not switched on" not test -e "$HOME/.local/state/aryshell/mode"
-is "old config: original pictures only, and no previews" not test -e "$HOME/.local/share/aryshell"
+is "old config: no pictures, and no previews" not test -e "$HOME/.local/share/aryshell"
 is "old config, uninstall" install --uninstall --yes
 is "old config, uninstall: the home is as it was" same "$before" "$(tree)"
 
@@ -211,10 +212,10 @@ new_home return; touch "$box/has"; mkdir -p "$HOME/.config/hypr"; echo 'return {
 is "ends with return" install --yes --themes obi
 is "ends with return: left alone" same "return {}" "$(cat "$HOME/.config/hypr/hyprland.lua")"
 
-# ---- somebody at the keyboard: two tries for the themes, a town, no words of songs, original pictures, no switch, yes
+# ---- somebody at the keyboard: two tries for the themes, a town, no words of songs, no pictures, no switch, yes
 new_home asked; touch "$box/has"
-printf '%s\n' nonsense '7 menu' Oslo '' original no yes | script -qec /home/repo/install.sh /dev/null >"$box/out" 2>&1
-is "asked: the first one named is on" same ink "$(jq -r .theme "$HOME/.local/state/aryshell/state.json")"
+printf '%s\n' nonsense '7 menu' Oslo '' own no yes | script -qec /home/repo/install.sh /dev/null >"$box/out" 2>&1
+is "asked: the first one named is on" same inari "$(jq -r .theme "$HOME/.local/state/aryshell/state.json")"
 is "asked: the town" test -s "$HOME/.local/state/aryshell/place"
 is "asked: enter means no words of songs" same off "$(cat "$HOME/.local/state/aryshell/lyrics")"
 is "asked: no switch" not test -e "$HOME/.local/state/aryshell/mode"

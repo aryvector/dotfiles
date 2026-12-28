@@ -30,6 +30,13 @@ ShellRoot {
         target: "draw"
         function open(file: string): bool { if (!Mode.full || root.drawing) return false; root.drawing = file; return true }
     }
+    // bin/aryshell asks what to take a picture of. boxes: "x y w h/x y w h", the front window first. The way of choosing stays until the shell ends.
+    property var snipping: null
+    property string snipKind: "area"
+    IpcHandler {
+        target: "snip"
+        function open(boxes: string, file: string): bool { if (!Mode.full || root.snipping) return false; root.snipping = { boxes: boxes.split("/").filter(b => b).map(b => { const [x, y, w, h] = b.split(" ").map(Number); return { x, y, w, h } }), file }; return true }
+    }
     IpcHandler {
         target: "shell"
         function ready(): bool { return !Themes.lost }
@@ -68,6 +75,7 @@ ShellRoot {
         model: Mode.full ? Quickshell.screens : []
         Part { required property var modelData; name: "Desktop"; props: ({ modelData }); hold: true }
     }
+    Variants { model: Mode.full ? Quickshell.screens : []; ReachWindow {} }
 
     // One thing at a time: Super+Tab closes whatever is open, or that would keep the keyboard.
     Connections {
@@ -94,6 +102,7 @@ ShellRoot {
             LazyLoader { active: Settings.open; source: "switchers/SettingsWindow.qml" }
             Connections { target: Shots; function onDraw(path) { if (!root.drawing) root.drawing = path } }
             LazyLoader { active: root.drawing !== ""; Draw { file: root.drawing; onFinished: root.drawing = "" } }
+            LazyLoader { active: root.snipping !== null; Snip { boxes: root.snipping?.boxes ?? []; file: root.snipping?.file ?? ""; Component.onCompleted: kind = root.snipKind; onKindChanged: root.snipKind = kind; onFinished: root.snipping = null } }
             // They tell something by themselves, also when no theme asks them.
             QtObject { readonly property var awake: [Todo, Battery, Sounds, Clipboard, News] }
         }

@@ -1,4 +1,4 @@
 name = rice-index
-description = The pointer is typed: a hairline wedge with the underscore of you/index_ set after it, and every state is the next character on that line.
+description = An arrow and the _ of the name, filled where you can press.
 version = 0.1
 cursors_directory = hyprcursors

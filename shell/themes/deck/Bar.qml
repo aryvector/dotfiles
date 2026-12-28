@@ -22,15 +22,6 @@ Rectangle {
     function enter(team) {
         if (team) Windows.enter(team);
     }
-    // What can be done with a window: a right click on it, on the map or in the middle.
-    function offer(w, item) {
-        const same = offers.visible && offers.w === w;
-        offers.visible = false;
-        if (same || !w) return;
-        offers.w = w;
-        offers.toggle(item);
-    }
-
     // Quickshell does not follow where a window stands: ask after everything that moves one.
     Connections {
         target: Hyprland
@@ -63,7 +54,7 @@ Rectangle {
         font.pixelSize: 22
         MouseArea { anchors { fill: parent; leftMargin: -24; rightMargin: -12 } onClicked: Hyprland.dispatch(`hl.dsp.event("aryshell command")`) }
     }
-    Mini { id: mini; x: name.width + 52; height: 62; k: root.k; level: root.level; current: Windows.currentOn(root.bar?.screen?.name); front: root.front; onEnter: team => root.enter(team); onOffer: (w, item) => root.offer(w, item) }
+    Mini { id: mini; x: name.width + 52; height: 62; k: root.k; level: root.level; current: Windows.currentOn(root.bar?.screen?.name); front: root.front; onEnter: team => root.enter(team); onOffer: (w, item) => offers.ask(w, item) }
 
     // The window in front has the lock. A window of the map tells its name here while the pointer is on it.
     Item {
@@ -91,7 +82,7 @@ Rectangle {
             anchors { fill: parent; topMargin: -11; bottomMargin: -11 }
             visible: !!root.front && !!root.bar
             acceptedButtons: Qt.RightButton | Qt.MiddleButton
-            onClicked: event => event.button === Qt.MiddleButton ? Windows.close(root.front) : root.offer(root.front, lock)
+            onClicked: event => event.button === Qt.MiddleButton ? Windows.close(root.front) : offers.ask(root.front, lock)
         }
     }
 
@@ -138,28 +129,7 @@ Rectangle {
     // Minutes: nothing in the bar moves every second beside a window. The desktop's own clock has the seconds.
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    Popout {
-        id: offers
-        property var w: null
-        k: root.k
-        bar: root.bar
-        title: "// " + (w ? Apps.of(w).name.toLowerCase() : "")
-        onVisibleChanged: if (!visible) w = null
-        Column {
-            width: parent.width
-            Repeater {
-                model: Windows.choices(offers.w)
-                Rectangle {
-                    id: choice
-                    required property var modelData
-                    width: parent.width; height: 36
-                    color: over.containsMouse ? root.c.acc : "transparent"
-                    Mono { k: root.k; x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20; text: choice.modelData.name; color: over.containsMouse ? root.c.onAcc : root.c.fg }
-                    MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: { const run = choice.modelData.run; offers.visible = false; run() } }
-                }
-            }
-        }
-    }
+    Choices { id: offers; k: root.k; bar: root.bar }
     Popout {
         id: trayMenu
         property var item: null

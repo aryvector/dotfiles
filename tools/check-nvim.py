@@ -3,7 +3,7 @@ Everything happens in a home folder below /tmp. The first run fetches the plugin
 
   tools/check-nvim.py                        everything
   tools/check-nvim.py <folder>               keep the plugins in that folder, for the next run
-  tools/check-nvim.py <folder> <part>...     only these parts: base, replace, git, debug, cmake, notes, languages, claude
+  tools/check-nvim.py <folder> <part>...     only these parts: base, replace, git, debug, cmake, tasks, notes, languages, claude
 """
 import fcntl, json, os, pty, re, shutil, statistics, struct, subprocess, sys, tempfile, termios, threading, time
 from pathlib import Path
@@ -483,6 +483,36 @@ def cmake(top, plugins):
         check('a Python file runs by the button over it', shows(e, 'python in a project'), True)
     finally: e.close()
 
+def tasks(top, plugins):
+    home, folder, env = world(top, plugins)
+    project = folder / 'a project'; (project / '.vscode').mkdir(parents=True); (project / 'src').mkdir()
+    (project / 'check me.sh').write_text('#!/bin/sh\necho "$# of $1 in ${PWD##*/}, $WHO"\n'); (project / 'check me.sh').chmod(0o755)
+    text = """{ // as in Code /* */
+      "tasks": [
+        { "label": "other", "command": "echo wrong", "group": "build" },
+        { "label": "check", "type": "shell", "command": "no-such.bat", "linux": { "command": "${workspaceFolder}/check me.sh" }, "args": ["${fileBasename}"],
+          "options": { "cwd": "${workspaceFolder}/src", "env": { "WHO": "me" } }, "group": { "kind": "build", "isDefault": true } },
+      ],
+    }"""
+    (project / '.vscode/tasks.json').write_text(text)
+    for name, words in (("it's; a.txt", 'x\n'), ('a.mesh', '#version 460\n'), ('a.task', '#version 460\n'), ('plan.spec', '# words\npixel 1 2\n'), ('rpm.spec', '# a package\nName: x\n')): (project / 'src' / name).write_text(words)
+    e = Editor(env, project / "src/it's; a.txt", cwd=folder)
+    try:
+        e.until(NAME, "it's; a.txt", 30); time.sleep(.5)
+        e.type('new '); e.press('ctrl+shift+b')
+        check('Ctrl+Shift+B starts the build task above the file, with its name as one word', shows(e, "1 of it's; a.txt in src, me"), True)
+        check('and the file was saved before', (project / "src/it's; a.txt").read_text(), 'new x\n')
+        (project / '.vscode/tasks.json').write_text('{ "tasks": [ { "label": "line", "command": "echo one | tr o 0", "group": "build" } ] }')
+        e.press('ctrl+shift+b'); check('a line for the shell works too', shows(e, '0ne'), True)
+        (project / '.vscode/tasks.json').write_text("""{ "tasks": [ { "label": "long", "command": "seq 12; sleep .2; echo at the e''nd", "group": "build" } ] }""")
+        e.press('ctrl+shift+b'); check('the end of a long one is in sight', shows(e, 'at the end', 3), True)
+        (project / '.vscode/tasks.json').write_text('{ "tasks": [ { "label": "asks", "command": "echo ${input:x}", "group": "build" } ] }')
+        e.press('ctrl+shift+b'); check('what it cannot fill in it says', shows(e, 'needs ${input:x}'), True)
+        types = {}
+        for name in ('a.mesh', 'a.task', 'plan.spec', 'rpm.spec'): e.lua("require'ary.tabs'.open('%s')" % (project / 'src' / name)); e.until(NAME, name); types[name] = e.lua('return vim.bo.filetype')
+        check('kinds of files', types, {'a.mesh': 'glsl', 'a.task': 'glsl', 'plan.spec': 'jproperties', 'rpm.spec': 'spec'})
+    finally: e.close()
+
 def notes(top, plugins):
     home, folder, env = world(top, plugins)
     (folder / 'n.c').write_text("""// TODO: make it fast, a mispeled word
@@ -542,6 +572,11 @@ def languages(top, plugins):
     try:
         e.until(NAME, 's.frag', 30)
         if shutil.which('glslangValidator'): check('an error in a shader', shows(e, "'y' : undeclared"), True)
+        e.lua("vim.diagnostic.set(vim.api.nvim_create_namespace 'long', 0, { { lnum = 1, col = 0, message = ('a long word '):rep(30) .. 'the end.\\nand a note' }, { lnum = 2, col = 0, message = 'short' } })")
+        e.press('ctrl+home', 'down'); check('a message too long for its line stands whole below it', shows(e, 'the end.') and shows(e, 'and a note'), True)
+        e.type(' '); time.sleep(.5); check('also while typing', shows(e, 'and a note'), True); e.press('backspace')
+        e.press('down'); check('and is gone when the cursor leaves', gone(e, 'and a note'), True)
+        time.sleep(.5); check('a short one stays at the end of its line', e.lua("return #vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace 'ary.whole', 0, -1, {})"), 0)
         if not shutil.which('prettier'): go('x.js'); e.press('shift+alt+f'); check('it says that prettier is missing', shows(e, 'The package prettier does.'), True)
     finally: e.close()
     pretty, ruff, jedi = with_code(home, 'esbenp.prettier-vscode', 'charliermarsh.ruff', 'ms-python.python')
@@ -587,7 +622,7 @@ def claude(top, plugins):
         e.press('ctrl+q'); e.program.wait(5); check('nothing listens afterwards', locks(), 0)
     finally: e.close()
 
-PARTS = {'replace': replace, 'git': git_bar, 'debug': debugger, 'cmake': cmake, 'notes': notes, 'languages': languages, 'claude': claude}
+PARTS = {'replace': replace, 'git': git_bar, 'debug': debugger, 'cmake': cmake, 'tasks': tasks, 'notes': notes, 'languages': languages, 'claude': claude}
 
 def main():
     plugins = [a for a in sys.argv[1:] if a != 'base' and a not in PARTS]

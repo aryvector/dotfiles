@@ -1,17 +1,19 @@
--- The windows of the page: a hairline, ten units between them, and over each tiled one the strip that Desktop.qml draws in the
+-- The windows of the page: a hairline, ten units between them, and over each tiled one the strip that Frames.qml draws in the
 -- gutter. A floating one has a heavy line and a mat of the page around it instead of a shadow.
+local config = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/"
 local state = os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state"
 local file = io.open(state .. "/aryshell/state.json")
 local light = file and file:read("a"):match('"look"%s*:%s*"light"') ~= nil
 if file then file:close() end
 
-local ink, line, page, strip, muted, spot = "rgb(e8e6df)", "rgb(2a2a2a)", "rgb(0e0e0e)", "rgb(1a1a1a)", "rgb(a19f98)", "rgb(c6ff00)"
-if light then ink, line, page, strip, muted, spot = "rgb(1a1a1a)", "rgb(1a1a1a)", "rgb(f6f4ee)", "rgb(ece9df)", "rgb(595957)", "rgb(587000)" end
+local ink, line, page, strip, muted = "rgb(e8e6df)", "rgb(2a2a2a)", "rgb(0e0e0e)", "rgb(1a1a1a)", "rgb(a19f98)"
+if light then ink, line, page, strip, muted = "rgb(1a1a1a)", "rgb(1a1a1a)", "rgb(f6f4ee)", "rgb(ece9df)", "rgb(595957)" end
 hl.config({
   general = {
     border_size = 1,
-    gaps_in = { top = 32, right = 3, bottom = 3, left = 3 },
-    gaps_out = { top = 34, right = 6, bottom = 6, left = 6 },
+    -- 42 above a window are its strip, the rest is air.
+    gaps_in = { top = 43, right = 3, bottom = 3, left = 3 },
+    gaps_out = { top = 48, right = 6, bottom = 6, left = 6 },
     col = { active_border = ink, inactive_border = line },
   },
   decoration = {
@@ -24,18 +26,14 @@ hl.config({
 })
 hl.window_rule({ match = { float = false }, no_shadow = true })
 hl.window_rule({ match = { float = true }, border_size = 2 })
--- The strip of the plugin hyprbars, for floating windows only. Its names are errors while it is not loaded.
-if hl.plugin and hl.plugin.hyprbars then
-  hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
-  hl.config({ plugin = { hyprbars = {
-    bar_height = 38, bar_color = strip, ["col.text"] = ink, bar_text_size = 15, bar_text_font = "JetBrains Mono",
-    bar_text_align = "left", bar_padding = 14, bar_button_padding = 14, bar_part_of_window = true, bar_precedence_over_border = true,
-  } } })
-  dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return name .. (title ~= "" and " / " .. title or "") end)
-  for _, button in ipairs({ { "×", "hl.dsp.window.close()" }, { "□", "hl.dsp.window.fullscreen({ mode = \"maximized\" })" } }) do
-    hl.plugin.hyprbars.add_button({ bg_color = strip, fg_color = muted, size = 26, icon = button[1], action = "hyprctl dispatch " .. "'" .. button[2] .. "'" })
-  end
-end
+dofile(config .. "strip.lua").dress("index", {
+  look = light and "light" or nil, bar = strip, ink = ink, rest = strip, off = muted, font = "Gelasio", weight = "medium",
+  words = function(name, title) return name .. (title ~= "" and " / " .. title or "") end,
+})
+
+-- Where the tiled windows are, for Frames.qml.
+dofile(config .. "frames.lua")(1)
+
 -- Hyprland does not say when a window changes its size, so look after everything that can do it, and tell the shell only
 -- when something has changed. Letting go of Super comes after a resize with the mouse.
 local last, waiting

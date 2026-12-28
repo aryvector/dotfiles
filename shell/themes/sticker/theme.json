@@ -33,13 +33,18 @@
     "files": { "view": "icons", "icon": 112, "size": 12, "font": "Rubik", "words": "Rubik", "mark": "fill", "types": { "video": "mpv", "code": "code", "text": "editor" } }
   },
   "picture": "figure.png",
-  "pictures": { "figure.png": { "eye": 0.22 }, "arrows.jpg": { "eye": 0.33, "row": 475 }, "asuka.png": { "eye": 0.3, "row": 432 }, "cammy.png": { "eye": 0.18, "row": 259 }, "cap.png": { "eye": 0.41, "row": 590 }, "filter.png": { "eye": 0.34, "row": 490 }, "goggles.png": { "eye": 0.42, "row": 605 }, "hibiscus.jpg": { "eye": 0.46, "row": 662 }, "melt.jpg": { "eye": 0.22, "row": 317 }, "officer.png": { "eye": 0.41, "row": 590 }, "scrap.png": { "eye": 0.16, "row": 230 }, "screens.jpg": { "eye": 0.2, "row": 288 }, "scythe.png": { "eye": 0.16, "row": 230 }, "slayer.png": { "eye": 0.24, "row": 346 }, "third.png": { "eye": 0.29, "row": 418 }, "beer.png": { "eye": 0.33, "row": 475 }, "coat.png": { "eye": 0.3, "row": 432 }, "collar.png": { "eye": 0.62, "row": 893 }, "gloves.png": { "eye": 0.28, "row": 403 }, "hat.jpg": { "eye": 0.24, "row": 346 }, "jacket.jpg": { "eye": 0.36, "row": 518 }, "jane.png": { "eye": 0.28, "row": 403 }, "kiwi.png": { "eye": 0.14, "row": 202 }, "lucy.png": { "eye": 0.36, "row": 518 }, "smoke.png": { "eye": 0.27, "row": 389 }, "yellow.jpg": { "eye": 0.38, "row": 547 } },
+  "pictures": { "figure.png": { "eye": 0.22 }, "yellow.jpg": { "eye": 0.38, "row": 547 }, "smoker.jpg": { "eye": 0.38, "row": 540 }, "cass.jpg": { "eye": 0.39, "row": 560 }, "tatsu.jpg": { "eye": 0.56, "row": 800 }, "diego.jpg": { "eye": 0.37, "row": 535 }, "powa.jpg": { "eye": 0.43, "row": 620 }, "ash.jpg": { "eye": 0.36, "row": 525 }, "casca.jpg": { "eye": 0.3, "row": 430 }, "farnese.jpg": { "eye": 0.38, "row": 550 }, "lily.jpg": { "eye": 0.31, "row": 440 }, "urahara.jpg": { "eye": 0.42, "row": 605 }, "shinji.jpg": { "eye": 0.47, "row": 680 }, "mask.jpg": { "eye": 0.51, "row": 735 }, "travis.jpg": { "eye": 0.49, "row": 705 } },
   "eye": 330, "mid": 1832, "cut": 1390,
   "bar": { "edge": "top", "size": 60, "zone": 46, "high": 40 },
   "hypr": true,
   "widgets": ["clock", "date", "week", "todo", "weather", "machine", "programs"],
   "cursors": {
-    "paint-marker": ["paint marker", "fat barrel, wet orange nib; on a link the paint runs"]
+    "paint-marker": ["paint marker", "fat barrel, wet orange nib; on a link the paint runs"],
+    "peel": ["half peeled", "a violet drop, one corner is coming off; on a link more of it"],
+    "patched": ["patched up", "a blue arrow with a plaster on it; on a link it turns yellow"],
+    "rocket": ["rocket", "flies nose first; on a link the engine lights"],
+    "bolt": ["bolt", "strikes where you point; on a link it glows orange"],
+    "sunny": ["sunny", "the smiling star of the dock comes along; on a link it laughs"]
   },
   "parts": {
     "window": ["the label sheet", "every window whole, beside the printed number of its workspace"],

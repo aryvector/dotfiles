@@ -27,14 +27,16 @@
   "hypr": true,
   "widgets": ["clock", "weather", "system", "todo", "music", "week"],
   "cursors": {
-    "breadcrumb": ["breadcrumb", "the > of the path, turned to the corner"],
-    "index-lines": ["index lines", "lines of an index in the shape of a pointer"]
+    "engraving": ["engraving", "one side in the light, the other cut in lines"],
+    "halftone": ["halftone", "the light runs out in dots, as on the plate"],
+    "nib": ["nib", "a pen; over a link it has been dipped"],
+    "fist": ["fist", "the hand that printers call an index"]
   },
   "parts": {
     "window": ["hop letters", "a letter on every window, the other workspaces on a shelf"],
     "icons": ["one line", "drawn in one stroke on a black tile"],
     "clock": ["old style", "numerals of a book, as large as a headline"],
-    "cursor": ["outline", "an arrow in one line, filled where you can press"],
+    "cursor": ["underscore", "an arrow and the _ of the name, filled where you can press"],
     "fetch": ["a page", "the machine in two sentences and two sections"]
   },
   "apps": {

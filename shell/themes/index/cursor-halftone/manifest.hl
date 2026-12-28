@@ -1,0 +1,4 @@
+name = rice-index-halftone
+description = halftone, a cursor of index
+version = 0.1
+cursors_directory = hyprcursors

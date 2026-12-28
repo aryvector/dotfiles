@@ -35,7 +35,7 @@ ShellRoot {
         choice: {
             let read;
             try { read = JSON.parse(stateFile.text()) } catch (e) {}
-            return { theme: typeof read?.theme === "string" ? read.theme : "menu", light: read?.look === "light", twelve: read?.hours === "12", monthFirst: read?.dates === "month" };
+            return { theme: typeof read?.theme === "string" ? read.theme : "menu", light: read?.look === "light", twelve: read?.hours === "12", monthFirst: read?.dates === "month", wallpaper: read?.wallpaper?.[read?.theme] ?? "" };
         }
         user: Quickshell.env("USER") || ""
         check: root.check

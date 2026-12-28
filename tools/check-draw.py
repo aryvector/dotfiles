@@ -26,6 +26,14 @@ inside(ary, 'shell', 'on'); time.sleep(1.5)
 before = set(pictures()); taker = subprocess.Popen([tools / 'nest.sh', 'in', ary, 'screenshot', 'all'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 new = wait(lambda: set(pictures()) - before); check('all of the screen, without a question', [Image.open(f).size for f in new or []], [(2560, 1440)])
 
+# The chooser: what is drawn, the whole screen by its key, and nothing with Escape.
+def choose(*steps):
+    before = set(pictures()); taker = subprocess.Popen([tools / 'nest.sh', 'in', ary, 'screenshot'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    open_ = wait(lambda: 'aryshell-snip' in inside('hyprctl', 'layers')); time.sleep(.3); keys(*steps); new = wait(lambda: set(pictures()) - before, 2); time.sleep(.4); taker.terminate()
+    return bool(open_), [Image.open(f).size for f in new or []], 'aryshell-snip' in inside('hyprctl', 'layers')
+check('an area is as large as it was drawn', choose('1', 'at:300,400', 'wait:100', 'drag:400,250'), (True, [(400, 250)], False))
+check('3 takes the screen', choose('3'), (True, [(2560, 1440)], False)); check('escape takes nothing', choose('esc'), (True, [], False))
+
 # Noise: every pixel that is touched shows.
 first = shots / 'a b#1%.png'; Image.frombytes('RGB', (2560, 1440), os.urandom(2560 * 1440 * 3)).save(first, compress_level=1); bytes_, plain = first.read_bytes(), Image.open(first).convert('RGB')
 check('it opens', (draw(first), there()), ('true', True)); check('one at a time', draw(first), 'false')

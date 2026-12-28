@@ -110,17 +110,7 @@ PanelWindow {
 
         Item {
             x: Math.max(0, parent.width - 2560)
-            Repeater {
-                model: [[1236, 8, root.c.fg], [1272, 60, root.c.deep], [1360, 1400, root.c.slab]]
-                Slant {
-                    required property var modelData
-                    lean: 320 / 1440
-                    x: modelData[0]
-                    width: modelData[1]
-                    height: sheet.height
-                    Rectangle { anchors.fill: parent; antialiasing: true; color: parent.modelData[2] }
-                }
-            }
+            Slant { lean: 320 / 1440; x: 1360; width: 1400; height: sheet.height; Rectangle { anchors.fill: parent; antialiasing: true; color: root.c.slab } }
             // Flat halftone in the corner, three sizes of dots.
             Canvas {
                 x: sheet.width - Math.max(0, sheet.width - 2560) - 640; y: sheet.height - 640
@@ -150,10 +140,26 @@ PanelWindow {
             }
             // The figure is somebody's picture, cut out by tools/cutout.py: see wallpapers/others/README.md.
             Image {
-                x: 1390; y: 76 + sheet.spare / 2
+                x: 1390 - Math.max(0, width - 1172); y: 76 + sheet.spare / 2      // a wider one goes on to the left, under the stripes
+                // Drawn at 1364 high; a picture twice as large is for screens with more points than the sheet has.
+                readonly property int times: Math.max(1, Math.round(implicitHeight / 1364))
+                width: implicitWidth / times; height: implicitHeight / times
+                mipmap: times > 1
                 // Kept once, as a texture.
                 cache: false
                 source: Look.picture("menu")
+            }
+            // The stripes lie on the figure, so that a shoulder ends under them and not in a straight cut before them.
+            Repeater {
+                model: [[100, 1260, root.c.bg], [1236, 8, root.c.fg], [1272, 60, root.c.deep]]
+                Slant {
+                    required property var modelData
+                    lean: 320 / 1440
+                    x: modelData[0]
+                    width: modelData[1]
+                    height: sheet.height
+                    Rectangle { anchors.fill: parent; antialiasing: true; color: parent.modelData[2] }
+                }
             }
             Repeater {
                 model: "メインメニュー".split("")

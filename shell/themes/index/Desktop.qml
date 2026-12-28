@@ -6,14 +6,13 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.core
 import qs.services
-import "pages.js" as Pages
 import "plate.js" as Plate
 import "skin.js" as Skin
 import "sky.js" as Sky
 import "words.js" as Words
 
 // One more page of the site: the day in three signs, sections with dashed rows, and one picture on a plate. With windows
-// it is the page behind them, with the title strip over each tiled one. The strips stand in the gutter, so they cover nothing.
+// it is the page behind them, with a strip over each tiled one (Frames.qml). The strips stand in the gutter, so they cover nothing.
 PanelWindow {
     id: root
     required property var t
@@ -21,10 +20,6 @@ PanelWindow {
     readonly property var s: Skin.of(t, Look.light)
     readonly property bool shown: Windows.bare.includes(modelData?.name)
     readonly property bool ready: picture.status !== Image.Loading
-
-    readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData?.name) ?? null
-    readonly property int page: Windows.teams.findIndex(team => team.id === Windows.idOf(monitor?.activeWorkspace))
-    readonly property var letters: Pages.slots(Windows.teams, Windows.current, Windows.front)
 
     readonly property var today: new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())
     function day(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()) }
@@ -57,7 +52,7 @@ PanelWindow {
         enabled: Quickshell.env("ARYSHELL_BENCH") === "1" && root.modelData === Quickshell.screens[0]
         function state(): string {
             return JSON.stringify({ shown: root.shown, weather: Look.shows("weather") ? Weather.text : "", next: Todo.next?.what ?? "", todo: Todo.rest.map(task => task.what), song: song.text, time: Media.time,
-                games: Games.counts, cpu: Stats.cpu, peak: Math.max(...Media.peaks), tabs: strips.model.values.map(w => [Words.LETTERS[root.letters.indexOf(w)] ?? "", w.lastIpcObject.class]) });
+                games: Games.counts, cpu: Stats.cpu, peak: Math.max(...Media.peaks) });
         }
     }
 
@@ -68,39 +63,7 @@ PanelWindow {
     }
     Component.onCompleted: Hyprland.refreshToplevels()
 
-    Repeater {
-        id: strips
-        model: ScriptModel {
-            values: {
-                if (root.shown) return [];
-                const all = (Windows.teams[root.page]?.windows ?? []).filter(w => w.lastIpcObject.at), big = all.filter(w => w.lastIpcObject.fullscreen);
-                // A maximised window hides the others; 2 is fullscreen, over this too.
-                return (big.length ? big.filter(w => w.lastIpcObject.fullscreen === 1) : all).filter(w => !w.lastIpcObject.floating);
-            }
-        }
-        Rectangle {
-            id: strip
-            required property var modelData
-            readonly property var box: modelData.lastIpcObject
-            readonly property bool front: modelData === Windows.front
-            readonly property string letter: Words.LETTERS[root.letters.indexOf(modelData)] ?? ""
-            x: box.at[0] - (root.modelData?.x ?? 0) - 1
-            y: box.at[1] - (root.modelData?.y ?? 0) - 1 - 28
-            width: box.size[0] + 2; height: 29
-            color: root.s.strip
-            border { width: 1; color: front ? root.s.fg : root.s.line }
-            Crumbs {
-                x: 12
-                anchors.verticalCenter: parent.verticalCenter
-                s: root.s
-                parts: Words.crumbs(Apps.of(strip.modelData), strip.modelData.title)
-                strong: strip.front
-                caret: strip.front
-                most: strip.width - 64
-            }
-            Mono { anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } s: root.s; color: strip.front ? root.s.accText : root.s.muted; font.pixelSize: 16; text: strip.letter }
-        }
-    }
+    Frames { anchors.fill: parent; s: root.s; screen: root.modelData; window: root }
 
     Item {
         id: sheet

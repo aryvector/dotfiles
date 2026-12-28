@@ -8,7 +8,7 @@ import qs.services
 import "Words.js" as Words
 
 // The jacket of the book on a screen without windows. With a window there it is the page the windows stand on: its
-// running head, the thumb index on the right edge and a ribbon in the window in front. Nothing in it runs then.
+// running head, the thumb index on the right edge and the strips of the windows (Frames.qml). Nothing in it runs then.
 PanelWindow {
     id: root
     required property var t
@@ -183,7 +183,7 @@ PanelWindow {
                 }
             }
             // Each window is the top sheet of a stack: two more edges show below and beside it, as far as the gap allows.
-            // The one in front has its edges in ink, and a bookmark that sticks out at the top.
+            // The one in front has its edges in ink.
             Repeater {
                 model: root.shown ? [] : root.here?.windows ?? []
                 Item {
@@ -206,7 +206,6 @@ PanelWindow {
                             Rectangle { x: stack.width + parent.by - 1; y: parent.by; width: 1; height: stack.height; color: stack.front ? root.c.muted : root.c.dots }
                         }
                     }
-                    Ribbon { visible: stack.front; hangs: true; rotation: 180; x: 26; y: -9; width: 22; height: 16; color: root.t.dark.obi }
                 }
             }
             // Where the windows are is only known when somebody asks.
@@ -265,4 +264,6 @@ PanelWindow {
             }
         }
     }
+
+    Frames { t: root.t; c: root.c; screen: root.modelData; window: root }
 }

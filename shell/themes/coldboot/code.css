@@ -1,0 +1,15 @@
+/* cold boot: pixel windows. Heads are title bars, the one in use is striped, an open tab is a tab of the old kind, buttons have hard edges. */
+.monaco-workbench {
+  --stripes: repeating-linear-gradient(135deg, {{card}} 0 4px, {{line}} 4px 8px);
+  --text: 16px; --foot: 16px; --head: 400 16px/18px var(--ui); --title: var(--fg); --name: var(--fg); --down: "-"; --right: "+"; --arrows: var(--ui);
+  --opened: var(--fg); --closed: var(--muted); --weight: 400; --close: 1; --stripe: inset 2px 0 {{edge}}, inset -2px 0 {{edge}}, inset 0 2px {{edge}}; --strip: {{ghost}};
+  --now: {{ghost|mix page 50}}; --seam: {{edge}}; --rim: 2px solid {{edge}}; --cast: 8px 8px 0 #0b144080; --hot: {{select}}; --onhot: {{onSelect}};
+}
+/* the head of the files: stripes, and the name on a small plate in the middle */
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) .split-view-view:first-child > .pane > .pane-header { background: var(--stripes) !important; box-shadow: inset 0 -2px {{edge}}, inset 0 2px {{edge}}; justify-content: center; }
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) .split-view-view:first-child > .pane > .pane-header .title { background: {{card}}; box-shadow: inset 0 0 0 1px {{edge}}; padding: 0 10px; flex: none; }
+.monaco-workbench .part.sidebar:has(.explorer-folders-view) .split-view-view:first-child > .pane > .pane-header > .codicon { display: none; }
+.monaco-workbench .tabs-container .tab { font-family: var(--ui); }
+.monaco-workbench .part.statusbar { box-shadow: inset 0 2px {{edge}}; }
+.monaco-workbench .scrollbar > .slider { background: {{head}} !important; box-shadow: inset 0 0 0 1px {{edge}}; }
+.monaco-workbench :is(.monaco-button, .monaco-inputbox, .monaco-select-box) { border: 1px solid {{edge}} !important; border-radius: 0 !important; }

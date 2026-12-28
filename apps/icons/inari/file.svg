@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M8 3H30L40 13V38L33.500 45H8Z" fill="{{fg}}"/><path d="M30 3V13H40" fill="none" stroke="{{page}}" stroke-width="2.200"/><path d="M40 41V45H36Z" fill="{{slab}}"/>
+<g fill="{{slab}}"><!-- sign --></g></svg>

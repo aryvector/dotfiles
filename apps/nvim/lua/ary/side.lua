@@ -503,7 +503,7 @@ function M.start(name, cmd, how)
     if how.ended then how.ended(code, buf) end
   end) end })
   vim.keymap.set('n', '<LeftRelease>', function() vim.schedule(edit.ready) end, { buffer = buf })      -- a click, and not a selection
-  if not how.focus then api.nvim_set_current_win(tabs.group()) end
+  if not how.focus then edit.normal 'G'; api.nvim_set_current_win(tabs.group()) end      -- at the end, or the panel would not go along with what comes
   edit.ready()
   return buf
 end

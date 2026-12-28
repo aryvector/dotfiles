@@ -12,8 +12,8 @@ import "room.js" as Room
 import "skin.js" as Skin
 
 // A room with a bent wall and a girl who listens to music. Without windows the time stands on the wall behind her and the panels
-// lie along the bend, see room.js; with windows it is the ground they stand on, with a pinned note over each tiled one. The
-// notes hang in the gutter, below the windows, so they cover nothing.
+// lie along the bend, see room.js; with windows it is the ground they stand on, with a strip over each tiled one
+// (Frames.qml). The strips hang in the gutter, below the windows, so they cover nothing.
 PanelWindow {
     id: root
     required property var t
@@ -21,11 +21,6 @@ PanelWindow {
     readonly property var s: Skin.of(t, Look.light)
     readonly property bool shown: Windows.bare.includes(modelData?.name)
     readonly property bool ready: wall.status !== Image.Loading && her.status !== Image.Loading && hung.status !== Image.Loading
-
-    readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData?.name) ?? null
-    readonly property var space: monitor?.activeWorkspace ?? null
-    readonly property int page: Windows.teams.findIndex(team => team.id === Windows.idOf(space))
-    readonly property var letters: Pages.slots(Windows.teams, Windows.current, Windows.front)
 
     readonly property var today: new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())
     readonly property var english: Qt.locale("en_US")
@@ -54,7 +49,7 @@ PanelWindow {
         enabled: Quickshell.env("ARYSHELL_BENCH") === "1" && root.modelData === Quickshell.screens[0]
         function state(): string {
             return JSON.stringify({ shown: root.shown, weather: outside.text, next: Todo.next?.what ?? "", todo: jobs.shown.map(task => task.what), adding: jobs.adding, song: music.title, month: month.turn, playing: Media.playing, time: Media.time,
-                games: Games.counts, cpu: Stats.cpu, peak: Math.max(...Media.peaks), tabs: tabs.model.values.map(w => [Pages.LETTERS[root.letters.indexOf(w)] ?? "", w.lastIpcObject.class]) });
+                games: Games.counts, cpu: Stats.cpu, peak: Math.max(...Media.peaks) });
         }
         function size(panel: string): string { const card = ({ todo: jobs, weather: sky, month: dates, song: music, machine })[panel]; return JSON.stringify([card.wide, card.tall, card.step ?? card.shift ?? 0]) }
         // Where a point of a panel is on the screen.
@@ -128,28 +123,7 @@ PanelWindow {
     }
     Rectangle { visible: !root.shown; anchors.fill: parent; color: Look.light ? root.s.bg : "#0a0a0a"; opacity: Look.light ? 0.5 : 0.35 }
 
-    Repeater {
-        id: tabs
-        model: ScriptModel {
-            values: {
-                if (root.shown) return [];
-                const all = (Windows.teams[root.page]?.windows ?? []).filter(w => w.lastIpcObject.at), big = all.filter(w => w.lastIpcObject.fullscreen);
-                // A maximised window hides the others; 2 is fullscreen, over this too.
-                return (big.length ? big.filter(w => w.lastIpcObject.fullscreen === 1) : all).filter(w => !w.lastIpcObject.floating);
-            }
-        }
-        CaptionTab {
-            required property var modelData
-            readonly property var box: modelData.lastIpcObject
-            s: root.s
-            w: modelData
-            front: modelData === Windows.front
-            letter: Pages.LETTERS[root.letters.indexOf(modelData)] ?? ""
-            x: box.at[0] - root.modelData.x + 18
-            y: box.at[1] - root.modelData.y - 4 - 30
-            most: box.size[0] - 44
-        }
-    }
+    Frames { anchors.fill: parent; s: root.s; screen: root.modelData; window: root }
 
     // Turned text stays sharp only when its curves are drawn.
     component Hand: Text {

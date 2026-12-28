@@ -2,8 +2,7 @@ import QtQuick
 import Quickshell.Hyprland
 
 // What stands round the windows, in the gaps and never on them: a ruler along each edge that is lit as far as the
-// focused window reaches, and a bracket on it. Every other tiled window has small grey corners. It changes only when
-// a window does.
+// focused window reaches. It changes only when a window does. The strips above them are in Frames.qml.
 Item {
     id: root
     required property var k
@@ -41,21 +40,6 @@ Item {
                 color: reached ? root.k.c.acc : root.k.c.muted
                 opacity: reached ? 1 : 0.6
             }
-        }
-    }
-    Repeater {
-        model: root.windows.filter(w => !w.lastIpcObject.floating && !w.lastIpcObject.fullscreen)
-        Bracket {
-            required property var modelData
-            readonly property bool on: modelData === root.front
-            readonly property rect at: root.box(modelData)
-            readonly property real out: on ? 7 : 5
-            x: at.x - out; y: at.y - out
-            z: on ? 1 : 0
-            width: at.width + 2 * out; height: at.height + 2 * out
-            ink: on ? root.k.c.acc : root.k.c.edge
-            arm: on ? 56 : 24
-            thick: on ? 4 : 2
         }
     }
 }

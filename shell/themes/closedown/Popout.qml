@@ -11,7 +11,9 @@ PanelWindow {
     required property var c
     property bool light: false
     required property var bar          // the bar's window
+    property bool under: false         // the item is above it: the caption of a window
     property real middle: 0            // where the item is, in units
+    property real down: 0              // `under`: and where this begins
     property real wide: 320
     property string mark: "≡"
     property string name
@@ -28,7 +30,8 @@ PanelWindow {
     }
     function toggle(item) {
         if (visible) return visible = false;
-        middle = item.mapToItem(null, item.width / 2, 0).x / unit;
+        middle = item.mapToItem(null, item.width / 2, 0).x / unit + (under ? wide / 2 : 0);
+        if (under) down = Math.min(item.mapToItem(null, 0, item.height).y, root.screen.height - implicitHeight) / unit;
         visible = true;
     }
 
@@ -36,8 +39,8 @@ PanelWindow {
     screen: bar?.screen ?? null
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    anchors { bottom: true; left: true }
-    margins { bottom: bar?.exclusiveZone ?? 36 * unit; left: Math.max(0, Math.min(room - wide - 24, middle - wide / 2)) * unit }
+    anchors { top: under; bottom: !under; left: true }
+    margins { top: down * unit; bottom: bar?.exclusiveZone ?? 36 * unit; left: Math.max(0, Math.min(room - wide - 24, middle - wide / 2)) * unit }
     implicitWidth: (wide + 24) * unit
     implicitHeight: Math.min(inside.childrenRect.height + 66, 1440 - 50) * unit
     WlrLayershell.layer: WlrLayer.Top

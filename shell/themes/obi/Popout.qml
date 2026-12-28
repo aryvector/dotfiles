@@ -11,7 +11,9 @@ PanelWindow {
     required property var t
     required property var bar          // the bar's window
     property real lift: 42             // the height of what it stands on
+    property bool below: false         // it opens under the part instead: the title of a window
     property real middle: 0            // where the part is, in units
+    property real down: 0              // `below`: where it begins at the top
     property real wide: 340
     property var keys: null            // a function that takes a key: true when it was for it
     default property alias content: inside.data
@@ -28,6 +30,7 @@ PanelWindow {
     function toggle(item) {
         if (visible) return visible = false;
         middle = item.mapToItem(null, item.width / 2, 0).x / unit;
+        down = item.mapToItem(null, 0, item.height).y / unit;
         visible = true;
     }
 
@@ -35,8 +38,8 @@ PanelWindow {
     screen: bar?.screen ?? null
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    anchors { bottom: true; left: true }
-    margins { bottom: (lift + 12) * unit; left: Math.max(20, Math.min(room - wide - 20, middle - wide / 2)) * unit }
+    anchors { top: below; bottom: !below; left: true }
+    margins { top: Math.min((screen?.height ?? 1440) / unit - inside.childrenRect.height - 50, down) * unit; bottom: (lift + 12) * unit; left: Math.max(20, Math.min(room - wide - 20, middle - wide / 2)) * unit }
     implicitWidth: wide * unit
     implicitHeight: Math.min(inside.childrenRect.height + 4, 1440 - lift - 32) * unit
     WlrLayershell.layer: WlrLayer.Top

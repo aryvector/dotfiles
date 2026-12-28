@@ -1,0 +1,4 @@
+name = rice-coldboot
+description = a plain pixel arrow with a blue edge; what loads is a growing crystal
+version = 0.1
+cursors_directory = hyprcursors

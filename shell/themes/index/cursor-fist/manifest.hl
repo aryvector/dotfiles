@@ -1,0 +1,4 @@
+name = rice-index-fist
+description = fist, a cursor of index
+version = 0.1
+cursors_directory = hyprcursors

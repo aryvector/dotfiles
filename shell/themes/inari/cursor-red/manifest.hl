@@ -1,0 +1,4 @@
+name = rice-inari-red
+description = a plain red arrow; over a link it turns pale
+version = 0.1
+cursors_directory = hyprcursors

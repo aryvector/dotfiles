@@ -1,0 +1,30 @@
+// coldboot: a snow crystal out of pixels, half a letter each, and the machine beside it.
+// Colours are palette slots only (see ../theme.json, apps): 32 ice, 97 snow, 31 pink.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "type": "file-raw", "source": "~/.config/aryshell/fetch/current/logo.txt", "padding": { "top": 1, "left": 2, "right": 4 } },
+  "display": {
+    "separator": " ",
+    "disableLinewrap": true,
+    "brightColor": false,
+    "color": { "keys": "32", "output": "default" },
+    "size": { "binaryPrefix": "si", "ndigits": 0 },
+    "temp": { "ndigits": 0, "color": { "green": "default", "yellow": "33", "red": "31" } },
+    "percent": { "type": ["num"], "ndigits": 0, "spaceBeforeUnit": "always", "color": { "green": "31", "yellow": "31", "red": "31" } }
+  },
+  "modules": [
+    "break",
+    "break",
+    { "type": "title", "format": "{#1}{user-name} @ {host-name}{#}" },
+    { "type": "os", "key": "os", "format": "{name}" },
+    { "type": "kernel", "key": "kernel", "format": "{sysname} {release}" },
+    { "type": "shell", "key": "shell", "format": "{pretty-name} {version}" },
+    { "type": "custom", "key": "desk", "format": "aryshell, cold boot" },
+    { "type": "wm", "key": "windows", "format": "{pretty-name} {version}" },
+    { "type": "cpu", "key": "cpu", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "gpu", "key": "gpu", "hideType": "integrated", "temp": { "green": 80, "yellow": 92 }, "format": "{name}{?temperature}, {temperature}{?}" },
+    { "type": "uptime", "key": "up", "format": "{formatted}" },
+    { "type": "memory", "key": "memory", "format": "{used} of {total}" },
+    { "type": "disk", "key": "disk", "folders": "/", "format": "{size-percentage}" }
+  ]
+}

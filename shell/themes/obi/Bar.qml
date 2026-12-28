@@ -171,8 +171,7 @@ Item {
                 acceptedButtons: Qt.MiddleButton | Qt.RightButton
                 onClicked: event => {
                     if (event.button === Qt.MiddleButton) return Windows.close(root.front);
-                    offers.w = root.front;
-                    offers.toggle(heading);
+                    offers.ask(root.front, heading);
                 }
             }
 
@@ -309,28 +308,7 @@ Item {
     Leaf { id: devices; what: "Devices" }
     Leaf { id: outputs; what: "Outputs" }
 
-    // What can be done with a window.
-    Popout {
-        id: offers
-        property var w: null
-        t: root.t
-        bar: root.bar
-        wide: 420
-        lift: root.bare ? 364 : 42
-        onVisibleChanged: if (!visible) w = null
-        Item {
-            width: parent.width; height: things.height + 56
-            Column {
-                id: things
-                x: 40; y: 28
-                width: 336
-                Repeater {
-                    model: Windows.choices(offers.w)
-                    Entry { required property var modelData; t: root.t; c: offers.c; text: modelData.name; onClicked: { const run = modelData.run; offers.visible = false; run() } }
-                }
-            }
-        }
-    }
+    Choices { id: offers; t: root.t; bar: root.bar; lift: root.bare ? 364 : 42 }
 
     Popout {
         id: list

@@ -16,6 +16,7 @@ Item {
     readonly property bool now: !modelData.saved && t.id === Themes.now.theme
     readonly property var still: Switch.still(t.id)
     readonly property int eye: Switch.eyes(t.id, Switch.pictureOf(t.id))
+    readonly property int from: Math.max(0, Math.min(960, eye - 240))      // eyes near the edge: the band stays inside the picture
     readonly property bool leaving: on && Switch.leaving
     readonly property string hanging: Switch.pictureOf(t.id).replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")
 
@@ -46,7 +47,7 @@ Item {
             source: root.still.url
             readonly property real part: root.still.wide / 2560
             sourceSize: part === 1 ? Qt.size(root.sheet, 1440) : undefined
-            sourceClipRect: Qt.rect(0, (root.eye - 240) * part, root.sheet * part, 480 * part)
+            sourceClipRect: Qt.rect(0, root.from * part, root.sheet * part, 480 * part)
             fillMode: part ? Image.Stretch : Image.PreserveAspectCrop
             asynchronous: true
             cache: false
@@ -60,7 +61,7 @@ Item {
             width: about.width + 20; height: 30
             color: "#0e0e0e"
             Mono { id: about; anchors.centerIn: parent; font.pixelSize: 14
-                text: `true size · rows ${root.eye - 240} to ${root.eye + 240} of 1440 · ` + (!root.built ? "a drawing, it is not built yet" : root.still.when ? "picture from " + root.still.when : "your own picture comes once it runs") }
+                text: `true size · rows ${root.from} to ${root.from + 480} of 1440 · ` + (!root.built ? "a drawing, it is not built yet" : root.still.when ? "picture from " + root.still.when : "your own picture comes once it runs") }
         }
     }
 

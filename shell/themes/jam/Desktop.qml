@@ -321,7 +321,7 @@ PanelWindow {
             id: frame
             required property string modelData
             readonly property var at: root.frames[modelData] ?? { n: "", x: 0, y: 0, w: 0, h: 0 }
-            readonly property var w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
+            w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
             t: root.t; c: root.c; light: root.light
             visible: !!w && !Windows.bare.includes(root.modelData?.name)
             x: at.x - 16; y: at.y - 48

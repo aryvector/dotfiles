@@ -66,7 +66,7 @@ Singleton {
         const shot = `${id}@${hung}.jpg`, i = stills.names.indexOf(shot);
         const own = `${id}/previews/${hung.replace(/\.[^.]+$/, "")}.jpg`, first = !hung || hung === Themes.json(id).picture;
         // `wide` is how many pixels the desktop has in it, 0 for a picture that is no desktop.
-        return i < 0 ? { url: Themes.pictures + (first ? id + "/preview.jpg" : previews.includes(own) ? own.split("/").map(encodeURIComponent).join("/") : id + "/" + encodeURIComponent(hung)), when: "", wide: first ? 2560 : previews.includes(own) ? 1280 : 0 }
+        return i < 0 ? { url: Themes.pictures + (first ? id + "/preview.jpg" : previews.includes(own) ? own.split("/").map(encodeURIComponent).join("/") : id + "/" + encodeURIComponent(hung)), when: "", wide: first || previews.includes(own) ? 2560 : 0 }
             : { wide: 2560, url: stills.wanted + "/" + encodeURIComponent(shot), when: Qt.locale("en_US").toString(stills.get(i, "fileModified"), "ddd d MMM").toLowerCase() };
     }
 
@@ -431,6 +431,7 @@ Singleton {
     property var taken: null
     // A floating window leaves the desktop in view, but it has no place in its picture.
     readonly property bool alone: calm && !Hyprland.toplevels.values.some(w => w.workspace && w.workspace === Hyprland.focusedMonitor?.activeWorkspace)
+    onAloneChanged: if (!alone) camera.spoilt = true
     // One from before an update shows a theme that looks different now. Then the preview is better until the desktop is seen again.
     Process {
         running: true
@@ -442,20 +443,21 @@ Singleton {
         interval: 2000
         repeat: true
         running: root.alone && root.taken !== Themes.now && !Notifs.shown.length
-        onTriggered: { camera.of = Themes.now; camera.monitor = Hyprland.focusedMonitor.name; camera.running = true; Busy.ownShare(1000) }
+        onTriggered: { camera.of = Themes.now; camera.monitor = Hyprland.focusedMonitor.name; camera.spoilt = false; camera.running = true; Busy.ownShare(1000) }
     }
     // Without the pointer, which Hyprland puts away with the next picture it makes, hence two. So only while it rests, and Hyprland itself brings it back.
     Process {
         id: camera
         property var of
         property string monitor
+        property bool spoilt       // the owner went to a window and came back meanwhile: it may slide through the picture
         readonly property string file: root.stillFolder + "/." + of?.theme
         command: ["sh", "-c", `umask 077; mkdir -p "$1"; at=$(hyprctl cursorpos); sleep .3; [ "$at" = "$(hyprctl cursorpos)" ] || exit 1
             case "$(hyprctl -j locked)" in *true*) exit 1;; esac       # it would be a picture of the lock
             hyprctl -q eval 'hl.config({ cursor = { invisible = true } }) hl.timer(function() hl.config({ cursor = { invisible = false } }) end, { timeout = 900, type = "oneshot" })'
             grim -t ppm -s 0.1 -o "$3" - >/dev/null; sleep .4; exec grim -t jpeg -q 90 -o "$3" "$2"`, "sh", root.stillFolder, file, monitor]
         onExited: code => {
-            if (code || !root.alone || of !== Themes.now) return;
+            if (code || spoilt || !root.alone || of !== Themes.now) return;
             root.taken = of;
             // One for each theme, the last: they are large.
             Quickshell.execDetached(["sh", "-c", 'rm -f "$1/$2"@*.jpg; mv "$1/.$2" "$1/$2@$3.jpg"', "sh", root.stillFolder, of.theme, of.wallpaper[of.theme] ?? Themes.json(of.theme).picture ?? ""]);

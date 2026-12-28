@@ -208,8 +208,8 @@ PanelWindow {
             t: root.t; c: root.c
             w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
             visible: !!w
-            x: at.x - 6; y: at.y - 50
-            width: at.w + 12; height: at.h + 56
+            x: at.x - 6; y: at.y - 54
+            width: at.w + 12; height: at.h + 60
             on: !!w && w === Windows.front
         }
     }

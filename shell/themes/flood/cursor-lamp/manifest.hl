@@ -1,0 +1,4 @@
+name = rice-flood-lamp
+description = a pointed head with one lamp for an eye; over a link the lamp is lit
+version = 0.1
+cursors_directory = hyprcursors

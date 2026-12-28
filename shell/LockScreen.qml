@@ -2,13 +2,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "flood.js" as Flood
 
 // The locked screen itself, for lock.qml and for greeter.qml: it takes the keys, and the Lock.qml of the chosen theme only
 // draws. Who checks the password is handed in with `check`. Nothing of core/ is used, so an error there cannot reach it.
 Scope {
     id: root
 
-    required property var choice    // { theme, light, twelve, monthFirst }
+    required property var choice    // { theme, light, twelve, monthFirst, wallpaper }
     required property string user
     required property var check     // (text) => true when it took the text
     property string message
@@ -58,7 +59,7 @@ Scope {
             const t = JSON.parse(file.text()), folder = "file://" + Quickshell.shellPath("themes") + "/";
             if (t.status === "coming") return null;
             for (const name of t.fonts?.files ?? []) font.createObject(root, { source: folder + id + "/" + name });
-            return Object.assign({}, t, { dir: folder + id + "/", icons: folder + (t.parts?.icons ? id : "menu") + "/icons/", twelve: choice.twelve, monthFirst: choice.monthFirst });
+            return Object.assign({}, Flood.dress(t, choice.wallpaper), { dir: folder + id + "/", icons: folder + (t.parts?.icons ? id : "menu") + "/icons/", twelve: choice.twelve, monthFirst: choice.monthFirst });
         } catch (e) { return null } finally { file.destroy() }
     }
     Component { id: reader; FileView { blockLoading: true; printErrors: false } }

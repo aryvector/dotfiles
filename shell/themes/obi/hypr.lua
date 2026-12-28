@@ -8,7 +8,9 @@ if light then rule, faint, hair, sheet = "rgb(1a1a1a)", "rgb(6b6b6b)", "rgb(cfcb
 
 hl.config({
   general = {
-    gaps_in = 5, gaps_out = { top = 26, right = 34, bottom = 10, left = 12 }, border_size = 2,
+    -- Above a window 44 for its strip, at the top edge of the screen under the running head.
+    gaps_in = { top = 45, right = 5, bottom = 5, left = 5 }, gaps_out = { top = 72, right = 34, bottom = 10, left = 12 },
+    border_size = 2,
     col = { active_border = rule, inactive_border = hair },
   },
   decoration = {
@@ -21,15 +23,12 @@ hl.config({
 hl.window_rule({ match = { float = false }, no_shadow = true })
 hl.window_rule({ match = { float = true }, border_color = rule .. " " .. faint })
 
--- With the plugin hyprbars a loose leaf has its title on a strip. Without it, only the rule and the sheet. The plugin only
--- takes the upright of a font, so fonts/ObiStrip.ttf is the italic of Gelasio under a name of its own.
-if hl.plugin and hl.plugin.hyprbars then
-  hl.config({ plugin = { hyprbars = {
-    enabled = true, bar_height = 44, bar_color = light and "rgb(ffffff)" or "rgb(151515)", ["col.text"] = rule,
-    bar_text_font = "Obi Strip, Gelasio, Noto Serif", bar_text_size = 22, bar_text_align = "left", bar_padding = 18, bar_button_padding = 10,
-    bar_part_of_window = true, bar_precedence_over_border = true, bar_blur = false,
-  } } })
-  hl.plugin.hyprbars.add_button({ bg_color = light and "rgb(ffffff)" or "rgb(151515)", fg_color = rule, size = 38, icon = "×", action = [[hyprctl dispatch "hl.dsp.window.close()"]] })
-  hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
-  dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua").words(function(name, title) return name:gsub("^%l", string.upper) .. (title ~= "" and " — " .. title or "") end)
-end
+-- The strip of a loose leaf, by the plugin hyprbars. Without it, only the rule and the sheet.
+local config = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/"
+dofile(config .. "strip.lua").dress("obi", {
+  look = light and "light" or nil, bar = light and "rgb(ffffff)" or "rgb(151515)", ink = rule, off = faint, font = "Gelasio",
+  words = function(name, title) return name:gsub("^%l", string.upper) .. (title ~= "" and " — " .. title or "") end,
+})
+
+-- Where the tiled windows are, for Frames.qml.
+dofile(config .. "frames.lua")(2)

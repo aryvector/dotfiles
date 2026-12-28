@@ -9,7 +9,7 @@ import qs.services
 
 // Somebody sits alone at night, in three tones on a grid of 4. In front of the picture stands a pole: the wires of the
 // neighbourhood come in on its arms, and everything the desktop has to say hangs on it. Behind windows the ground is that
-// grid, and every window hangs from the bar by a line of its own.
+// grid, and the name of every window hangs on wires above it (Frames.qml).
 PanelWindow {
     id: root
     required property var t
@@ -65,26 +65,8 @@ PanelWindow {
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: root.shown }
 
     // ---- behind windows
-    Item {
-        anchors.fill: parent
-        visible: !root.shown
-        Ground { anchors.fill: parent; c: root.c }
-        // The line each window hangs on, as Hyprland last told where it stands (Bar.qml asks when something changed).
-        // shortcut: a window that is made wider with the mouse keeps its line where it was until the next change.
-        Repeater {
-            model: root.shown ? [] : Hyprland.toplevels.values.filter(w => w.workspace && w.workspace === Hyprland.monitors.values.find(m => m.name === root.modelData?.name)?.activeWorkspace && w.lastIpcObject?.at && !w.lastIpcObject.floating)
-            Item {
-                required property var modelData
-                readonly property var own: modelData.lastIpcObject
-                readonly property color ink: modelData === Windows.front ? root.c.tone : root.c.muted
-                x: Math.round((own.at?.[0] ?? 0) - root.modelData.x + (own.size?.[0] ?? 0) / 2) - 1
-                width: 2; height: Math.max(0, (own.at?.[1] ?? 0) - root.modelData.y)
-                Rectangle { width: 2; height: parent.height; color: parent.ink }
-                Rectangle { x: -5; y: parent.height - 14; width: 12; height: 4; color: parent.ink }
-                Rectangle { x: -3; y: parent.height - 8; width: 8; height: 4; color: parent.ink }
-            }
-        }
-    }
+    Ground { anchors.fill: parent; visible: !root.shown; c: root.c }
+    Frames { t: root.t; c: root.c; screen: root.modelData; window: root }
 
     Item {
         id: sheet

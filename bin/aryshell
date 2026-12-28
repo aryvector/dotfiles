@@ -13,11 +13,14 @@
 # aryshell record                 film a part of the screen, or all of it with a click; the same again stops it
 # aryshell text                   copy the words in a part of the screen, Japanese too, or what a QR code in it holds
 # aryshell colour                 click a point of the screen: its colour, as #1f1f28, is in the clipboard
-# aryshell screenshot [all]       a picture of a part of the screen, or all of it: in the clipboard and in Pictures/screenshots
+# aryshell screenshot [all]       a picture of an area, a window or the screen, or at once all of it: in the clipboard and in Pictures/screenshots
 # aryshell lock           lock the screen; comes back once it is locked, or says that it is not
 # aryshell awake on|off|toggle|status   no sleep, no lock by itself and no dark screen until switched off
+# aryshell strips on|off  the drawn title strips of floating windows, by the Hyprland plugin hyprbars, or none
 # aryshell apps on, apps off      terminal, editor, files and the other programs follow the theme, or are as before
 # aryshell edit [path[:line]]   an editor that works like Code, in a terminal: Neovim with settings of its own, yours stay as they are
+# aryshell pawday         the to-do list and your plan in pawday are the same, both ways: asks for a pairing link, made there under devices.
+#                         "pawday status" says how it stands, "pawday off" ends it
 # aryshell doctor         what is missing
 set -uo pipefail
 self=$(realpath "$0")
@@ -110,6 +113,18 @@ freeze() {
   for _ in $(seq 20); do hyprctl layers | grep -q 'namespace: hyprpicker' && break; sleep 0.05; done      # the box has to come on top of it
 }
 thaw() { [[ -z $still ]] || kill "$still"; }
+
+# What to take a picture of: "x,y wxh" or "all", nothing when nothing was chosen. The shell asks; without it slurp draws a box.
+choose() {
+  local boxes file=$run/snip.$$
+  boxes=$(jq -sr '.[0] as $screens | [$screens[] | .activeWorkspace.id, .specialWorkspace.id] as $seen | [.[1][] | select(.mapped and (.hidden | not) and (.pinned or (.workspace.id as $w | $seen | index($w))))]
+    | [.[] | select(.fullscreen > 0) | .workspace.id] as $filled | map(select(.floating or .fullscreen > 0 or (.workspace.id as $w | $filled | index($w) | not)))
+    | sort_by(.workspace.id > 0, (.floating | not), .focusHistoryID) | map(.at + .size | join(" ")) | join("/")' <(hyprctl -j monitors) <(hyprctl -j clients))
+  if [[ $(answer -c aryshell ipc call snip open "$boxes" "$file" 2>/dev/null) != true ]]; then slurp -o -b 0000008c; return; fi
+  for _ in $(seq 20); do hyprctl layers | grep -q 'namespace: aryshell-snip' && break; sleep 0.05; done
+  while hyprctl layers | grep -q 'namespace: aryshell-snip'; do sleep 0.1; done
+  cat "$file" 2>/dev/null && rm -f "$file"
+}
 
 gone() { [[ -z $(ours) ]]; }
 stop() {
@@ -254,7 +269,7 @@ case "${1:-} ${2:-}" in
 "record now")
   need gpu-screen-recorder slurp
   exec 9>"$run/record.lock"; flock -n 9 || exit 0      # the key was pressed twice
-  area=$(slurp -o -f "%wx%h+%x+%y") || exit 0
+  area=$(slurp -o -b 0000008c -f "%wx%h+%x+%y") || exit 0
   videos=$(xdg-user-dir VIDEOS 2>/dev/null); [[ ${videos:-$HOME} == "$HOME" ]] && videos=$HOME/Videos      # it says the home folder when there is none
   out="$videos/recordings/$(date +%F_%H-%M-%S).mp4"
   mkdir -p "${out%/*}"
@@ -277,7 +292,10 @@ case "${1:-} ${2:-}" in
   need slurp grim wl-copy
   exec 9>"$run/text.lock"; flock -n 9 || exit 0
   if [[ ${2:-} == all ]]; then area=(-o "$(hyprctl -j monitors | jq -r '.[] | select(.focused).name')")
-  else freeze; area=(-g "$(slurp -o)") || { thaw; exit 0; }; fi
+  else
+    freeze; box=$(choose) || { thaw; exit 0; }
+    area=(-g "$box"); [[ $box == all ]] && area=()
+  fi
   pictures=$(xdg-user-dir PICTURES 2>/dev/null); [[ ${pictures:-$HOME} == "$HOME" ]] && pictures=$HOME/Pictures
   folder=$pictures/screenshots; [[ ! -d $folder && -d $pictures/Screenshots ]] && folder=$pictures/Screenshots
   out="$folder/$(date +%F_%H-%M-%S).png"
@@ -305,7 +323,7 @@ case "${1:-} ${2:-}" in
   need tesseract slurp grim wl-copy
   exec 9>"$run/text.lock"; flock -n 9 || exit 0
   freeze
-  area=$(slurp) || { thaw; exit 0; }
+  area=$(slurp -b 0000008c) || { thaw; exit 0; }
   shot=$(mktemp -p "$run" text.XXXXXX.png); trap 'rm -f "$shot"' EXIT
   grim -s 3 -g "$area" "$shot"      # three times as large: tesseract reads letters of 30 pixels best
   thaw
@@ -364,6 +382,11 @@ case "${1:-} ${2:-}" in
   echo "$now"
   [[ $2 == status ]] || answer -c aryshell ipc call switches tell "stay awake" "$now" >/dev/null 2>&1 || hyprctl -q notify 5 3000 0 "stay awake: $now"
   ;;
+"strips on" | "strips off")
+  if [[ $2 == on ]]; then rm -f "$state/no-strips"; touch "${XDG_RUNTIME_DIR:-/tmp}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/aryshell-bars" 2>/dev/null || true; else touch "$state/no-strips"; fi
+  hyprctl -q reload
+  echo "$2"
+  ;;
 "edit "*)
   need nvim kitty
   home=$(realpath "$(dirname "$self")/../apps/nvim")
@@ -380,6 +403,13 @@ case "${1:-} ${2:-}" in
   done
   (($# == 0)) || mapfile -d '' -t paths < <(realpath -msz -- "$@")
   exec kitty --detach --class aryshell-code "${looks[@]}" nvim -u "$home/init.lua" "${line[@]}" -- "${paths[@]}"
+  ;;
+"pawday "*)
+  case ${2-} in
+  "" | http*) python3 "$(dirname "$self")/../tools/pawday.py" pair "${@:2}" ;;
+  sync | status | off) python3 "$(dirname "$self")/../tools/pawday.py" "$2" ;;
+  *) wrong "a command of pawday" "aryshell help" "$2" status off ;;
+  esac
   ;;
 "doctor ")
   bad=0

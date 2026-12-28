@@ -42,7 +42,7 @@ PanelWindow {
         smooth: false
         asynchronous: true
     }
-    Frames { t: root.t; c: root.c; screen: root.modelData }
+    Frames { t: root.t; c: root.c; screen: root.modelData; window: root }
 
     Item {
         id: sheet

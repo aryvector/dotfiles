@@ -58,7 +58,8 @@ for theme in themes:
     inside('wpctl', 'set-volume', '@DEFAULT_AUDIO_SINK@', '0.55'); appear('osd'); time.sleep(.45); area = layer('osd')
     box = area and drawn(before, picture(), area)
     gaps = box and (WIDE - box[2], HIGH - low - box[3])
-    check(f'{theme}: volume bottom right', bool(gaps) and all(gap in AIR for gap in gaps) and box[0] > WIDE / 2 and box[1] > HIGH / 2, True)
+    # flood keeps the room for three digits, so that nothing moves while it gets louder
+    check(f'{theme}: volume bottom right', bool(gaps) and (gaps[0] in AIR or theme == 'flood' and gaps[0] < 130) and gaps[1] in AIR and box[0] > WIDE / 2 and box[1] > HIGH / 2, True)
     print('     ', f'{gaps[0]} from the right, {gaps[1]} from the ' + ('bar' if low else 'bottom') + f', {box[2] - box[0]}x{box[3] - box[1]}' if gaps else 'nothing drawn', flush=True)
     appear('osd', False)
 

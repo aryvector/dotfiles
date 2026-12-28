@@ -17,7 +17,7 @@ stage() {
   local new=$1 lock id set file name
   mkdir -p "$new/shell/services" "$new/pictures/aryshell"
   cp "$repo"/greeter/{start,screen,sessions,off,hyprland.lua} "$new/"
-  cp "$repo"/shell/{greeter,LockScreen}.qml "$new/shell/"
+  cp "$repo"/shell/{greeter,LockScreen}.qml "$repo/shell/flood.js" "$new/shell/"
   cp "$repo/shell/services/when.js" "$new/shell/services/"      # every Lock.qml writes its time with it
   cp -r "$repo/shell/themes" "$new/shell/"
   find "$new/shell/themes" -depth -type d \( -name preview -o -name 'cursor*' -o -name fetch \) -exec rm -r {} +

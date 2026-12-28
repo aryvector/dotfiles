@@ -67,7 +67,8 @@ Singleton {
     function due(task) { return task.time ? task.when.getTime() : new Date(task.when).setHours(9, 0, 0, 0) }
     function tell() {
         const from = told || Date.now(), now = Date.now(), come = tasks.filter(task => task.when && due(task) > from && due(task) <= now);
-        for (const task of come) Quickshell.execDetached(["notify-send", "-a", "to-do", "--", task.what, task.time ? (now - due(task) > 120000 ? "was due at " : "now, ") + task.time : "today"]);
+        if (come.length > 3) Quickshell.execDetached(["notify-send", "-a", "to-do", "--", come.length + " tasks for now", come.map(task => task.what).join(", ")]);
+        else for (const task of come) Quickshell.execDetached(["notify-send", "-a", "to-do", "--", task.what, task.time ? (now - due(task) > 120000 ? "was due at " : "now, ") + task.time : "today"]);
         told = now;
         return come.length > 0;
     }
@@ -75,6 +76,14 @@ Singleton {
     onTasksChanged: soon.restart()
     Timer { id: soon; interval: 3000; onTriggered: { root.tell(); root.keep() } }     // at the start nobody takes notifications yet
     FileView { id: toldFile; path: Mode.dir + "/todo-told"; blockLoading: true; printErrors: false }
+
+    // ---- the same list in the plan of pawday, once `aryshell pawday` has connected it: tools/pawday.py carries over what changed on
+    // either side. A moment after a change here, whenever the owner looks, and every other minute for what changed there.
+    FileView { id: pawday; path: Mode.dir + "/pawday.json"; printErrors: false; watchChanges: true; onFileChanged: reload(); onLoadFailed: compare.stop(); onLoaded: compare.restart() }
+    Timer { id: compare; interval: 120000; repeat: true; triggeredOnStart: true; onTriggered: if (pawday.loaded) sync.running = true }
+    Timer { id: changed; interval: 2000; onTriggered: if (pawday.loaded) { if (sync.running) restart(); else sync.running = true } }
+    Connections { target: Busy; function onLookingChanged() { if (Busy.looking && pawday.loaded) sync.running = true } }
+    Process { id: sync; command: ["python3", Quickshell.shellPath("../tools/pawday.py"), "sync"] }
 
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: Windows.bare.length > 0 || Busy.looking || Command.open || root.tasks.some(task => task.when); 
         onDateChanged: {
@@ -91,7 +100,7 @@ Singleton {
         blockWrites: true
         printErrors: false
         watchChanges: true
-        onFileChanged: reload()
+        onFileChanged: { reload(); changed.restart() }
         onLoadFailed: error => problem = error
         onSaved: saved = true
     }

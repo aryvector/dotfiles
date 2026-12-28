@@ -106,6 +106,46 @@ function M.program(done)
     build({ cc, '-g', '-Wall', path, '-o', out, '-lm' }, dir, function() done({ out }, dir) end)
   end)
 end
+
+--- What Ctrl+Shift+B starts in Code: the build task in the nearest .vscode/tasks.json above the open file.
+-- shortcut: only a task with a command of its own, none that starts others first (dependsOn) or asks (${input:...}); more when a project needs it
+function M.task()
+  tabs.save_all(function(ok)
+    if not ok then return end
+    local file = tabs.path()
+    local root = vim.fs.root(file or fn.getcwd(), function(name, dir) return name == '.vscode' and vim.uv.fs_stat(dir .. '/.vscode/tasks.json') ~= nil end)
+    if not root then return M.build() end
+    local f = io.open(root .. '/.vscode/tasks.json')
+    local text = f and f:read 'a' or ''; if f then f:close() end
+    local function decode(s) return pcall(vim.json.decode, s, { luanil = { object = true }, skip_comments = true }) end
+    local good, all = decode(text)
+    if not good then good, all = decode((text:gsub(',(%s*[%]}])', '%1'))) end      -- Code allows a comma after the last one
+    if not good or type(all) ~= 'table' then vim.notify('tasks.json cannot be read: ' .. tostring(all), vim.log.levels.WARN) return end
+    local some, main = {}, nil
+    for _, t in ipairs(all.tasks or {}) do
+      local kind = type(t.group) == 'table' and t.group or { kind = t.group }
+      if kind.kind == 'build' then some[#some + 1] = t; if kind.isDefault then main = t end end
+    end
+    if #some == 0 then vim.notify 'tasks.json has no build task.' return end
+    local function go(t)
+      if not t then return end
+      t = vim.tbl_extend('force', t, t.linux or {})
+      local words = { workspaceFolder = root, cwd = root, file = file, fileDirname = file and vim.fs.dirname(file), fileBasename = file and vim.fs.basename(file),
+        fileBasenameNoExtension = file and fn.fnamemodify(file, ':t:r'), relativeFile = file and vim.fs.relpath(root, file) }
+      local missing
+      local function fill(s) return (tostring(s):gsub('%${(.-)}', function(w) if not words[w] then missing = w end; return words[w] end)) end
+      local how = t.options or {}
+      local command, args, dir = t.command and fill(t.command), vim.tbl_map(function(a) return fill(type(a) == 'table' and a.value or a) end, t.args or {}), fill(how.cwd or root)
+      local env = {}; for k, v in pairs(how.env or {}) do env[#env + 1] = k .. '=' .. fill(v) end
+      if not command or t.dependsOn then vim.notify(('The task "%s" cannot be started from here.'):format(t.label or '')) return end
+      if missing then vim.notify(('The task "%s" needs ${%s}, which there is not here.'):format(t.label or '', missing)) return end
+      -- With words of its own a command is a program. Without, it is a line for the shell.
+      local cmd = (t.type == 'process' or #args > 0) and vim.list_extend({ command }, args) or { 'sh', '-c', command }
+      build(#env > 0 and vim.list_extend(vim.list_extend({ 'env' }, env), cmd) or cmd, dir, function() end)
+    end
+    if main or #some == 1 then go(main or some[1]) else vim.ui.select(some, { prompt = 'The build task', format_item = function(t) return t.label or t.command end }, go) end
+  end)
+end
 function M.run() M.program(function(cmd, dir) side.start('run', cmd, { cwd = dir, focus = true }) end) end
 
 return M

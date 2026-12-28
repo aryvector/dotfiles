@@ -1,0 +1,114 @@
+{
+  "id": "flood",
+  "order": 13,
+  "name": "flood", "kanji": "怪",
+  "line": "one colour, and something stands in front of it",
+  "say": "The opening titles of an old monster show. One colour floods the screen, all else is black in front of it. The wallpaper says which colour. The window in use burns and looks at you.",
+  "floods": {
+    "red": {
+      "dark": {"ink": "#0d0304", "bg": "#0d0304", "card": "#1f0404", "ghost": "#330403", "line": "#640b06", "fg": "#ffe8da", "muted": "#ee9080", "acc": "#ff5a14", "onAcc": "#0d0304", "lit": "#d02311", "litFg": "#fff4ea", "hot": "#ffd23f", "rim": "#ffd84e", "rimOff": "#ff5426", "halo": "#ff5a14", "haloOff": "#ff5426", "tab": "#ffd84e", "tabOff": "#ff5426", "onTab": "#0d0304", "flame": "#ff5a14", "flame2": "#ffd84e", "eye": "#ffd23f", "lid": "#ff5426", "steps": "", "ground": "#0d0304", "groundCard": "#330403", "onGround": "#ffe8da", "groundMuted": "#ee9080", "groundHot": "#ffd23f", "core": "#d92412"},
+      "light": {"ink": "#0d0304", "bg": "#fbe4dc", "card": "#fdf4f0", "ghost": "#f7cab8", "line": "#c96c66", "fg": "#1c0404", "muted": "#660904", "acc": "#981008", "onAcc": "#fdf4f0", "lit": "#981008", "litFg": "#fdf4f0", "hot": "#a3140a", "rim": "#0d0304", "rimOff": "#0d0304", "halo": "#fdf4f0", "haloOff": "#fdf4f0", "tab": "#fdf4f0", "tabOff": "#fdf4f0", "onTab": "#0d0304", "flame": "#0d0304", "flame2": "#fdf4f0", "eye": "#ffd23f", "lid": "#fdf4f0", "steps": "yes", "ground": "#0d0304", "groundCard": "#330403", "onGround": "#ffe8da", "groundMuted": "#ee9080", "groundHot": "#ffd23f", "core": "#d92412"},
+      "words": {"pale": {"sky": "#fff1e4", "skyHot": "#ffd23f"}, "ink": {"sky": "#0d0304", "skyHot": "#0d0304"}}
+    },
+    "blue": {
+      "dark": {"ink": "#060a11", "bg": "#060a11", "card": "#091a30", "ghost": "#0c2b51", "line": "#1c548e", "fg": "#ebf6fd", "muted": "#a9d8f8", "acc": "#58b4f2", "onAcc": "#060a11", "lit": "#58b4f2", "litFg": "#060a11", "hot": "#eafcff", "rim": "#eafcff", "rimOff": "#58b4f2", "halo": "#58b4f2", "haloOff": "#58b4f2", "tab": "#eafcff", "tabOff": "#58b4f2", "onTab": "#060a11", "flame": "#58b4f2", "flame2": "#eafcff", "eye": "#eafcff", "lid": "#58b4f2", "steps": "", "ground": "#060a11", "groundCard": "#0c2b51", "onGround": "#ebf6fd", "groundMuted": "#a9d8f8", "groundHot": "#eafcff", "core": "#58b4f2"},
+      "light": {"ink": "#060a11", "bg": "#e3f2fd", "card": "#f3fafe", "ghost": "#c6e6fb", "line": "#7eb8e9", "fg": "#08172b", "muted": "#195696", "acc": "#1b4e7a", "onAcc": "#f3fafe", "lit": "#1b4e7a", "litFg": "#f3fafe", "hot": "#a3140a", "rim": "#060a11", "rimOff": "#060a11", "halo": "#f3fafe", "haloOff": "#f3fafe", "tab": "#f3fafe", "tabOff": "#f3fafe", "onTab": "#060a11", "flame": "#060a11", "flame2": "#f3fafe", "eye": "#eafcff", "lid": "#f3fafe", "steps": "yes", "ground": "#060a11", "groundCard": "#0c2b51", "onGround": "#ebf6fd", "groundMuted": "#a9d8f8", "groundHot": "#eafcff", "core": "#58b4f2"},
+      "words": {"pale": {"sky": "#f2f9fe", "skyHot": "#f2f9fe"}, "ink": {"sky": "#060a11", "skyHot": "#480300"}}
+    },
+    "moon": {
+      "dark": {"ink": "#0e0804", "bg": "#0e0804", "card": "#251504", "ghost": "#3d2303", "line": "#754b08", "fg": "#fdf7e4", "muted": "#f8db8a", "acc": "#ee9a10", "onAcc": "#0e0804", "lit": "#f2b91d", "litFg": "#0e0804", "hot": "#fff3c4", "rim": "#fff3c4", "rimOff": "#f2b91d", "halo": "#ee9a10", "haloOff": "#f2b91d", "tab": "#fff3c4", "tabOff": "#f2b91d", "onTab": "#0e0804", "flame": "#ee9a10", "flame2": "#fff3c4", "eye": "#fff3c4", "lid": "#f2b91d", "steps": "", "ground": "#0e0804", "groundCard": "#3d2303", "onGround": "#fdf7e4", "groundMuted": "#f8db8a", "groundHot": "#fff3c4", "core": "#f2b91d"},
+      "light": {"ink": "#0e0804", "bg": "#fdf3d9", "card": "#fefaef", "ghost": "#fbe7b2", "line": "#e1b86a", "fg": "#211304", "muted": "#7d4e06", "acc": "#674509", "onAcc": "#fefaef", "lit": "#674509", "litFg": "#fefaef", "hot": "#a3140a", "rim": "#0e0804", "rimOff": "#0e0804", "halo": "#fefaef", "haloOff": "#fefaef", "tab": "#fefaef", "tabOff": "#fefaef", "onTab": "#0e0804", "flame": "#0e0804", "flame2": "#fefaef", "eye": "#fff3c4", "lid": "#fefaef", "steps": "yes", "ground": "#0e0804", "groundCard": "#3d2303", "onGround": "#fdf7e4", "groundMuted": "#f8db8a", "groundHot": "#fff3c4", "core": "#f2b91d"},
+      "words": {"pale": {"sky": "#fef9ed", "skyHot": "#fef9ed"}, "ink": {"sky": "#0e0804", "skyHot": "#680500"}}
+    },
+    "magenta": {
+      "dark": {"ink": "#0c0308", "bg": "#0c0308", "card": "#1c0311", "ghost": "#2e021b", "line": "#5e0737", "fg": "#fae4f0", "muted": "#eb8bbd", "acc": "#ff3d98", "onAcc": "#0c0308", "lit": "#c71d74", "litFg": "#fff4ea", "hot": "#ffe27a", "rim": "#ffe27a", "rimOff": "#ff5fa8", "halo": "#ff3d98", "haloOff": "#ff5fa8", "tab": "#ffe27a", "tabOff": "#ff5fa8", "onTab": "#0c0308", "flame": "#ff3d98", "flame2": "#ffe27a", "eye": "#ffe27a", "lid": "#ff5fa8", "steps": "", "ground": "#0c0308", "groundCard": "#2e021b", "onGround": "#fae4f0", "groundMuted": "#eb8bbd", "groundHot": "#ffe27a", "core": "#d81f7e"},
+      "light": {"ink": "#0c0308", "bg": "#f8d9e9", "card": "#fceff6", "ghost": "#f2b3d3", "line": "#c66a9a", "fg": "#1a0310", "muted": "#600637", "acc": "#8e0d50", "onAcc": "#fceff6", "lit": "#8e0d50", "litFg": "#fceff6", "hot": "#961209", "rim": "#0c0308", "rimOff": "#0c0308", "halo": "#fceff6", "haloOff": "#fceff6", "tab": "#fceff6", "tabOff": "#fceff6", "onTab": "#0c0308", "flame": "#0c0308", "flame2": "#fceff6", "eye": "#ffe27a", "lid": "#fceff6", "steps": "yes", "ground": "#0c0308", "groundCard": "#2e021b", "onGround": "#fae4f0", "groundMuted": "#eb8bbd", "groundHot": "#ffe27a", "core": "#d81f7e"},
+      "words": {"pale": {"sky": "#fcedf5", "skyHot": "#ffe27a"}, "ink": {"sky": "#0c0308", "skyHot": "#0c0308"}}
+    },
+    "violet": {
+      "dark": {"ink": "#08040c", "bg": "#08040c", "card": "#0f061f", "ghost": "#160832", "line": "#2f1564", "fg": "#efe9fa", "muted": "#bba0eb", "acc": "#9363f1", "onAcc": "#08040c", "lit": "#7b46d8", "litFg": "#fff4ea", "hot": "#d9ff5e", "rim": "#d9ff5e", "rimOff": "#a98af8", "halo": "#8f5cf0", "haloOff": "#a98af8", "tab": "#d9ff5e", "tabOff": "#a98af8", "onTab": "#08040c", "flame": "#8f5cf0", "flame2": "#d9ff5e", "eye": "#d9ff5e", "lid": "#a98af8", "steps": "", "ground": "#08040c", "groundCard": "#160832", "onGround": "#efe9fa", "groundMuted": "#bba0eb", "groundHot": "#d9ff5e", "core": "#7b46d8"},
+      "light": {"ink": "#08040c", "bg": "#e9e0f8", "card": "#f6f2fc", "ghost": "#d2c0f2", "line": "#9578c8", "fg": "#0e061c", "muted": "#2e1266", "acc": "#5426a6", "onAcc": "#f6f2fc", "lit": "#5426a6", "litFg": "#f6f2fc", "hot": "#9c130a", "rim": "#08040c", "rimOff": "#08040c", "halo": "#f6f2fc", "haloOff": "#f6f2fc", "tab": "#f6f2fc", "tabOff": "#f6f2fc", "onTab": "#08040c", "flame": "#08040c", "flame2": "#f6f2fc", "eye": "#d9ff5e", "lid": "#f6f2fc", "steps": "yes", "ground": "#08040c", "groundCard": "#160832", "onGround": "#efe9fa", "groundMuted": "#bba0eb", "groundHot": "#d9ff5e", "core": "#7b46d8"},
+      "words": {"pale": {"sky": "#f4f0fc", "skyHot": "#d9ff5e"}, "ink": {"sky": "#08040c", "skyHot": "#000000"}}
+    },
+    "green": {
+      "dark": {"ink": "#050806", "bg": "#050806", "card": "#05140c", "ghost": "#042112", "line": "#0c4726", "fg": "#e6f5eb", "muted": "#94d5aa", "acc": "#2fbf62", "onAcc": "#050806", "lit": "#2fae5b", "litFg": "#050806", "hot": "#ffef8a", "rim": "#ffef8a", "rimOff": "#4fcf7c", "halo": "#2fbf62", "haloOff": "#4fcf7c", "tab": "#ffef8a", "tabOff": "#4fcf7c", "onTab": "#050806", "flame": "#2fbf62", "flame2": "#ffef8a", "eye": "#ffef8a", "lid": "#4fcf7c", "steps": "", "ground": "#050806", "groundCard": "#042112", "onGround": "#e6f5eb", "groundMuted": "#94d5aa", "groundHot": "#ffef8a", "core": "#2fae5b"},
+      "light": {"ink": "#050806", "bg": "#dcf1e3", "card": "#f0f9f4", "ghost": "#b8e3c7", "line": "#6fad87", "fg": "#05120b", "muted": "#094624", "acc": "#11562b", "onAcc": "#f0f9f4", "lit": "#11562b", "litFg": "#f0f9f4", "hot": "#a3140a", "rim": "#050806", "rimOff": "#050806", "halo": "#f0f9f4", "haloOff": "#f0f9f4", "tab": "#f0f9f4", "tabOff": "#f0f9f4", "onTab": "#050806", "flame": "#050806", "flame2": "#f0f9f4", "eye": "#ffef8a", "lid": "#f0f9f4", "steps": "yes", "ground": "#050806", "groundCard": "#042112", "onGround": "#e6f5eb", "groundMuted": "#94d5aa", "groundHot": "#ffef8a", "core": "#2fae5b"},
+      "words": {"pale": {"sky": "#eef9f2", "skyHot": "#ffef8a"}, "ink": {"sky": "#050806", "skyHot": "#000000"}}
+    },
+    "orange": {
+      "dark": {"ink": "#0d0504", "bg": "#0d0504", "card": "#200a03", "ghost": "#351003", "line": "#6a2505", "fg": "#fdede3", "muted": "#f6b286", "acc": "#ff7a1a", "onAcc": "#0d0504", "lit": "#ee6a14", "litFg": "#0d0504", "hot": "#fff0a8", "rim": "#fff0a8", "rimOff": "#ff8a3a", "halo": "#ff7a1a", "haloOff": "#ff8a3a", "tab": "#fff0a8", "tabOff": "#ff8a3a", "onTab": "#0d0504", "flame": "#ff7a1a", "flame2": "#fff0a8", "eye": "#fff0a8", "lid": "#ff8a3a", "steps": "", "ground": "#0d0504", "groundCard": "#351003", "onGround": "#fdede3", "groundMuted": "#f6b286", "groundHot": "#fff0a8", "core": "#ee6a14"},
+      "light": {"ink": "#0d0504", "bg": "#fce6d7", "card": "#fef5ef", "ghost": "#f9ccaf", "line": "#d48a67", "fg": "#1d0904", "muted": "#6d2404", "acc": "#853008", "onAcc": "#fef5ef", "lit": "#853008", "litFg": "#fef5ef", "hot": "#a3140a", "rim": "#0d0504", "rimOff": "#0d0504", "halo": "#fef5ef", "haloOff": "#fef5ef", "tab": "#fef5ef", "tabOff": "#fef5ef", "onTab": "#0d0504", "flame": "#0d0504", "flame2": "#fef5ef", "eye": "#fff0a8", "lid": "#fef5ef", "steps": "yes", "ground": "#0d0504", "groundCard": "#351003", "onGround": "#fdede3", "groundMuted": "#f6b286", "groundHot": "#fff0a8", "core": "#ee6a14"},
+      "words": {"pale": {"sky": "#fef3ec", "skyHot": "#fff0a8"}, "ink": {"sky": "#0d0504", "skyHot": "#0d0504"}}
+    },
+    "bone": {
+      "dark": {"ink": "#090708", "bg": "#090708", "card": "#131211", "ghost": "#1e1d1b", "line": "#4a4943", "fg": "#fafaf8", "muted": "#ebe9e2", "acc": "#efeadb", "onAcc": "#090708", "lit": "#d9d5c6", "litFg": "#090708", "hot": "#ff5a44", "rim": "#efeadb", "rimOff": "#b9b4a4", "halo": "#d92a1a", "haloOff": "#b9b4a4", "tab": "#efeadb", "tabOff": "#b9b4a4", "onTab": "#090708", "flame": "#d92a1a", "flame2": "#efeadb", "eye": "#e0190c", "lid": "#b9b4a4", "steps": "", "ground": "#090708", "groundCard": "#1e1d1b", "onGround": "#fafaf8", "groundMuted": "#ebe9e2", "groundHot": "#ff5a44", "core": "#d9d5c6"},
+      "light": {"ink": "#090708", "bg": "#f0efed", "card": "#f9f8f7", "ghost": "#e0dfda", "line": "#c7c5bc", "fg": "#121010", "muted": "#504e47", "acc": "#4e4b45", "onAcc": "#f9f8f7", "lit": "#4e4b45", "litFg": "#f9f8f7", "hot": "#a3140a", "rim": "#090708", "rimOff": "#090708", "halo": "#f9f8f7", "haloOff": "#f9f8f7", "tab": "#f9f8f7", "tabOff": "#f9f8f7", "onTab": "#090708", "flame": "#090708", "flame2": "#f9f8f7", "eye": "#e0190c", "lid": "#f9f8f7", "steps": "yes", "ground": "#090708", "groundCard": "#1e1d1b", "onGround": "#fafaf8", "groundMuted": "#ebe9e2", "groundHot": "#ff5a44", "core": "#d9d5c6"},
+      "words": {"pale": {"sky": "#fcfcfa", "skyHot": "#fcfcfa"}, "ink": {"sky": "#090708", "skyHot": "#6a0500"}}
+    }
+  },
+  "dark": {"ink": "#0d0304", "bg": "#0d0304", "card": "#1f0404", "ghost": "#330403", "line": "#640b06", "fg": "#ffe8da", "muted": "#ee9080", "acc": "#ff5a14", "onAcc": "#0d0304", "lit": "#d02311", "litFg": "#fff4ea", "hot": "#ffd23f", "rim": "#ffd84e", "rimOff": "#ff5426", "halo": "#ff5a14", "haloOff": "#ff5426", "tab": "#ffd84e", "tabOff": "#ff5426", "onTab": "#0d0304", "flame": "#ff5a14", "flame2": "#ffd84e", "eye": "#ffd23f", "lid": "#ff5426", "steps": "", "ground": "#0d0304", "groundCard": "#330403", "onGround": "#ffe8da", "groundMuted": "#ee9080", "groundHot": "#ffd23f", "core": "#d92412", "sky": "#fff1e4", "skyHot": "#ffd23f"},
+  "light": {"ink": "#060a11", "bg": "#e3f2fd", "card": "#f3fafe", "ghost": "#c6e6fb", "line": "#7eb8e9", "fg": "#08172b", "muted": "#195696", "acc": "#1b4e7a", "onAcc": "#f3fafe", "lit": "#1b4e7a", "litFg": "#f3fafe", "hot": "#a3140a", "rim": "#060a11", "rimOff": "#060a11", "halo": "#f3fafe", "haloOff": "#f3fafe", "tab": "#f3fafe", "tabOff": "#f3fafe", "onTab": "#060a11", "flame": "#060a11", "flame2": "#f3fafe", "eye": "#eafcff", "lid": "#f3fafe", "steps": "yes", "ground": "#060a11", "groundCard": "#0c2b51", "onGround": "#ebf6fd", "groundMuted": "#a9d8f8", "groundHot": "#eafcff", "core": "#58b4f2", "sky": "#060a11", "skyHot": "#480300"},
+  "tints": ["#ee2413", "#3f9fe6", "#e0247f", "#c9c2b8", "#f5b81f", "#6fbf4b"],
+  "settings": {"head": "tab", "mark": "acc", "onMark": "onAcc", "edge": "rimOff", "line": 4, "on": ["lit", "litFg"], "big": "display", "names": "display", "nameSize": 23, "size": 60, "bold": false, "caps": false},
+  "fonts": {"mono": "M PLUS 1 Code", "text": "Zen Kaku Gothic New", "display": "Dela Gothic One", "files": ["fonts/DelaGothicOne-Regular.ttf", "fonts/ZenKakuGothicNew-Bold.ttf", "fonts/MPLUS1Code.ttf"]},
+  "picture": "ghost.jpg",
+  "pictures": {
+    "ghost.jpg": {"flood": "red", "words": "pale", "eye": 0.55, "mid": 1560, "row": 798, "side": "left", "clock": [1567, 383, 726, 234], "eyes": [[1466, 798, 74], [1656, 798, 74]]},
+    "ghost-light.jpg": {"flood": "blue", "words": "ink", "eye": 0.29, "mid": 1560, "row": 420, "side": "left", "clock": [1560, 400, 600, 240], "eyes": [[1040, 136, 94], [2080, 136, 94]]},
+    "silky-in-the-hall.jpg": {"plate": true, "flood": "magenta", "words": "pale", "eye": 0.189, "mid": 1284, "row": 272, "side": "left"},
+    "bone-giant.jpg": {"flood": "bone", "words": "ink", "eye": 0.472, "mid": 1372, "row": 680, "side": "left", "far": "pale", "eyes": [[1372, 680, 58], [1170, 815, 50]]},
+    "three-serpo.jpg": {"far": "under", "flood": "blue", "words": "pale", "eye": 0.565, "mid": 2004, "row": 813, "side": "left", "clock": [2011, 465, 600, 220], "eyes": [[1793, 66, 60], [2280, 134, 60], [1261, 743, 60], [2432, 849, 60]]},
+    "lantern-ghost.jpg": {"flood": "red", "words": "pale", "eye": 0.445, "mid": 1320, "row": 641, "side": "left", "eyes": [[1320, 641, 34], [1116, 632, 26]]},
+    "kaiju-over-town.jpg": {"flood": "green", "words": "pale", "eye": 0.185, "mid": 1011, "row": 266, "side": "right", "eyes": [[1011, 266, 56]]},
+    "war-machine.jpg": {"flood": "moon", "words": "ink", "eye": 0.286, "mid": 1342, "row": 412, "side": "left", "eyes": [[1342, 412, 58]]},
+    "dover-demon.jpg": {"plate": true, "flood": "orange", "words": "pale", "eye": 0.294, "mid": 1638, "row": 424, "side": "left", "eyes": [[1271, 284, 34], [2006, 563, 34]]},
+    "mask-spider.jpg": {"flood": "violet", "words": "pale", "eye": 0.564, "mid": 1480, "row": 812, "side": "left", "eyes": [[1434, 812, 34], [1526, 812, 34]]},
+    "mirror-queen.jpg": {"plate": true, "flood": "moon", "words": "pale", "eye": 0.47, "mid": 1285, "row": 677, "side": "left", "eyes": [[1133, 677, 48], [1437, 677, 48]]},
+    "sea-monk.jpg": {"plate": true, "flood": "blue", "words": "ink", "eye": 0.285, "mid": 1475, "row": 410, "side": "left", "clock": [1480, 1010, 560, 220], "eyes": [[1360, 400, 74], [1590, 420, 74]]},
+    "crab-in-the-bath.jpg": {"plate": true, "flood": "red", "words": "pale", "eye": 0.242, "mid": 1222, "row": 349, "side": "left", "eyes": [[992, 365, 50], [1453, 333, 50]]},
+    "laughing-demon.jpg": {"flood": "orange", "words": "pale", "eye": 0.357, "mid": 1354, "row": 514, "side": "left", "eyes": [[1354, 514, 30], [1180, 572, 30]]},
+    "flatwoods-monster.jpg": {"flood": "bone", "words": "pale", "eye": 0.383, "mid": 1297, "row": 552, "side": "right", "eyes": [[1260, 552, 22], [1334, 552, 22]]},
+    "lake-serpent.jpg": {"flood": "green", "words": "pale", "eye": 0.165, "mid": 1352, "row": 238, "side": "left", "eyes": [[1352, 238, 50]]}
+  },
+  "prints": "One flood of colour and a black figure in front of it. The colours of the desktop follow the picture.",
+  "hangs": "on the whole screen, and gives the shell its colours",
+  "eye": 798, "mid": 1560, "cut": 170,
+  "hypr": true,
+  "bar": {"edge": "bottom", "size": 108, "zone": 64, "high": 64},
+  "widgets": ["clock", "todo", "music", "machine"],
+  "cursors": {
+    "flame": ["flame", "the tip of a flame; over a link it burns white"],
+    "saucer": ["saucer", "a blue arrow with a saucer behind it; over a link its lamps go on"],
+    "lamp": ["lamp", "a pointed head with one lamp for an eye; over a link the lamp is lit"],
+    "torn": ["torn", "half white, half black, torn across; over a link it comes apart"]
+  },
+  "parts": {
+    "window": ["the burning tile", "your windows as black sheets; the chosen one burns and looks at you"],
+    "clock": ["the light behind", "four numbers cut out of something black, and the light shines through"],
+    "icons": ["cut paper", "a black shape on a sheet of colour, with a light behind it"],
+    "cursor": ["ringed eye", "a black arrow with an eye that watches; over a link the eye glows"],
+    "fetch": ["something in the light", "two ringed eyes in the flood, and the machine beside them"]
+  },
+  "apps": {
+    "dark": {
+      "page": "#0d0304", "side": "#170304", "win": "#0d0304", "list": "#0d0304", "alt": "#170304", "edge": "#a32012", "line": "#640b06", "ghost": "#330403", "accText": "#ff7a35", "soft": "#ffc9b0", "muted": "#e29a8c",
+      "slab": "#cf1409", "onSlab": "#fff4ea", "select": "#cf1409", "onSelect": "#fff4ea", "head": "#1f0404", "onHead": "#ffe8da", "bar": "#cf1409", "onBar": "#fff4ea", "tabGround": "#ffd84e", "onTab": "#0d0304",
+      "cyan": "#7fd8cc", "codeKey": "#ff6a48", "codeText": "#ffcf3f", "codeNumber": "#ff9ccb", "codeCall": "#7cc4fa", "codeType": "#9ad97f", "codeNote": "#cf8f82",
+      "graphLow": "#ffcf3f", "graphMid": "#ff7a35", "graphHigh": "#ff4a30", "boxCpu": "#ff5426", "boxMem": "#f5b81f", "boxNet": "#58b4f2", "boxProc": "#e0247f",
+      "thing": "#ff8a5c", "fold": "#ee3a1c", "foldBack": "#ffcf3f", "foldInk": "#0d0304", "paper": "#ffe8da", "paperInk": "#4a0c08", "kindPic": "#c4186c", "kindFilm": "#cf1409", "kindSound": "#1b6fb8", "kindPack": "#8a5a00",
+      "0": "#0d0304", "1": "#ff6a48", "2": "#8fd873", "3": "#ffcf3f", "4": "#7cc4fa", "5": "#ff9ccb", "6": "#640b06", "7": "#fff4ea", "10": "#f02a16", "12": "#b5140b", "13": "#5e0805", "14": "#ffd84e"
+    },
+    "light": {
+      "page": "#f3fafe", "side": "#d3eafb", "win": "#e3f2fd", "list": "#f3fafe", "alt": "#e9f5fd", "edge": "#060a11", "line": "#7eb8e9", "ghost": "#c6e6fb", "accText": "#0b4fa0", "soft": "#2a4a70", "muted": "#195696",
+      "slab": "#0c3f7d", "onSlab": "#f2faff", "select": "#0c3f7d", "onSelect": "#f2faff", "head": "#c6e6fb", "onHead": "#08172b", "bar": "#060a11", "onBar": "#eafcff", "tabGround": "#060a11", "onTab": "#eafcff",
+      "cyan": "#0b6470", "codeKey": "#a3140a", "codeText": "#7a4a00", "codeNumber": "#9c1660", "codeCall": "#0b4fa0", "codeType": "#1b6434", "codeNote": "#3a638c",
+      "graphLow": "#3f9fe6", "graphMid": "#0b4fa0", "graphHigh": "#c4200f", "boxCpu": "#a3140a", "boxMem": "#0b4fa0", "boxNet": "#1b6434", "boxProc": "#060a11",
+      "thing": "#0c3f7d", "fold": "#4aa6ea", "foldBack": "#0c3f7d", "foldInk": "#060a11", "paper": "#ffffff", "paperInk": "#08172b", "kindPic": "#b0165f", "kindFilm": "#b3160c", "kindSound": "#1b5f9e", "kindPack": "#7a4a00",
+      "0": "#060a11", "1": "#a3140a", "2": "#1b6434", "3": "#7a4a00", "4": "#0b4fa0", "5": "#9c1660", "6": "#7eb8e9", "7": "#ffffff", "10": "#58b4f2", "12": "#2f86cc", "13": "#123f6e", "14": "#f3fafe"
+    },
+    "ui": "Zen Kaku Gothic New", "border": 2, "caps": false, "tabs": "separator", "pad": 10,
+    "prompt": "{#1;31}{path}{#}{git}{err} {#33}❯{#} ", "git": " {#90}{branch}{#}", "error": " {#35}{status}{#}",
+    "syntax": {"keyword": "codeKey bold", "string": "codeText", "number": "codeNumber", "function": "codeCall", "type": "codeType", "comment": "codeNote italic"},
+    "files": {"view": "icons", "icon": 80, "font": "Zen Kaku Gothic New", "words": "Zen Kaku Gothic New", "size": 11, "mark": "fill"}
+  }
+}

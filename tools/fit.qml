@@ -84,12 +84,13 @@ Scope {
                 if (one.clips.some(clip => shared(one.shape, clip.shape) <= 0)) return;       // rolled out of its list
                 texts.push([one, i]);
                 const [wide, , ] = one.box;
+                const light = other => other.type === "Rectangle" && one.way[1] === "Tile" && Themes.now.theme === "flood";      // the light on a switch, not a frame
                 if (one.empty) say("shows nothing", 0, one);
                 if (one.cut && one.text.replace(/[\u3000-\uffef]/g, "WW").length < 13) say("is short and still cut", 0, one);
-                if (wide > 2) say("wider than its place", wide, one);
+                if (wide > (one.text.length > 1 ? 2 : one.size / 4)) say("wider than its place", wide, one);
                 const ends = [between(one.shape[0], one.shape[3], 0.5), between(one.shape[1], one.shape[2], 0.5)];
                 // The middle too: words in the centre of a small plate leave it on both sides.
-                const under = [...ends, between(...ends, 0.5)].map(end => last(all, i, other => !("text" in other) && one.holds.slice(0, other.far ? undefined : 4).includes(other.of) && !/^(Edge|Hair|Dots)$/.test(other.type) && outside(other.shape, end) < -1));
+                const under = [...ends, between(...ends, 0.5)].map(end => last(all, i, other => !("text" in other) && !light(other) && one.holds.slice(0, other.far ? undefined : 4).includes(other.of) && !/^(Edge|Hair|Dots)$/.test(other.type) && outside(other.shape, end) < -1));
                 const over = ends.map(end => all.slice(i + 1).some(other => other.full && outside(other.shape, end) < -8));      // the edge of a large letter is air
                 if (over[0] !== over[1]) say("goes under something", 0, one);
                 if ((under[0] !== under[1] || under[2] > under[0]) && !one.way.includes("Strip")) {                    // the title of closedown stands on the steps of its own grey
@@ -106,6 +107,7 @@ Scope {
             });
             for (let a = 0; a < texts.length; a++) for (let b = a + 1; b < texts.length; b++) {
                 const [one, i] = texts[a], [two, j] = texts[b], by = shared(one.shape, two.shape);
+                if (one.text.length === 1 && two.text.length === 1 && one.holds[1] === two.holds[1] && by < 0.15 * one.size) continue;      // letters of one word that stand askew
                 if (by <= 3 || one.text === two.text || one.text === ":" || two.text === ":") continue;                                                      // the same again is a shadow
                 const mid = [0, 1].map(k => { const ends = s => [Math.min(...s.map(p => p[k])), Math.max(...s.map(p => p[k]))], [a0, a1] = ends(one.shape), [b0, b1] = ends(two.shape); return (Math.max(a0, b0) + Math.min(a1, b1)) / 2 });
                 if ([...one.clips, ...two.clips].some(clip => outside(clip.shape, mid) > 0)) continue;               // where they meet nothing is shown
@@ -154,7 +156,7 @@ Scope {
             for (const old of [frame.item, ...frame.children]) old?.destroy?.();
             stage.visible = !!id;
             if (!id) return;
-            const t = Object.assign({}, Themes.json(id), { dir: Themes.folder + id + "/", icons: Themes.folder + (Themes.json(id).parts?.icons ? id : "menu") + "/icons/", twelve: true, monthFirst: false });
+            const t = Object.assign({}, Themes.of(id), { twelve: true, monthFirst: false });
             const made = Qt.createComponent(t.dir + "Lock.qml"), more = login ? { login: true } : {};
             if (made.status === Component.Error) console.warn(made.errorString());
             const drawn = made.createObject(frame, Object.assign({ t, light: Look.light, user: "maximiliana.hohenberg", typed: 40, message: "The account is locked due to 3 failed logins. (10 minutes left to unlock)", caps: true, layout: "German (no dead keys)", power: "", notices: 100, player: login ? null : Media.player }, more));

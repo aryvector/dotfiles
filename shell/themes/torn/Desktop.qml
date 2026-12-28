@@ -7,8 +7,8 @@ import qs.core
 import qs.services
 
 // The tape. On an empty screen the bands of the picture lie apart, and where one was the desktop says what it knows. With
-// windows there is only the flat wound behind them, and this window lays a plate above every tiled one: it is under every
-// window, so a plate only shows in the gap that Hyprland leaves for it, and takes no click. hypr.lua says where they are.
+// windows there is only the flat wound behind them, and this window lays a label above every tiled one: it is under every
+// window, so a label only shows in the gap that Hyprland leaves for it. hypr.lua says where they are.
 // An upright screen has the same bands one under the other, and one of her eyes.
 PanelWindow {
     id: root
@@ -118,7 +118,7 @@ PanelWindow {
         Wound { visible: Look.shows("clock") || Look.shows("weather"); y: root.upright ? 144 : 130; width: 1012; height: root.upright ? 388 : 360 }
         Wound { visible: root.shown; x: root.upright ? 0 : 1468; width: page.width - x; height: 130 }
         Wound { visible: root.shown && (Look.shows("music") || Look.shows("system")); x: root.upright ? 308 : 1788; y: root.upright ? root.high - 446 : 1004; width: page.width - x; height: 306 }
-        Wound { visible: root.shown && Look.shows("todo"); y: root.high - 130; width: 972; height: 130 }
+        Wound { visible: root.shown && Look.shows("todo"); y: root.high - 156; width: 972; height: 156 }
 
         // ---- the counter, and the day under it
         Part { name: "Clock"; fit: true; visible: Look.shows("clock"); x: 72; id: time; y: root.upright ? 150 : 131; width: 868; height: 284; MouseArea { anchors.fill: parent; z: 9; onClicked: Busy.toggle("dashboard") } }
@@ -274,7 +274,7 @@ PanelWindow {
             // ---- to do, and what comes next
             Item {
                 visible: Look.shows("todo")
-                x: 56; y: root.high - 112
+                x: 56; y: root.high - 138
                 Column {
                     Burnt { visible: !Todo.rest.length; text: Todo.next ? "nothing else to do" : "nothing to do" }
                     // The one done last, where there is room under the open ones.
@@ -297,20 +297,18 @@ PanelWindow {
         }
     }
 
-    // ---- with windows: a plate for each tiled one, in the same pixels as Hyprland's gaps
+    // ---- with windows: a label for each tiled one, in the same pixels as Hyprland's gaps
     Rectangle { visible: !root.shown && root.tiled; anchors.fill: parent; color: root.c.void }
     Repeater {
         model: ScriptModel { values: Object.keys(root.frames) }
         Plate {
             required property string modelData
             readonly property var at: root.frames[modelData] ?? { x: 0, y: 0, w: 0, h: 0 }
-            t: root.t; c: root.c; light: root.light
+            t: root.t; c: root.c
             w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
             visible: !!w && !root.shown
-            x: at.x + 11; y: at.y - 34
-            width: at.w + 6
-            on: !!w && w === Windows.front
-            seed: Math.abs(at.x * 3 + at.y * 7) + 120
+            x: at.x; y: at.y - height
+            width: at.w
         }
     }
     // The torn edge of the ground, above the bar.

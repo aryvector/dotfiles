@@ -1,4 +1,5 @@
 -- What Hyprland draws for closedown, and where the shell draws the strips above the tiled windows.
+local config = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/"
 local file = io.open((os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state") .. "/aryshell/state.json")
 local light = file and file:read("a"):match('"look"%s*:%s*"light"')
 if file then file:close() end
@@ -17,8 +18,8 @@ local bars = hl.plugin and hl.plugin.hyprbars
 
 hl.config({
   general = {
-    -- 30 above a window: 27 for its strip, which Desktop.qml draws there, and 3 of air.
-    gaps_in = { top = 30, right = 2, bottom = 2, left = 2 }, gaps_out = { top = 32, right = 5, bottom = 9, left = 5 },
+    -- 46 above a window: 42 for its strip, which Desktop.qml draws there, and 4 of air.
+    gaps_in = { top = 44, right = 2, bottom = 2, left = 2 }, gaps_out = { top = 46, right = 5, bottom = 9, left = 5 },
     border_size = 3, col = { active_border = rgb(wedge[1]), inactive_border = rgb(light and "aab3a0" or "474d43") },
   },
   decoration = {
@@ -45,16 +46,11 @@ local function numbered(space)
 end
 
 if bars then
-  -- The plugin draws the strip of a floating window: one colour, a line of text, and the button that closes it.
-  hl.config({ plugin = { hyprbars = {
-    bar_height = 32, bar_color = rgb(c.strip), col = { text = rgb(c.text) }, inactive_button_color = 0,
-    bar_text_font = "JetBrains Mono, Noto Sans Mono", bar_text_size = 17, bar_text_weight = "bold", bar_text_align = "left",
-    bar_padding = 6, bar_button_padding = 6, bar_part_of_window = true, bar_precedence_over_border = true,
-  } } })
-  bars.add_button({ bg_color = rgb("0a0a08"), fg_color = rgb("c6ff00"), size = 28, icon = "✕", action = "hyprctl -q dispatch 'hl.dsp.window.close()'" })
-  hl.window_rule({ match = { float = false }, ["hyprbars:no_bar"] = true })
   hl.window_rule({ match = { float = true }, border_color = rgb(wedge[1]) .. " " .. rgb(c.edge) })
-  hl.window_rule({ match = { float = true, focus = true }, ["hyprbars:bar_color"] = rgb(wedge[1]), ["hyprbars:title_color"] = rgb(c.mark) })
+  dofile(config .. "strip.lua").dress("closedown", {
+    bar = rgb("f1f4e4"), ink = rgb("0a0a08"), rest = rgb("868f7e"), off = rgb("1c1f19"), font = "Anton",
+    words = function(app, title) return (app .. (title ~= "" and "  " .. title or "")):upper() end,
+  })
   hl.window_rule({ match = { modal = true, focus = true }, ["hyprbars:bar_color"] = rgb("c9a227"), ["hyprbars:title_color"] = rgb("0a0a08") })
 else
   -- Without it the border is the wedge.
@@ -64,20 +60,13 @@ end
 -- Hyprland tells nobody that a window was resized or dragged into another place. So: look ten times a second, and with
 -- every frame while something moves. This costs one short loop over the windows on the screen.
 local last, calm = {}, 0
-local strip = bars and dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/strip.lua")
-local function names(w, n)
-  local app, title = strip.says(w)
-  return " " .. n .. "  " .. app:upper() .. (title ~= "" and "  " .. title or "")
-end
 local function look()
-  local spaces, titles = {}, {}
+  local spaces = {}
   for _, space in ipairs(hl.get_workspaces()) do
     if space.visible then
       local line, full = {}, space.fullscreen_window
       for n, w in ipairs(numbered(space)) do
-        if w.floating then
-          if bars then titles[w] = names(w, n) end
-        elseif not w.hidden and (not full or full.address == w.address) then
+        if not w.floating and not w.hidden and (not full or full.address == w.address) then
           line[#line + 1] = table.concat({ n, w.address:gsub("^0x", ""), math.floor(w.at.x), math.floor(w.at.y), math.floor(w.size.x), math.floor(w.size.y) }, ",")
         end
       end
@@ -86,21 +75,17 @@ local function look()
       spaces[screen] = (spaces[screen] or "") .. ((spaces[screen] or "") ~= "" and own ~= "" and ";" or "") .. own
     end
   end
-  return spaces, titles
+  return spaces
 end
-local titled = {}
 local timer
 local function tick()
-  local spaces, titles = look()
+  local spaces = look()
   calm = calm + 1
   for screen, line in pairs(spaces) do
     if last[screen] ~= line then
       last[screen], calm = line, 0
       hl.dispatch(hl.dsp.event("aryshell frames " .. screen .. " " .. line))
     end
-  end
-  for w, title in pairs(titles) do
-    if titled[w.address] ~= title and pcall(bars.set_title, w, title) then titled[w.address] = title end
   end
   timer:set_timeout(calm < 20 and 8 or 100)
 end
@@ -110,7 +95,6 @@ for _, event in ipairs({ "window.open", "window.close", "window.active", "window
 end
 -- A desktop that has just come does not know them yet.
 hl.on("layer.opened", function(layer) if layer.namespace == "aryshell-desktop" then last = {} end end)
-hl.on("config.unload", function() if bars then for _, w in ipairs(hl.get_windows()) do pcall(bars.set_title, w) end end end)
 
 -- The switcher goes to an app by the letter that Super opens it with. J K L M U I O P are there already.
 hl.define_submap("party", function()

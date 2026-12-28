@@ -7,8 +7,8 @@ import qs.core
 import qs.services
 import "due.js" as Due
 
-// The control room on a screen without windows. With a window there only the grey feed is left, and what stands round
-// the windows (Work.qml); nothing in it runs.
+// The control room on a screen without windows. With a window there only the grey feed is left, the rulers
+// along the edges (Work.qml) and the strips above the windows (Frames.qml); nothing in it runs.
 PanelWindow {
     id: root
     required property var t
@@ -98,6 +98,7 @@ PanelWindow {
     }
 
     Loader { active: !root.shown; anchors.fill: parent; sourceComponent: Work { k: root.k; monitor: Hyprland.monitorFor(root.modelData) } }
+    Frames { anchors.fill: parent; k: root.k; screen: root.modelData; window: root }
 
     Item {
         visible: root.shown && !root.calm

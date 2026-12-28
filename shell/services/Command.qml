@@ -124,7 +124,7 @@ Singleton {
         ...["up", "down"].map(way => Object.assign(command("brightness " + way, Brightness.note || Math.round(100 * Brightness.value) + " %", way === "up" ? "brighter screen light" : "darker dim screen",
             () => Brightness.here ? Brightness.put(Brightness.value + (way === "up" ? 0.1 : -0.1)) : say("brightness", Brightness.note)), { stay: Brightness.here })),
         command("timer", Pomodoro.running ? "stop · " + Pomodoro.time : "start · " + Pomodoro.time, "focus pomodoro clock break pause", () => { Pomodoro.toggle(); say("timer", Pomodoro.running ? "runs, " + Pomodoro.time : "stopped") }),
-        command("screenshot", "drag to take a part, click to take all", "screen picture capture print", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "screenshot"])),
+        command("screenshot", "an area, a window or the screen", "screen picture capture print", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "screenshot"])),
         command("record", Film.on ? "stop · " + Film.time : "drag to record a part, click to record all", "screen recording film video capture", () => Film.toggle()),
         command("colour", "click a point of the screen to copy its colour", "color picker hex pipette", () => Quickshell.execDetached([Quickshell.shellPath("../bin/aryshell"), "colour"])),
         Object.assign(command("emoji", "type a word after the :", "smiley sign", () => show("emoji")), { stay: true }),

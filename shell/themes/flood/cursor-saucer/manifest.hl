@@ -1,0 +1,4 @@
+name = rice-flood-saucer
+description = a blue arrow with a saucer behind it; over a link its lamps go on
+version = 0.1
+cursors_directory = hyprcursors

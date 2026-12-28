@@ -155,12 +155,17 @@ PanelWindow {
             NumberAnimation on x { from: 600; to: 0; duration: Look.motion === "none" ? 0 : 120; easing.type: Easing.OutQuad }
             Slant {
                 y: -root.rise; width: 2560; height: 1440 + 2 * root.rise
-                Rectangle { x: 1560; width: 10; height: parent.height; antialiasing: true; color: root.c.fg }
-                Rectangle { x: 1594; width: 46; height: parent.height; antialiasing: true; color: root.c.deep }
                 Rectangle { x: 1690; width: 3000; height: parent.height; antialiasing: true; color: root.c.slab }
             }
-            // The figure is somebody's picture, cut out by tools/cutout.py: see wallpapers/others/README.md. The box below hides where it ends.
-            Image { x: 1948; y: 60; width: 880; fillMode: Image.PreserveAspectFit; verticalAlignment: Image.AlignTop; source: Look.picture("menu"); sourceSize.width: 1172; asynchronous: true; mipmap: true }
+            // The figure is somebody's picture, cut out by tools/cutout.py: see wallpapers/others/README.md. Nothing lies on its face: the two
+            // boxes below hide where it ends.
+            Image { x: 2600 - width; y: 50; height: 900; width: height * implicitWidth / Math.max(1, implicitHeight); source: Look.picture("menu"); sourceSize.height: 1364; asynchronous: true; mipmap: true }
+            Slant {      // the stripes lie on the figure: a shoulder ends under them
+                y: -root.rise; width: 2560; height: 1440 + 2 * root.rise
+                Rectangle { x: 600; width: 1091; height: parent.height; antialiasing: true; color: root.c.bg }
+                Rectangle { x: 1560; width: 10; height: parent.height; antialiasing: true; color: root.c.fg }
+                Rectangle { x: 1594; width: 46; height: parent.height; antialiasing: true; color: root.c.deep }
+            }
         }
 
         Slant {
@@ -213,7 +218,7 @@ PanelWindow {
             // ---- the main quest, with its clock
             Rectangle { x: -900; y: 532; width: 1829; height: 156; antialiasing: true; color: root.c.deep }
             Rectangle {
-                id: focus
+                id: chief
                 readonly property bool mine: !!root.main && board.task === root.main
                 readonly property bool edits: board.typing === "edit" && board.edited === root.main
                 x: -900; y: 520; width: 1815; height: 156
@@ -225,8 +230,8 @@ PanelWindow {
             Cap { x: root.at(56, 550); y: 536; part: "f"; fill: root.c.black; ink: root.c.acc }
             Tick { visible: !!root.main; x: root.at(100, 550); y: 538; ink: root.c.black; task: root.main }
             Say { sx: 138; cy: 550; width: 440; color: root.c.black; font.bold: true; text: (Pomodoro.task ? "FOCUS" : Pomodoro.begun ? Pomodoro.name.toUpperCase() : root.main ? "NEXT" : "FOCUS") + (root.main?.when ? "  // " + (Todo.late(root.main) ? "late, " : "") + board.when(root.main) : "") }
-            Big { visible: !focus.edits; sx: 56; cy: 624; most: 68; least: 32; room: 530; color: root.c.black; text: root.main?.what ?? (Pomodoro.begun ? Pomodoro.about : "nothing to do") }
-            Loader { active: focus.edits; x: root.at(56, 624); y: 604; sourceComponent: Entry { width: 520; ink: root.c.black; what: "edit" } }
+            Big { visible: !chief.edits; sx: 56; cy: 624; most: 68; least: 32; room: 530; color: root.c.black; text: root.main?.what ?? (Pomodoro.begun ? Pomodoro.about : "nothing to do") }
+            Loader { active: chief.edits; x: root.at(56, 624); y: 604; sourceComponent: Entry { width: 520; ink: root.c.black; what: "edit" } }
             Big { mx: 740; cy: 578; most: 86; color: root.c.black; text: Pomodoro.time }
             Btn { x: 640; y: 628; width: 92; height: 38; size: 22; on: true; fill: root.c.black; word: root.c.acc; text: Pomodoro.running ? "pause" : Pomodoro.begun ? "go on" : "start"; onClicked: !Pomodoro.begun && root.main ? Pomodoro.on(root.main) : Pomodoro.toggle() }
             Btn { visible: Pomodoro.begun; x: 744; y: 628; width: 112; height: 38; size: 22; ink: root.c.black; text: Pomodoro.task ? "finish" : "reset"; onClicked: Pomodoro.task ? Pomodoro.finish() : Pomodoro.reset() }
@@ -383,75 +388,77 @@ PanelWindow {
             }
 
             // ==== right. The machine, and who keeps it busy
-            Cap { x: 1722; y: 76; part: "p"; fill: root.c.onSlab; ink: root.c.slab }
-            Big { id: system; lx: 1768; cy: 92; most: 76; color: root.c.onSlab; text: "system" }
-            Kanji { x: system.x + system.width + 14; cy: 112; color: root.c.onSlab; text: "状態" }
-            // On a plate of its own: the figure may be as wide as it likes.
-            Rectangle { x: 1722; y: 136; width: 440; height: 232; antialiasing: true; color: root.c.bg; border { width: 2; color: root.c.slab } }
+            Rectangle { x: 1569; y: 934; width: 3000; height: 390; antialiasing: true; color: root.c.deep }
+            Rectangle { x: 1585; y: 826; width: 970; height: 206; antialiasing: true; color: root.c.bg; border { width: 4; color: root.c.fg } }
+            Rectangle { x: 1617; y: 800; width: 262; height: 52; antialiasing: true; color: root.c.fg }
+            Cap { x: 1630; y: 812; part: "p"; fill: root.c.bg; ink: root.c.fg }
+            Big { id: system; lx: 1672; cy: 826; most: 32; color: root.c.bg; text: "system" }
+            Kanji { x: system.x + system.width + 12; cy: 828; color: root.c.bg; text: "状態" }
+            Say { rx: 2527; cy: 847; color: root.c.muted; font.pixelSize: 15; text: Net.online ? `net ${Net.rate} mb/s down, ${Net.up} up` : "no connection" }
             Repeater {
                 id: machine
                 function load(name, load, heat) { return { name, value: load / 100 || 0, says: isNaN(load) ? "not known" : Math.round(load) + "%" + (isNaN(heat) ? "" : " " + Math.round(heat) + "°") } }
                 readonly property var rows: [load("cpu", Stats.cpu, Stats.cpuHeat), load("gpu", Stats.gpu, Stats.gpuHeat), { name: "mem", value: Stats.memory / Math.max(1, Stats.memoryAll), says: `${Stats.memory.toFixed(1)}/${Math.round(Stats.memoryAll)} gb` },
                     ...Stats.disks.slice(0, 2).map(disk => ({ name: disk.path === "/" ? "disk" : disk.name, value: disk.used / disk.all, says: Math.round(disk.all - disk.used) + " gb free", path: disk.path }))]
+                readonly property real each: (914 + 28) / rows.length      // four or five, over the whole box
                 model: rows.length
                 Item {
                     id: meter
                     required property int index
                     readonly property var one: machine.rows[index] ?? machine.rows[0]
-                    x: 1742; y: 142 + index * 38; width: 410; height: 34
-                    Big { cy: 17; most: 26; room: 76; least: 15; text: meter.one.name }
-                    Track { x: 84; y: 6; width: 176; height: 22; count: 16; lean: 0; fixed: true; t: root.s; value: meter.one.value; full: value > 0.8 ? root.c.alarm : root.c.full }
-                    Say { lx: 270; cy: 17; width: 134; font { pixelSize: 17; bold: true } text: meter.one.says }
+                    x: 1613 + index * machine.each; y: 864; width: machine.each - 28; height: 48
+                    Big { cy: 15; most: 26; room: parent.width - free.width - 8; least: 15; text: meter.one.name }
+                    Say { id: free; rx: parent.width; cy: 16; font { pixelSize: 16; bold: true } text: meter.one.says }
+                    Track { y: 32; width: parent.width; height: 16; count: 16; lean: 0; fixed: true; t: root.s; value: meter.one.value; full: value > 0.8 ? root.c.alarm : root.c.full }
                     MouseArea { anchors.fill: parent; enabled: !!meter.one.path; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: { root.leave(); Quickshell.execDetached(["xdg-open", meter.one.path]) } }
                 }
             }
-            Say { lx: 1742; cy: 350; color: root.c.muted; font.pixelSize: 16; text: Net.online ? `net ${Net.rate} mb/s down, ${Net.up} up` : "no connection" }
             Repeater {
                 model: board.programs.length
                 Item {
                     id: work
                     required property int index
                     readonly property var one: board.programs[index] ?? null
-                    readonly property bool mine: board.part === "p" && board.at === index
-                    readonly property bool first: board.part === "p" ? mine : index === 0
+                    readonly property bool first: board.part === "p" ? board.at === index : index === 0
                     readonly property color ink: first ? root.c.bg : root.c.fg
                     visible: !!one
-                    x: 1722; y: 384 + index * 92; width: first ? 500 : 440; height: 80
-                    Rectangle { visible: work.first; x: -14; y: 12; width: parent.width; height: 82; antialiasing: true; color: root.c.deep }
-                    Rectangle { anchors.fill: parent; antialiasing: true; color: work.first ? root.c.fg : over.containsMouse ? root.c.line : root.c.bg; border { width: work.first ? 3 : 2; color: work.first ? root.c.bg : root.c.slab } }
+                    x: 1613 + index * 185.4; y: 930; width: 172; height: 78
+                    Rectangle { visible: work.first; x: -9; y: 9; width: parent.width; height: parent.height; antialiasing: true; color: root.c.deep }
+                    Rectangle { anchors.fill: parent; antialiasing: true; color: work.first ? root.c.fg : over.containsMouse ? root.c.line : root.c.card }
                     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; onClicked: { board.goTo("p"); board.at = work.index } onDoubleClicked: board.run() }
-                    Slant { lean: -0.2126; x: 14; y: 8; width: 64; height: 64; Emblem { anchors.fill: parent; t: root.s; on: work.first; app: work.one ?? ({ name: " ", emblem: "", icon: "" }) } }
-                    Big { lx: 92; cy: 28; most: 35; least: 20; room: 180; color: work.ink; text: work.one?.name ?? "" }
-                    Track { x: 92; y: 53; width: 190; height: 15; count: 16; lean: 0; fixed: true; t: root.s; value: (work.one?.cpu ?? 0) / 100; full: work.first ? root.c.deep : root.c.fg; empty: work.first ? Qt.tint(root.c.fg, "#40808080") : root.c.line }
-                    Big { rx: work.first ? 370 : 366; cy: 40; most: 36; color: work.ink; text: Math.round(work.one?.cpu ?? 0) + "%" }
-                    Say { visible: work.first; lx: 380; cy: 26; color: work.ink; font { pixelSize: 16; bold: true } text: (work.one?.memory ?? 0).toFixed(1) + " gb" }
-                    Cap { visible: work.first; x: 384; y: 42; key: "del"; fill: root.c.bg; ink: root.c.fg; act: () => work.close() }
-                    Sign { visible: !work.first; x: 392; y: 31; width: 18; name: "x"; ink: cut.containsMouse ? root.c.accText : work.ink; MouseArea { id: cut; anchors { fill: parent; margins: -14 } hoverEnabled: true; onClicked: work.close() } }
+                    Slant { lean: -0.2126; x: 10; y: 14; width: 50; height: 50; Emblem { anchors.fill: parent; t: root.s; on: work.first; app: work.one ?? ({ name: " ", emblem: "", icon: "" }) } }
+                    Big { lx: 68; cy: 24; most: 25; least: 15; room: 74; color: work.ink; text: work.one?.name ?? "" }
+                    Big { lx: 68; cy: 54; most: 22; color: work.ink; text: Math.round(work.one?.cpu ?? 0) + "%" }
+                    Say { rx: 163; cy: 57; color: work.first ? work.ink : root.c.muted; font { pixelSize: 13; bold: work.first } text: (work.one?.memory ?? 0).toFixed(1) + "gb" }
+                    Sign { x: 149; y: 9; width: 14; name: "x"; ink: cut.containsMouse ? work.first ? root.c.deep : root.c.accText : work.ink; MouseArea { id: cut; anchors { fill: parent; margins: -9 } hoverEnabled: true; onClicked: work.close() } }
                     function close() { board.goTo("p"); board.at = index; Busiest.ask(one) }
                 }
             }
-            Say { visible: !board.programs.length; lx: 1722; cy: 410; color: root.c.onSlab; text: "counting" }
-            Rectangle { x: 1722; y: 872; width: 440; height: 84; antialiasing: true; color: root.c.bg; border { width: board.part === "u" ? 4 : 2; color: board.part === "u" ? root.c.deep : root.c.slab } }
-            Cap { x: 1740; y: 886; part: "u"; fill: root.c.acc; ink: root.c.black }
-            Big { lx: 1786; cy: 900; most: 33; room: 230; text: Updates.busy ? "looking" : Updates.state === "failed" ? "no answer" : Updates.state !== "known" ? "not known" : !Updates.list.length ? "up to date" : Updates.list.length + (Updates.list.length === 1 ? " update" : " updates"); MouseArea { anchors { fill: parent; margins: -8 } enabled: Updates.list.length > 0; onClicked: Busy.toggle("config", "updates") } }
-            Say { visible: Updates.list.length > 0 && Updates.restart; lx: 1788; cy: 934; color: root.c.muted; font.pixelSize: 16; text: "then a restart" }
-            Btn { visible: Updates.list.length > 0; x: 2016; y: 892; width: 124; on: true; text: "install"; onClicked: { board.goTo("u"); Updates.install() } }
+            Say { visible: !board.programs.length; lx: 1613; cy: 966; color: root.c.muted; text: "counting" }
 
             // ==== what she says
-            Rectangle { x: 1569; y: 1060; width: 3000; height: 264; antialiasing: true; color: root.c.deep }
             Item {
                 id: talk
                 readonly property var q: board.question
-                x: 1585; y: 1046; width: 1016; height: 262
+                x: 1585; y: 1074; width: 1016; height: 236
                 Rectangle { anchors.fill: parent; antialiasing: true; color: root.c.bg; border { width: 4; color: root.c.fg } }
                 Rectangle { x: 32; y: -26; width: 210; height: 52; antialiasing: true; color: talk.q ? root.c.alarm : root.c.fg; Big { mx: 105; cy: 26; most: 29; color: talk.q ? root.c.black : root.c.bg; text: talk.q ? "she asks" : "she says" } }
-                Big { lx: 44; cy: 78; most: talk.q ? 56 : 50; least: 26; room: 920; text: talk.q?.title ?? root.remarks[0] }
-                Say { lx: 44; cy: 136; width: 900; font.pixelSize: 20; text: talk.q?.line ?? root.remarks[1] ?? "" }
-                Say { visible: !talk.q && root.remarks.length > 2; lx: 44; cy: 172; width: 900; color: root.c.muted; font.pixelSize: 20; text: root.remarks[2] ?? "" }
-                Btn { id: no; visible: !!talk.q; x: 44; y: 168; height: 62; size: 36; on: !board.sure; text: talk.q?.no ?? ""; onClicked: board.answer(false) }
-                Btn { id: yes; visible: !!talk.q; x: no.x + no.width + 20; y: 168; height: 62; size: 36; on: board.sure; text: talk.q?.yes ?? ""; onClicked: board.answer(true) }
-                Say { visible: !!talk.q; lx: yes.x + yes.width + 24; cy: 186; color: root.c.muted; font.pixelSize: 16; text: "← →  choose" }
-                Say { visible: !!talk.q; lx: yes.x + yes.width + 24; cy: 212; color: root.c.muted; font.pixelSize: 16; text: "enter  do it, esc  back" }
+                Big { lx: 44; cy: 70; most: talk.q ? 56 : 50; least: 26; room: 920; text: talk.q?.title ?? root.remarks[0] }
+                Say { lx: 44; cy: 122; width: 900; font.pixelSize: 20; text: talk.q?.line ?? root.remarks[1] ?? "" }
+                Say { visible: !talk.q && root.remarks.length > 2; lx: 44; cy: 150; width: 900; color: root.c.muted; font.pixelSize: 20; text: root.remarks[2] ?? "" }
+                Btn { id: no; visible: !!talk.q; x: 44; y: 150; height: 62; size: 36; on: !board.sure; text: talk.q?.no ?? ""; onClicked: board.answer(false) }
+                Btn { id: yes; visible: !!talk.q; x: no.x + no.width + 20; y: 150; height: 62; size: 36; on: board.sure; text: talk.q?.yes ?? ""; onClicked: board.answer(true) }
+                Say { visible: !!talk.q; lx: yes.x + yes.width + 24; cy: 168; color: root.c.muted; font.pixelSize: 16; text: "← →  choose" }
+                Say { visible: !!talk.q; lx: yes.x + yes.width + 24; cy: 194; color: root.c.muted; font.pixelSize: 16; text: "enter  do it, esc  back" }
+                Item {      // updates
+                    visible: !talk.q
+                    y: 172; width: parent.width; height: 50
+                    Rectangle { visible: board.part === "u"; x: 32; width: 560; height: 52; antialiasing: true; color: "transparent"; border { width: 3; color: root.c.acc } }
+                    Cap { x: 44; y: 12; part: "u"; fill: root.c.acc; ink: root.c.black }
+                    Big { id: news; lx: 88; cy: 26; most: 33; room: 230; text: Updates.busy ? "looking" : Updates.state === "failed" ? "no answer" : Updates.state !== "known" ? "not known" : !Updates.list.length ? "up to date" : Updates.list.length + (Updates.list.length === 1 ? " update" : " updates"); MouseArea { anchors { fill: parent; margins: -8 } enabled: Updates.list.length > 0; onClicked: Busy.toggle("config", "updates") } }
+                    Say { visible: Updates.list.length > 0 && Updates.restart; lx: news.x + news.width + 16; cy: 29; color: root.c.muted; font.pixelSize: 16; text: "then a restart" }
+                    Btn { visible: Updates.list.length > 0; x: 456; y: 4; width: 124; on: true; text: "install"; onClicked: { board.goTo("u"); Updates.install() } }
+                }
             }
         }
 

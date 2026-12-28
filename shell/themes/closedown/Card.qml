@@ -1,7 +1,8 @@
 import QtQuick
 import Quickshell.Widgets
 
-// The test card: the grid that is pushed round the circle, and the circle with what is in it.
+// The test card: the grid that is pushed round the circle, and the circle with what is in it. The desktop has it straight: a flat
+// grid and a square picture.
 Item {
     id: root
     property var t
@@ -11,7 +12,8 @@ Item {
     readonly property real middle: width / 2
     property real radius: Math.min(660, middle - 620)      // the columns beside it are 592 wide
     property real centre: height / 2
-    readonly property bool ready: grid.status !== Image.Loading && disc.status !== Image.Loading
+    property bool straight: false
+    readonly property bool ready: (straight || grid.status !== Image.Loading) && disc.status !== Image.Loading
     height: 1440
 
     Rectangle { anchors.fill: parent; color: root.c.bg }
@@ -19,12 +21,20 @@ Item {
         id: grid
         x: root.middle - width / 2; y: root.centre - height / 2
         width: Math.max(2560, parent.width); height: width * 9 / 16
-        source: root.t.dir + (root.light ? "art/card-light.jpg" : "art/card.jpg")
+        source: root.straight ? "" : root.t.dir + (root.light ? "art/card-light.jpg" : "art/card.jpg")
         asynchronous: true
+    }
+    Repeater {
+        model: root.straight ? Math.ceil(root.width / 64) : 0
+        Rectangle { required property int index; x: root.middle % 64 + 64 * index; width: 1; height: root.height; color: root.c.fg; opacity: 0.13 }
+    }
+    Repeater {
+        model: root.straight ? Math.ceil(root.height / 64) : 0
+        Rectangle { required property int index; y: root.centre % 64 + 64 * index; width: root.width; height: 1; color: root.c.fg; opacity: 0.13 }
     }
     // The grid is not as high as an upright screen: it fades out there.
     Repeater {
-        model: root.height > grid.height ? [grid.y, grid.y + grid.height - 240] : []
+        model: !root.straight && root.height > grid.height ? [grid.y, grid.y + grid.height - 240] : []
         Rectangle {
             required property real modelData
             required property int index
@@ -36,7 +46,7 @@ Item {
     ClippingRectangle {
         x: root.middle - root.radius; y: root.centre - root.radius
         width: 2 * root.radius; height: width
-        radius: root.radius
+        radius: root.straight ? 0 : root.radius
         color: "#000000"
         contentUnderBorder: true
         Image {
@@ -56,7 +66,7 @@ Item {
     Rectangle {
         x: root.middle - root.radius - 8; y: root.centre - root.radius - 8
         width: 2 * root.radius + 16; height: width
-        radius: width / 2
+        radius: root.straight ? 0 : width / 2
         color: "transparent"
         antialiasing: true
         border { width: 8; color: root.c.fg }

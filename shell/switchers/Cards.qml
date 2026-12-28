@@ -82,6 +82,7 @@ Item {
         readonly property real across: root.width / scale
         Rectangle { z: 80; anchors.horizontalCenter: parent.horizontalCenter; y: 1440; width: parent.across; height: 2000; color: "#0e0b19" }
         Rectangle { z: 80; anchors.horizontalCenter: parent.horizontalCenter; y: 1130; width: parent.across; height: 310; gradient: Gradient { GradientStop { position: 0; color: "#000e0b19" } GradientStop { position: 0.3; color: "#e60e0b19" } GradientStop { position: 1; color: "#0e0b19" } } }
+        MouseArea { z: 85; anchors.horizontalCenter: parent.horizontalCenter; y: 1212; width: parent.across; height: 2000 }      // a click on the tiles or between them is none on the card behind
         Strip { z: 90; anchors.horizontalCenter: parent.horizontalCenter; y: 1224; reach: 2300; tile: 118; radius: 10; family: "Oswald"; size: 21; ink: "#f6f1ea"; sub: "#cfc7dc"; accent: "#f3e4b6"; field: "#2a2444"; blank: "#100c1c" }
         Caps { z: 90; anchors.horizontalCenter: parent.horizontalCenter; y: 1396; family: "Oswald"; size: 19; ink: "#f6f1ea"; sub: "#cfc7dc"; spacing: 24 }
     }

@@ -63,8 +63,8 @@ function slash(c, x1, y1, x2, y2, t) {
     poly(c, [q(0, 0), q(.3, -t * .42), q(.62, -t * .5), q(1, 0), q(.6, -t * .08)], C.red);
 }
 // One stroke of a flat brush: slanted start, dry end.
-function brush(c, x1, y1, x2, y2, t, tones) {
-    const L = Math.hypot(x2 - x1, y2 - y1), [a, b, d] = tones ?? REDS;
+function brush(c, x1, y1, x2, y2, t) {
+    const L = Math.hypot(x2 - x1, y2 - y1), [a, b, d] = REDS;
     c.save(); c.translate(x1, y1); c.rotate(Math.atan2(y2 - y1, x2 - x1));
     poly(c, [[0, -t * .2], [t * 1.5, -t * .55], [L * .7, -t * .42], [L, 0], [L * .72, t * .34], [t * .8, t * .5]], a);
     poly(c, [[t * .8, -t * .2], [t * 1.6, -t * .5], [L * .66, -t * .4], [L * .93, -t * .04], [L * .6, t * .1], [t * 1.1, t * .2]], b);
@@ -72,14 +72,6 @@ function brush(c, x1, y1, x2, y2, t, tones) {
     poly(c, [[L * .8, t * .3], [L * .9, t * .18], [L * .97, t * .3]], a);
     poly(c, [[L * .55, t * .48], [L * .68, t * .42], [L * .74, t * .52]], a);
     c.restore();
-}
-// Four strokes round a window, each runs past its corner.
-function strokes(c, x, y, w, h, t) {
-    const g = t * .65;
-    brush(c, x - 24, y - g, x + w + 20, y - g, t);
-    brush(c, x + w + g, y - 24, x + w + g, y + h + 18, t);
-    brush(c, x + w + 24, y + h + g, x - 18, y + h + g, t, SEAS);
-    brush(c, x - g, y + h + 24, x - g, y - 16, t, SEAS);
 }
 
 // ---- slabs

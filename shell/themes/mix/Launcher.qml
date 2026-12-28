@@ -52,7 +52,7 @@ PanelWindow {
     margins.top: 34 * unit
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: over ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: again.running ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive      // asked for again, the keys come back
     WlrLayershell.namespace: "aryshell-command"
 
     function start(tab) {
@@ -98,6 +98,8 @@ PanelWindow {
     // In the place of the settings: the end of their grab can end this one too, just after it began.
     HyprlandFocusGrab { id: grab; active: root.visible; windows: [root, Busy.guest].filter(w => w); onCleared: if (Date.now() - root.openedAt < 300) again.start(); else root.visible = false }
     Timer { id: again; interval: 50; onTriggered: grab.active = Qt.binding(() => root.visible) }
+    // The notifications leave when the settings come beside this, and Hyprland gives the keys to what is under the pointer then: the bar.
+    Connections { target: input; function onActiveFocusChanged() { if (!input.activeFocus && root.visible && Date.now() - root.openedAt < 500) again.start() } }
 
     Loader {
         active: Quickshell.env("ARYSHELL_BENCH") === "1"

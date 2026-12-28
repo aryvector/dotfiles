@@ -1,5 +1,5 @@
 .pragma library
-// What the letters mean, and where every panel goes. The desktop writes the letters on its tabs, the overview uses them.
+// What the letters mean, and where every panel goes. The overview uses them.
 const LETTERS = "JKLMUIOP";
 
 // When a thing is due, to stand in a balloon: ["the 31st", "Seven days."]

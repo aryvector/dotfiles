@@ -9,7 +9,7 @@ import "layout.js" as Layout
 
 // The test card. On an empty screen every block of it is a widget. With windows there it lies still behind them, and this
 // window draws the strips above the tiled ones: it is under every window, so a strip only shows in the gap that Hyprland
-// leaves for it, and takes no click. hypr.lua says where the windows are.
+// leaves for it. hypr.lua says where the windows are.
 PanelWindow {
     id: root
     required property var t
@@ -18,7 +18,7 @@ PanelWindow {
     readonly property var c: light ? Object.assign({}, t.dark, t.light) : t.dark
     readonly property bool shown: Windows.bare.includes(modelData?.name)
     readonly property bool ready: card.ready
-    // On an upright screen the circle stands between the blocks and not beside them.
+    // On an upright screen the picture stands between the blocks and not beside them.
     readonly property bool tall: width > 0 && width < 1.2 * height
     readonly property real unit: height <= 0 ? 1 : tall ? width / 1200 : height / 1440
 
@@ -85,20 +85,10 @@ PanelWindow {
             t: root.t; c: root.c; light: root.light
             width: parent.width; height: parent.height
             centre: page.tall ? 1278 : 720
-            radius: page.tall ? 404 : Math.min(660, middle - 620)
+            radius: page.tall ? 404 : Math.min(620, middle - 660)
+            straight: true
             // The light look has pictures of its own in the folder "light", under the same name.
             picture: { const p = Look.picture("closedown"); return root.light ? p.replace(/([^/]+)$/, "light/$1") : p }
-        }
-
-        // The cross of the card. It sits on whatever is in the middle.
-        Repeater {
-            model: [[-150, -1, 110, 2], [40, -1, 110, 2], [-1, -150, 2, 110], [-1, 40, 2, 110]]
-            Rectangle {
-                required property var modelData
-                x: card.middle + modelData[0]; y: card.centre + modelData[1]; width: modelData[2]; height: modelData[3]
-                color: "#e9eddc"
-                Rectangle { z: -1; anchors { fill: parent; margins: -2 } color: root.light ? "transparent" : "#000000" }
-            }
         }
 
         // What still makes sense behind a floating window.
@@ -116,7 +106,7 @@ PanelWindow {
                     Text { anchors.verticalCenter: parent.verticalCenter; text: "日月火水木金土"[clock.date.getDay()] + "曜日"; color: "#e9eddc"; font { family: "Noto Sans CJK JP"; weight: Font.Medium; pixelSize: 28 } }
                 }
             }
-            // Its own clock stands on both sides of the circle, one of another theme beside it.
+            // Its own clock stands on both sides of the picture, one of another theme beside it.
             Part {
                 id: time
                 readonly property bool own: theme === "closedown" && !page.tall
@@ -373,22 +363,27 @@ PanelWindow {
     // ---- with windows: a strip for each tiled one, in the same pixels as Hyprland's gaps
     Repeater {
         model: ScriptModel { values: Object.keys(root.frames) }
-        Strip {
+        Station {
+            id: station
             required property string modelData
             readonly property var at: root.frames[modelData] ?? { n: "", x: 0, y: 0, w: 0, h: 0 }
             readonly property var w: Hyprland.toplevels.values.find(w => w.address === modelData) ?? null
             t: root.t; c: root.c; light: root.light
             visible: !!w && !root.shown
-            x: at.x - 3; y: at.y - 30
-            width: at.w + 6; height: 27
-            on: w === Windows.front
+            x: at.x - 3; y: at.y - 3 - height
+            width: at.w + 6
+            on: w !== null && w === Windows.front
+            lively: visible && Look.motion === "full" && !Busy.on
             mark: at.n
-            seed: at.x + 137 * at.n
-            name: w ? Apps.of(w).name : ""
-            title: Apps.title(w)
-            note: at.w > 420 ? `${at.w} × ${at.h}` : ""
+            title: Apps.title(w) || Apps.of(w).name
+            onChosen: Windows.go(w)
+            onAsked: choices.ask(w, corner)
+            Item { id: corner; width: 1; height: station.height }
+            // It floats, it is as large as the screen, it closes.
+            buttons: [() => Windows.choices(w).find(choice => choice.name === "float or tile")?.run(), () => Hyprland.dispatch(`hl.dsp.window.fullscreen({ mode = "maximized", window = "address:0x${modelData}" })`), () => Windows.close(w)]
         }
     }
+    Choices { id: choices; t: root.t; c: root.c; light: root.light; bar: root; under: true }
     // Where the tape switches heads: the last lines of the picture, in the gap above the bar.
     Image {
         visible: !root.shown && root.tiled

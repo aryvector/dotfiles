@@ -64,8 +64,9 @@ def values(theme, look):
     v.setdefault('win', bg); v.setdefault('list', bg)                # a KDE window, and the list of files in it
     v.setdefault('alt', v['list']); v.setdefault('select', v['slab']); v.setdefault('onSelect', fg if 'select' in apps.get(look, {}) else v['onSlab'])
     v.setdefault('side', bg); v.setdefault('tabGround', bg); v.setdefault('onTab', fg); v.setdefault('bar', bg); v.setdefault('onBar', fg); v.setdefault('page', bg)   # tab, status line and page of the editor
-    text = lambda c: readable(c, fg, bg, v['card'], v['side'])
+    v.setdefault('term', bg)                                         # the ground of the terminal
     v.setdefault('soft', mix(fg, v['muted'], 45))                    # strings in code, second text
+    text = lambda c: readable(c, fg, bg, v['card'], v['side'], v['term'])
     for name in ('accText', 'muted', 'soft'): v[name] = text(v[name])
     v['tabTop'], v['tabFoot'] = (v['line'], v['accText']) if apps.get('tabLine') == 'bottom' else (v['accText'], v['line'])   # where the editor marks the open tab
     for box in ('boxCpu', 'boxMem', 'boxNet', 'boxProc'): v.setdefault(box, v['edge'])
@@ -82,9 +83,11 @@ def values(theme, look):
     v.update(red=v['c1'], amber=v['c3'], onRed=max(('#0e0e0e', '#ffffff'), key=lambda c: contrast(c, v['c1'])))
     fonts = theme.get('fonts', {}); mono = fonts.get('mono', 'JetBrains Mono')
     v.update(id=theme['id'], name=theme['name'], look=look, data=str(data), mono=mono, display=fonts.get('display', mono))
-    shape = {'ui': mono, 'radius': 0, 'border': 2, 'lean': 0, 'caps': False, 'tabs': 'separator', 'opacity': 1, 'prompt': '{#1;32}{path}{#}{git}{err} > ', 'git': ' {#90}({branch}){#}', 'error': ' {#31}{status}{#}'}
+    # ui: the letters of menus, mono: those of a terminal, where the font of the shell does not fit there
+    shape = {'ui': mono, 'mono': mono, 'radius': 0, 'border': 2, 'lean': 0, 'caps': False, 'tabs': 'separator', 'opacity': 1, 'prompt': '{#1;32}{path}{#}{git}{err} > ', 'git': ' {#90}({branch}){#}', 'error': ' {#31}{status}{#}'}
     v.update({k: apps.get(k, d) for k, d in shape.items()})
     v['pad'] = f'window_padding_width {apps["pad"]}' if 'pad' in apps else ''   # the air round the text of a terminal
+    v['size'] = f'font_size {apps["size"]}' if 'size' in apps else ''   # a pixel font is sharp at one size only
     # The file manager. icon: its size among icons; row, glyph: the height of a line in a list and the size of the drawing in it.
     files = {'view': 'icons', 'columns': ['size', 'modificationtime'], 'widths': [520, 170, 230], 'icon': 80, 'row': 34, 'glyph': 16, 'font': mono, 'size': 10, 'words': mono, 'mark': 'fill', **apps.get('files', {})}
     v['files'] = files
@@ -197,16 +200,18 @@ DEVICES = {  # what else stands in the column of places
 def icons(theme, look, v, out):
     here = repo / 'shell/themes' / theme['id'] / 'icons'
     if not here.is_dir(): return
-    head = [f'[Icon Theme]\nName=aryshell-{theme["id"]}-{look}\nInherits=Adwaita,{v["breeze"]},hicolor\nDirectories=column,row,apps,places,mimetypes\n']   # the first that fits a size is taken
+    ours = repo / 'apps/icons' / theme['id']
+    tiny = (ours / 'small-folder.svg').exists()     # drawings of 16 squares for the small sizes, where the big ones would be a blur
+    head = [f'[Icon Theme]\nName=aryshell-{theme["id"]}-{look}\nInherits=Adwaita,{v["breeze"]},hicolor\nDirectories=column,row,apps,{"tiny22,tiny," if tiny else ""}places,mimetypes\n']   # the first that fits a size is taken
     head += [f'[{d}]\nContext={c}\nSize=48\nMinSize=8\nMaxSize=512\nType=Scalable\n' for d, c in (('apps', 'Applications'), ('places', 'Places'), ('mimetypes', 'MimeTypes'))]
     head += [f'[{d}]\nContext={c}\nSize={size}\nType=Fixed\n' for d, c, size in (('column', 'Places', PLACE), ('row', 'MimeTypes', v['files']['row']))]
+    if tiny: head += [f'[{d}]\nContext=Places\nSize={size}\nMinSize={low}\nMaxSize={high}\nType=Scalable\n' for d, size, low, high in (('tiny22', 22, 22, 24), ('tiny', 16, 8, 40))]
     write(out / 'index.theme', '\n'.join(head))
     for emblem, names in APPS.items():
         first, *rest = names.split()
         if not (here / f'{emblem}.svg').exists(): continue
         write(out / f'apps/{first}.svg', (here / f'{emblem}.svg').read_bytes())
         for name in rest: link(out / f'apps/{name}.svg', f'{first}.svg')
-    ours = repo / 'apps/icons' / theme['id']
     part = lambda name: next(f for f in (ours / f'{name}.svg', repo / 'apps/icons' / f'{name}.svg') if f.exists()).read_text()
     def drawn(name, sign):   # between the marks: only without a sign, and only with one
         text = re.sub(r'<!-- plain -->.*?<!-- /plain -->' if sign else r'<!-- badge -->.*?<!-- /badge -->', '', part(name), flags=re.S)
@@ -220,6 +225,13 @@ def icons(theme, look, v, out):
         write(out / f'places/{first}.svg', fill(part(sign), v, theme))
         for name in rest: link(out / f'places/{name}.svg', f'{first}.svg')
     for name in ('user-trash', 'user-trash-full'): write(out / f'places/{name}.svg', fill(part(name), v, theme))
+    def little(name, names):    # at 22 the 16 squares keep their size and get air around them
+        for d, view in (('tiny', '0 0 16 16'), ('tiny22', '-3 -3 22 22')):
+            write(out / f'{d}/ary-{name}.svg', fill(part(f'small-{name}'), v, theme).replace('0 0 16 16', view, 1))
+            for one in names.split(): link(out / f'{d}/{one}.svg', f'ary-{name}.svg')
+    if tiny:
+        for sign, names in {**PLACES, **DEVICES, 'trash': 'user-trash user-trash-full'}.items(): little(sign or 'folder', names)
+        for sign, _ in FILES: little(f'file-{sign}', '')
     own = v['files'].get('types', {})   # a file type that looks like one of the emblems
     for sign, _ in FILES: write(out / f'mimetypes/ary-{sign}.svg', (here / f'{own[sign]}.svg').read_bytes() if sign in own else drawn('file', sign))
     # Drawings for one size only. A small one in a large box is what makes the lines of a list as high as in the design.
@@ -238,7 +250,10 @@ def icons(theme, look, v, out):
     types = {f.stem for d in Path('/usr/share/icons').glob('*/mimetypes/*') if d.is_dir() for f in d.glob('*.svg')} | {'text-x-generic', 'unknown', 'image-x-generic', 'video-x-generic', 'audio-x-generic', 'package-x-generic', 'application-x-executable', 'text-x-script', 'text-html'}
     for name in sorted(types):
         if name == 'inode-directory' or name.endswith('-symbolic'): continue
-        link(out / f'mimetypes/{name}.svg', next(f'ary-{sign}.svg' for sign, form in FILES if re.search(form, name)))
+        kind = next(sign for sign, form in FILES if re.search(form, name))
+        link(out / f'mimetypes/{name}.svg', f'ary-{kind}.svg')
+        if tiny:
+            for d in 'tiny', 'tiny22': link(out / f'{d}/{name}.svg', f'ary-file-{kind}.svg')
         if small: link(out / f'row/{name}.svg', 'ary-file.svg')
 
 

@@ -1,5 +1,5 @@
 .pragma library
-// What the letters mean, and where every window stands on the stage. The desktop writes the letters on its strips, the overview uses them.
+// What the letters mean, and where every window stands on the stage. The overview uses them.
 
 // The panels of `page` first, the one used last on J and the one in front at the end; then the other pages in their order.
 function slots(teams, page, front) {

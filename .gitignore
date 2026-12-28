@@ -1,3 +1,4 @@
 .env*
 bench/
 __pycache__/
+.uuid

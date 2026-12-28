@@ -11,14 +11,15 @@ themes = Path(__file__).resolve().parent.parent / 'shell/themes'
 SHAPES, CELL = ('default', 'pointer', 'text', 'wait'), 64
 
 def largest(path):
-    """The first picture of the largest size in an Xcursor file."""
+    """The picture of the largest size in an Xcursor file; of a moving one the frame that shows most."""
     raw = path.read_bytes()
     head, count = struct.unpack('<4xI4xI', raw[:16])
     parts = [struct.unpack('<3I', raw[head + 12 * i:head + 12 * i + 12]) for i in range(count)]
-    at = max((p for p in parts if p[0] == 0xfffd0002), key=lambda p: p[1])[2]
-    header, _, _, _, width, height = struct.unpack('<6I', raw[at:at + 24])
-    picture = Image.frombytes('RGBa', (width, height), raw[at + header:at + header + 4 * width * height], 'raw', 'BGRa')
-    return picture.convert('RGBA')
+    size, found = max(p[1] for p in parts if p[0] == 0xfffd0002), []
+    for at in [p[2] for p in parts if p[:2] == (0xfffd0002, size)]:
+        header, _, _, _, width, height = struct.unpack('<6I', raw[at:at + 24])
+        found.append(Image.frombytes('RGBa', (width, height), raw[at + header:at + header + 4 * width * height], 'raw', 'BGRa').convert('RGBA'))
+    return max(found, key=lambda f: sum(f.getchannel('A').histogram()[128:]))
 
 for folder in sorted(f for id in sys.argv[1:] or ['*'] for f in themes.glob(f'{id}/cursor*') if f.is_dir()):
     sheet = Image.new('RGBA', (CELL * len(SHAPES), CELL))

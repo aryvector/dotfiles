@@ -1,0 +1,4 @@
+name = rice-index-nib
+description = nib, a cursor of index
+version = 0.1
+cursors_directory = hyprcursors
