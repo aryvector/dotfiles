@@ -422,6 +422,8 @@ case "${1:-} ${2:-}" in
   check 'require("aryshell.init") in hyprland.lua' "grep -q '^require(\"aryshell.init\")' '$config/hypr/hyprland.lua'"
   check "aryshell-lock.service, which starts a crashed lock screen again" "systemctl --user cat aryshell-lock.service"
   check "Hyprland config without errors" "[[ -z \$(hyprctl configerrors | tr -d '[:space:]') ]]"
+  built=/var/cache/hyprpm/$(id -un)
+  [[ ! -e $built/hyprland-plugins/hyprbars.so ]] || check "title strips of floating windows fit this Hyprland; if not: hyprpm update, then log in again" "grep -qF \"'\$(Hyprland --version | sed -n 's/^Version ABI string: *//p')'\" $built/state.toml"
   [[ ! -e /usr/share/aryshell-login ]] || check "the login screen is that of this folder; if not: ./install.sh --login" "'$(dirname "$self")/../greeter/install.sh' same"
   echo "mode     $(cat "$state/mode" 2>/dev/null || echo off)"
   echo "notifications go to $(ps -o comm= -p "$(notifier)" 2>/dev/null || echo nobody)"
