@@ -7,7 +7,7 @@ from nestlib import active, check, focus, hypr, inside, keys, nest, order, tools
 
 APPS = {   # letter: class, the command it runs
     'b': ('brave-browser', 'brave'), 't': ('kitty', 'kitty'), 'e': ('org.kde.dolphin', 'dolphin'), 'c': ('code-oss', 'code'),
-    'n': ('org.gnome.TextEditor', 'gnome-text-editor'), 'g': ('steam', 'steam'), 'h': ('heroic', 'heroic'),
+    'n': ('aryshell-code', 'nvim'), 'g': ('steam', 'steam'), 'h': ('heroic', 'heroic'),
     'r': ('blender', 'blender'), 'o': ('com.obsproject.Studio', 'obs'), 'm': ('mpv', 'mpv --player-operation-mode=pseudo-gui'),
     'k': ('Bitwarden', 'bitwarden-desktop'), 'i': ('com.anthropic.Claude', 'claude-desktop')}
 SIZES = {(.30, .45): ['org.gnome.Calculator', 'Bitwarden', 'bitwarden', 'Mullvad VPN', 'org.pulseaudio.pavucontrol', 'blueman-manager', 'nm-connection-editor'],
@@ -25,6 +25,9 @@ stub('uwsm', 'shift 2; exec "$@"')
 for cls, command in APPS.values():
     name = command.split()[0]
     stub(name, f'echo {name} "$@" >>{started}\nexec ' + ' '.join(f"'{a}'" for a in terminal(cls, name)))
+# `aryshell edit` opens Neovim in a kitty of its own.
+kitty = (nest / 'bin/kitty').read_text().split('\n', 1)[1]
+stub('kitty', f'case "$*" in "--detach --class aryshell-code "*) exec nvim ;; esac\n' + kitty)
 
 def windows(): return {w['address']: w for w in hypr('clients')}
 def wait(test, seconds=5):

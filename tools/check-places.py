@@ -75,10 +75,12 @@ for theme in themes:
     appear('notices', False)
 
     places, opened = clock(layer('bar')), None
-    for at in places:
-        keys('at:%d,%d' % at, 'click', 'wait:100')
+    # From 10:00 to 12:59 the digits are the same and only "pm" is new, so the place is on the clock only while that shows.
+    for kind, at in [(kind, at) for kind in ('24', '12') for at in places]:
+        hours(kind); keys('at:%d,%d' % at, 'click', 'wait:100')
         if layer('dashboard'): opened = at; break
         keys('esc', 'at:1280,900')
+    hours('24')
     check(f'{theme}: a click on the clock opens the dashboard', bool(opened), True)
     if not opened: print('      tried', places, flush=True)
     if opened: print('      the clock is at %d,%d' % opened, flush=True)

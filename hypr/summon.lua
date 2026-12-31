@@ -18,7 +18,7 @@ local go = require("aryshell.go")
 local launch = installed("uwsm") and "uwsm app -- " or ""
 local note
 
-local function summon(class, command)
+local function summon(class, command, start)
   local name = command:match("%S+")
   local active, windows, app = hl.get_active_window(), hl.get_windows({ mapped = true }), {}
   -- In small letters: Electron apps do not agree on the capitals of their class.
@@ -33,18 +33,19 @@ local function summon(class, command)
     local ours = (os.getenv("XDG_DATA_HOME") or os.getenv("HOME") .. "/.local/share") .. "/aryshell/" .. name .. ".sh"
     local file = io.open(ours)
     if file then file:close() end
-    hl.exec_cmd(launch .. (file and ours or command))
+    hl.exec_cmd(launch .. (start or file and ours or command))
   elseif not (note and note:is_alive()) then
     note = hl.notification.create({ text = name .. " is not installed", timeout = 3000, font_size = 11 })
   end
 end
 
+-- A third word: what starts it, when that is not the program itself.
 for key, app in pairs({
   B = { "brave-browser", "brave" },
   T = { "kitty", "kitty" },
   E = { "org.kde.dolphin", "dolphin" },
   C = { "code-oss", "code" },
-  N = { "org.gnome.texteditor", "gnome-text-editor" },
+  N = { "aryshell-code", "nvim", "'" .. (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/../bin/aryshell' edit" },
   G = { "steam", "steam" },
   H = { "heroic", "heroic" },
   R = { "blender", "blender" },
@@ -54,7 +55,7 @@ for key, app in pairs({
   I = { "com.anthropic.claude", "claude-desktop" },
 }) do
   hl.unbind("SUPER + " .. key)
-  hl.bind("SUPER + " .. key, function() summon(app[1], app[2]) end, { description = "go to " .. app[2]:match("%S+") })
+  hl.bind("SUPER + " .. key, function() summon(app[1], app[2], app[3]) end, { description = "go to " .. app[2]:match("%S+") })
 end
 hl.unbind("SUPER + W") -- the browser is on B
 
