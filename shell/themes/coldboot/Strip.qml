@@ -17,7 +17,9 @@ Item {
     readonly property bool wide: width >= 420
     readonly property int end: 150          // what the buttons take
     readonly property int most: width - 78 - (width > 700 ? 250 : end + 8)      // for the letters of the title
-    readonly property real named: plate.visible ? plate.x + plate.width : 46
+    // Not by plate.visible: the flakes are counted with this, and when some go while the strip comes into sight, Qt forgets the buttons.
+    readonly property bool says: title !== "" && most > 40
+    readonly property real named: says ? plate.x + plate.width : 46
     readonly property bool night: !!c.night
     // what theme.json has no name for: the band, icicles, the plate, and the light of the lantern
     readonly property var tone: night ? {
@@ -56,7 +58,7 @@ Item {
     Ground { x: 12; y: 10; width: 34; height: 34; Sign { anchors.centerIn: parent; name: "flake"; ink: root.active ? root.tone.keyInk : root.tone.inkOff } }
     Pixels {
         id: plate
-        visible: root.title !== "" && root.most > 40
+        visible: root.says
         x: 50; y: 10
         one: Ice.plate(Math.ceil(name.width / 2) + 14, 17, root.active, root.active ? root.tone.plateEdge : root.tone.offEdge, root.active ? root.tone.plate : root.tone.plateOff, root.tone.shade, root.tone.shine, root.tone.gleam)
         Mono { id: name; t: root.t; x: 12; height: 34; verticalAlignment: Text.AlignVCenter; width: Math.min(implicitWidth, root.most); text: root.title; color: root.active ? root.c.ink : root.tone.inkOff }

@@ -39,13 +39,13 @@ local function summon(class, command, start)
   end
 end
 
--- A third word: what starts it, when that is not the program itself.
+-- A third word: what starts it, when that is not the program itself. env, for uwsm takes the .. out of a path before it follows a link.
 for key, app in pairs({
   B = { "brave-browser", "brave" },
   T = { "kitty", "kitty" },
   E = { "org.kde.dolphin", "dolphin" },
   C = { "code-oss", "code" },
-  N = { "aryshell-code", "nvim", "'" .. (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/../bin/aryshell' edit" },
+  N = { "aryshell-code", "nvim", "env '" .. (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/aryshell/../bin/aryshell' edit" },
   G = { "steam", "steam" },
   H = { "heroic", "heroic" },
   R = { "blender", "blender" },

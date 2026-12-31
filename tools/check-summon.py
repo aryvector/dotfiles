@@ -21,7 +21,8 @@ OWN = [('brave-browser', 'web'), ('kitty', 'shell'), ('code-oss', 'main.go'), ('
 started = nest / 'started'
 def stub(command, text): (nest / 'bin' / command).write_text(f'#!/bin/sh\n{text}\n'); (nest / 'bin' / command).chmod(0o755)
 def terminal(cls, title): return ['/usr/bin/kitty', '--config', 'NONE', '-o', 'confirm_os_window_close=0', '--class', cls, '--title', title, 'cat']
-stub('uwsm', 'shift 2; exec "$@"')
+# Like the real one it takes the .. out of a path before it follows a link, and starts nothing when that does not exist.
+stub('uwsm', 'shift 2; case "$1" in */*) [ -e "$(realpath -sm "$1")" ] || exit 1 ;; esac; exec "$@"')
 for cls, command in APPS.values():
     name = command.split()[0]
     stub(name, f'echo {name} "$@" >>{started}\nexec ' + ' '.join(f"'{a}'" for a in terminal(cls, name)))

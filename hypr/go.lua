@@ -11,13 +11,18 @@ local function covered(x, y, floats)
   for _, f in ipairs(floats) do if x >= f.at.x and x < f.at.x + f.size.x and y >= f.at.y and y < f.at.y + f.size.y then return true end end
 end
 
--- A tiled window always lies below the floating ones. The pointer goes where it can be seen, or the next move of the mouse
--- would give the keys to the one on top.
-local function point(window)
-  local at, floats = hl.get_cursor_pos(), {}
+local function floating(window)
+  local floats = {}
   for _, w in ipairs(hl.get_windows({ mapped = true })) do
     if w.floating and w.workspace and (w.pinned or w.workspace.name == window.workspace.name) then floats[#floats + 1] = w end
   end
+  return floats
+end
+
+-- A tiled window always lies below the floating ones. The pointer goes where it can be seen, or the next move of the mouse
+-- would give the keys to the one on top.
+local function point(window)
+  local at, floats = hl.get_cursor_pos(), floating(window)
   if not at or not covered(at.x, at.y, floats) then return end
   for _, down in ipairs({ .5, .2, .8, .04, .96 }) do
     for _, right in ipairs({ .5, .2, .8, .03, .97 }) do
@@ -27,9 +32,11 @@ local function point(window)
   end
 end
 
--- Hyprland puts the pointer into the middle of the window. Not when it is on the bar or the dock: that is where the click was, and
--- the next one may be there too.
-local function on_bar(at)
+-- Hyprland puts the pointer into the middle of the window. Not when it is on the bar, the dock or the strip in the gap around the
+-- window: that is where the click was, and the next one may be there too.
+local function on_bar(at, window)
+  local x, y, gap = at and at.x - window.at.x, at and at.y - window.at.y, 64
+  if at and x >= -gap and x < window.size.x + gap and y >= -gap and y < window.size.y + gap and not (x >= 0 and x < window.size.x and y >= 0 and y < window.size.y) then return not covered(at.x, at.y, floating(window)) end
   for _, l in ipairs(at and hl.get_layers() or {}) do
     if l.mapped and (l.namespace == "aryshell-bar" or l.namespace == "aryshell-dock") and at.x >= l.x and at.x < l.x + l.w and at.y >= l.y and at.y < l.y + l.h then return true end
   end
@@ -39,7 +46,7 @@ local function land()
   local window = wanted and hl.get_window("address:" .. wanted)
   if not window then wanted = nil return end
   local at = hl.get_cursor_pos()
-  local stays = on_bar(at)
+  local stays = on_bar(at, window)
   hl.dispatch(hl.dsp.focus({ window = "address:" .. wanted }))
   if stays then hl.dispatch(hl.dsp.cursor.move({ x = at.x, y = at.y })) end
   if keys_taken() then return end
