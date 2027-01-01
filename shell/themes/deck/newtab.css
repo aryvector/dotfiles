@@ -1,0 +1,4 @@
+/* The new tab page of Brave in this theme: apps/newtab/tab.css with these on top. */
+.plate { border:0; border-left:10px solid var(--slab) }
+#clock { font-weight:700; letter-spacing:-.04em }
+form { border-width:1px; clip-path:polygon(0 0,100% 0,100% 62%,96.500% 100%,0 100%) }

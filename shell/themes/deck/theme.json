@@ -38,18 +38,19 @@
     "files": { "view": "details", "row": 34, "glyph": 20, "size": 11, "mark": "bar" }
   },
   "cursors": {
-    "lock-on": ["lock-on", "a head and the bracket that follows it"],
-    "hazard": ["hazard", "warning stripes; amber on a link"],
-    "afterburner": ["afterburner", "a plain arrow with one flat flame, longer on a link"],
-    "visor": ["visor", "dark armour with one lit eye; on a link it turns pink"],
-    "white-unit": ["white unit", "white, blue and red plates; on a link the chest lights up"],
-    "wireframe": ["wireframe", "only its lines and corners; on a link it fills"]
+    "lock-on": ["lock-on", "a head inside the brackets that hold its target; on a link a hand in them"],
+    "hazard": ["hazard", "a road arrow with striped shaft; on a link a striped cuff"],
+    "afterburner": ["afterburner", "a plain arrow with one flat flame; on a link a hand that takes off"],
+    "visor": ["visor", "a dark helmet with two lit slits; on a link a dark glove"],
+    "white-unit": ["white unit", "white, blue and red plates; on a link an armoured hand"],
+    "wireframe": ["wireframe", "an arrowhead of lines and corners; on a link the lines of a hand"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["tactical map", "every workspace on one map, the bracket has the lock"],
     "icons": ["insignia", "one glyph in a bracketed frame"],
     "clock": ["readout", "hours and minutes, and the seconds run beside them"],
-    "cursor": ["sight", "chartreuse, sharp, with a lock bracket"],
+    "cursor": ["sight", "chartreuse, sharp; on a link an armoured hand"],
     "fetch": ["readout", "gauges on one ruler and a status line"]
   }
 }

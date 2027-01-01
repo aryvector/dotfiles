@@ -34,7 +34,7 @@ Column {
                     Txt { t: root.t; anchors { right: parent.right; rightMargin: 16 } y: 17; text: row.modelData.note; color: root.c.muted; font.pixelSize: 18 }
                 }
             }
-            Component { id: entry; Entry { t: root.t; c: root.c; text: row.modelData.text; note: row.modelData.note; on: row.modelData.on; can: !!row.modelData.run; mark: root.what !== "updates"; onClicked: row.modelData.run() } }
+            Component { id: entry; Entry { t: root.t; c: root.c; text: row.modelData.text; note: row.modelData.note; on: row.modelData.on; can: !!row.modelData.run; mark: root.what !== "updates" || !!row.modelData.on; onClicked: row.modelData.run() } }
             Component {
                 id: field
                 Item {

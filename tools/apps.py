@@ -25,7 +25,7 @@ config = Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config')
 share = data.parent
 state = Path(os.environ.get('XDG_STATE_HOME') or home / '.local/state') / 'aryshell'
 run = Path(os.environ.get('XDG_RUNTIME_DIR') or state) / 'aryshell'
-CURSOR_SIZE = 24
+CURSOR_SIZE = 28
 PARTS = ('cursor', 'icons', 'fetch')
 EDITORS = (('Code - OSS', '.vscode-oss'), ('VSCodium', '.vscode-oss'), ('Code', '.vscode'))
 NOCTALIAS = [config / f for f in ('kitty/kitty.conf', 'btop/btop.conf', 'alacritty/alacritty.toml', 'gtk-3.0/gtk.css', 'gtk-4.0/gtk.css', 'qt6ct/qt6ct.conf', 'kdeglobals')]
@@ -58,6 +58,10 @@ def cursor():
     """The name of its icon theme. A theme may have more cursors than one: samurai:katana is shell/themes/samurai/cursor-katana."""
     kind = str(((chosen().get('mix') or {}).get(theme()) or {}).get('cursor')).partition(':')[2]
     return f'rice-{part("cursor")}' + (f'-{kind}' if mixed('cursor') == part('cursor') and kind in kinds(part('cursor')) else '')
+def pointer_size():
+    """What the settings keep for this cursor. The file may have been edited by hand."""
+    sizes = chosen().get('pointers'); size = sizes.get(cursor().removeprefix('rice-')) if isinstance(sizes, dict) else None
+    return min(64, max(16, size)) if type(size) is int else CURSOR_SIZE
 def kinds(id): return [d.name[7:] for d in (repo / 'shell/themes' / id).glob('cursor-*')]
 def part(name): return mixed(name) if mixed(name) in known() else theme()
 def quiet(*cmd): return subprocess.run(cmd, capture_output=True, text=True).stdout.strip() if shutil.which(cmd[0]) else ''
@@ -354,6 +358,26 @@ def editor_theme():
         entry = {'identifier': {'id': EXTENSION}, 'version': '1.0.0', 'location': {'$mid': 1, 'path': str(out), 'scheme': 'file'}, 'relativeLocation': out.name}
         if (out.parent / 'extensions.json').is_file(): edit(out.parent / 'extensions.json', lambda text: listed(text, entry))
 
+def newtab():
+    """The new tab page of Brave, an extension the owner loads once. An open page reads theme.json again, so it is written last."""
+    out, t = data / 'newtab', next(t for t in render.themes() if t['id'] == theme())
+    v, own = render.values(t, look()), repo / 'shell/themes' / theme()
+    for f in (repo / 'apps/newtab').iterdir(): write(out / f.name, f.read_bytes())
+    fonts = [p for f in (*t.get('fonts', {}).get('files', ()), '../menu/fonts/JetBrainsMono.ttf') if (p := own / f).is_file()]
+    found = [line.split('\t') for line in quiet('fc-scan', '-f', '%{file}\t%{family}\n', *map(str, fonts)).splitlines()]
+    def font(family): return Path(next((file for file, names in found if family in names.split(',')), None) or quiet('fc-match', '-f', '%{file}', family))
+    files = {name: font(v[name]) for name in ('display', 'mono')}
+    hung = (chosen().get('wallpaper') or {}).get(theme(), t.get('picture')) or ''
+    wall = data / theme() / hung if hung and '/' not in hung else None
+    if wall and look() == 'light':      # of a picture for both looks, the one for this look
+        stem = wall.stem.removesuffix('-dark'); wall = next((p for end in ('light', 'day') for p in wall.parent.glob(f'{stem}-{end}.*')), wall)
+    if wall and wall.is_file(): files['wall'] = wall
+    for name, p in files.items(): write(out / (name + p.suffix), p.read_bytes())
+    css = own / 'newtab.css'
+    write(out / 'theme.json', json.dumps({
+        'name': t['name'], 'css': css.read_text() if css.is_file() else '', 'colours': {'text': v['fg'], **{k: v[k] for k in ('page', 'edge', 'slab', 'onSlab', 'accText', 'muted')}},
+        'files': {name: f'{name}{p.suffix}?{digest(p)[:12]}' for name, p in files.items()}}, indent=1))
+
 def editor_start():
     """The entries of Code in the menu, with our start script."""
     for entry in Path('/usr/share/applications').glob('code*.desktop') if PAINTED.is_file() else ():
@@ -432,6 +456,11 @@ def plain_editor():
         now['told'] = pid
         quiet('notify-send', '-a', 'aryshell', 'Code still has its old look', 'Close all its windows and open it again. Do not use its own Restart button.')
 
+def pointer():
+    setting('cursor-theme', cursor())
+    setting('cursor-size', pointer_size())
+    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'): quiet('hyprctl', 'setcursor', cursor(), str(pointer_size()))
+
 def show():
     """Point everything at the theme that is set, and tell the programs that run."""
     link(data / 'current', data / f'gen/{theme()}-{look()}')
@@ -442,13 +471,12 @@ def show():
     user = config / 'Code - OSS/User/settings.json'
     first = not user.is_file() or 'aryshell:begin' not in user.read_text()
     settle()
+    newtab()
     setting('gtk-theme', f'aryshell-{theme()}-{look()}')
     setting('icon-theme', f'aryshell-{part("icons")}-{look()}')
-    setting('cursor-theme', cursor())
-    setting('cursor-size', CURSOR_SIZE)
+    pointer()
     setting('color-scheme', f'prefer-{tone()}')
     setting('font-name', '{1} {2}'.format(*letters()))   # GTK, and with it the menus of Brave and Code
-    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'): quiet('hyprctl', 'setcursor', cursor(), str(CURSOR_SIZE))
     refresh()
     plain_editor()
     # When the icons of its side bar move to the foot, an open Code takes customTitleBarVisibility out and shows a title bar of its own.
@@ -505,7 +533,7 @@ def off():
     if not now['on']: return
     put_back()
     view_back()
-    size, cursor = now['settings'].get('cursor-size', str(CURSOR_SIZE)), now['settings'].get('cursor-theme', '').strip("'")
+    size, cursor = now['settings'].get('cursor-size', '24'), now['settings'].get('cursor-theme', '').strip("'")
     settings_back()
     default = home / '.icons/default/index.theme'
     found = re.search(r'(?m)^Inherits\s*=\s*([^,\n]+)', default.read_text()) if default.is_file() else None
@@ -562,6 +590,8 @@ def main(words):
         follow()
         print(f'{theme()} {look()}')
     elif words == ['apps', 'follow']: follow()
+    elif words == ['apps', 'newtab']: now['on'] and newtab()
+    elif words == ['apps', 'pointer']: now['on'] and pointer()
     elif words == ['apps', 'on']: render.render(); now['follow'] = True; on(); print(f'on. The files as they were: {state / "backup" / now["date"]}. Undo: aryshell apps off')
     elif words == ['apps', 'off']: now['follow'] = False; off(); print('off')
     # What `aryshell shell on` and `shell off` call: the wish of the owner stays.

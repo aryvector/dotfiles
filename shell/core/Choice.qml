@@ -14,6 +14,7 @@ Singleton {
         look: "dark",          // or "light"
         sun: false,            // the look follows the day
         wallpaper: {},         // theme: name of the picture, "" for none
+        pointers: {},          // how large a cursor is, by its name: { "inari-leaf": 32 }, 28 for the others
         mix: {},               // theme: { window, icons, clock, sounds, cursor, fetch: the theme it comes from, or theme:kind }
         hidden: [],            // widgets that are switched off
         off: [],               // themes the switcher and "next theme" leave out

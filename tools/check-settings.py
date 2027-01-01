@@ -78,6 +78,15 @@ keys('left', 'left', 'up', 'left', 'wait:300'); check('and back', (choice()['wor
 page('theme'); keys('down', 'down', 'down', 'right', 'wait:2500'); check('light, and the window stays', (choice()['look'], shown()), ('light', True))
 keys('right', 'wait:2500'); check('by the sun', choice()['sun'], True)
 keys('left', 'left', 'wait:2500'); check('dark', (choice()['look'], choice()['sun']), ('dark', False))
+# The size of the cursor belongs to the cursor: another one has its own, and the first finds its size again.
+def mouse(): return [l.split()[-1] for l in told.read_text().splitlines() if ' set org.gnome.desktop.interface cursor-size ' in l][-1:]
+inside(bin_, 'apps', 'on'); time.sleep(1); page('general'); page('theme')
+keys('down', 'down', 'down', 'down', 'right', 'wait:300', 'right', 'wait:1200'); check('a larger cursor', (choice().get('pointers'), mouse()), ({'menu': 36}, ['36']))
+inside(bin_, 'mix', 'cursor', 'menu:burst'); check('another cursor has the usual size', wait(lambda: mouse() == ['28']), True)
+keys('left', 'wait:1200'); check('and a smaller one of its own', (choice().get('pointers'), mouse()), ({'menu': 36, 'menu-burst': 24}, ['24']))
+inside(bin_, 'mix', 'cursor', 'own'); check('the first has its size again', wait(lambda: mouse() == ['36']), True)
+keys(*['left'] * 6, 'wait:1200'); check('not smaller than 16', (choice()['pointers']['menu'], mouse()), (16, ['16']))
+inside(bin_, 'apps', 'off'); time.sleep(.5); page('general'); page('theme'); keys('down', 'down', 'down', 'wait:200')
 keys('up', 'up', 'up', 'enter', 'wait:900'); check('choose opens the switcher in its place', ('aryshell-switcher' in inside('hyprctl', 'layers'), shown()), (True, False)); keys('esc')
 
 # ---- every theme, dark and light: it opens, and nothing complains

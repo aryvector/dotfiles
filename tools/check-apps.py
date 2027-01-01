@@ -121,7 +121,10 @@ def files():
     check('alacritty.toml: ours after the other import, own colours asleep', ([Path(p).name for p in toml['general']['import']], 'colors' in toml, toml['font']), (['mine.toml', 'alacritty.toml'], False, {'size': 12}))
     broken = [p for p, to in everything().items() if os.path.islink(p) and not os.path.exists(p)]
     check('every link leads somewhere', broken, [])
-    first = everything(); ary('apps', 'on'); ary('theme', 'menu')
+    page = share / 'aryshell/newtab'
+    def tab(): t = json.loads((page / 'theme.json').read_text()); return t['name'], t['css'] != '', [n for n in ('display', 'mono') if not (page / t['files'][n].partition('?')[0]).is_file()]
+    for t in render.themes(): ary('theme', t['id']); check(f"the new tab page follows: {t['id']}", tab(), (t['name'], True, []))
+    ary('theme', 'menu'); first = everything(); ary('apps', 'on'); ary('theme', 'menu')
     check('a second time changes nothing', different(first, everything()), [])
     check('filling the templates again changes nothing', run(sys.executable, tools / 'render.py'), '0 files changed')
 

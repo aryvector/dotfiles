@@ -39,8 +39,8 @@
   "bar": { "edge": "top", "size": 56, "high": 45 },
   "hypr": true,
   "cursors": {
-    "slab-edge": ["slab edge", "cut from the leaning edge between list and picture"],
-    "burst": ["burst", "the long point of a die-cut burst"]
+    "slab-edge": ["slab edge", "two shards that throw a hard blue slab; on a link a hand in two colours"],
+    "burst": ["burst", "the long point of a die-cut burst; on a link a hand before one"]
   },
   "parts": {
     "window": ["party", "your windows are a party, pick a member"],

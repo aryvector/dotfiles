@@ -28,7 +28,8 @@
   "widgets": ["clock", "weather", "month", "todo", "music", "system", "games"],
   "cursors": {
     "screentone": ["screentone", "a comic arrow, the lower half in dots"],
-    "spot-colour": ["spot colour", "the one colour, printed beside its lines"]
+    "spot-colour": ["spot colour", "the one colour, printed beside its lines"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["overview", "every workspace is a page, every window a panel on it"],

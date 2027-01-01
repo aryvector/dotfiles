@@ -70,5 +70,6 @@ Item {
     function take(node, what) { Audio.use(node); Switches.say(what + ": " + Audio.name(node)) }
     readonly property var outputs: [{ head: "output", note: Audio.speakers.length }, ...Audio.speakers.map(n => ({ text: Audio.name(n), note: n === Audio.speaker ? "in use" : "", on: n === Audio.speaker, run: () => take(n, "sound") })),
         { head: "microphone", note: Audio.microphones.length }, ...Audio.microphones.map(n => ({ text: Audio.name(n), note: n === Audio.microphone ? "in use" : "", on: n === Audio.microphone, run: () => take(n, "microphone") }))]
-    readonly property var pending: [{ head: "waiting", note: Updates.list.length }, ...Updates.list.map(u => ({ text: u.name, note: u.from + " → " + u.to, on: false }))]
+    readonly property var pending: [{ head: "waiting", note: Updates.list.length }, ...(Updates.list.length ? [{ text: "install", note: "in a terminal", on: true, run: () => Updates.install() }] : []),
+        ...Updates.list.map(u => ({ text: u.name, note: u.from + " → " + u.to, on: false }))]
 }

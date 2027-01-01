@@ -78,16 +78,17 @@
   "bar": {"edge": "bottom", "size": 108, "zone": 64, "high": 64},
   "widgets": ["clock", "todo", "music", "machine"],
   "cursors": {
-    "flame": ["flame", "the tip of a flame; over a link it burns white"],
-    "saucer": ["saucer", "a blue arrow with a saucer behind it; over a link its lamps go on"],
-    "lamp": ["lamp", "a pointed head with one lamp for an eye; over a link the lamp is lit"],
-    "torn": ["torn", "half white, half black, torn across; over a link it comes apart"]
+    "flame": ["flame", "the tip of a flame; over a link a burning hand"],
+    "saucer": ["saucer", "a blue arrow with a saucer behind it; over a link a blue hand"],
+    "lamp": ["lamp", "a pointed head with one lamp for an eye; over a link a hand holds the lamp"],
+    "torn": ["torn", "half white, half black, torn across; over a link a hand in two"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["the burning tile", "your windows as black sheets; the chosen one burns and looks at you"],
     "clock": ["the light behind", "four numbers cut out of something black, and the light shines through"],
     "icons": ["cut paper", "a black shape on a sheet of colour, with a light behind it"],
-    "cursor": ["ringed eye", "a black arrow with an eye that watches; over a link the eye glows"],
+    "cursor": ["ringed eye", "a black arrow with an eye that watches; over a link the eye is on a black hand"],
     "fetch": ["something in the light", "two ringed eyes in the flood, and the machine beside them"]
   },
   "apps": {

@@ -156,17 +156,17 @@ Item {
         }
     }
 
-    // The mask. On the empty desktop it stands on a step of the ground.
+    // Her sign. On the empty desktop it stands on a step of the ground.
     MouseArea {
         id: mask
         readonly property string word: "search"
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-        width: root.empty ? 150 : 62; height: root.empty ? 134 : 52
+        width: root.empty ? 170 : 84; height: root.empty ? 134 : 52
         hoverEnabled: true
         onClicked: Hyprland.dispatch('hl.dsp.event("aryshell command")')
-        Cut { visible: root.empty; x: -55; y: mask.height - 64; path: "M0 23L40 0H220L260 23V64H0Z"; fill: root.c.ground }
-        Cut { visible: root.empty; x: -55; y: mask.height - 64; path: "M0 23L40 1H220L260 23"; ink: root.c.red; thick: 2 }
-        Fox { anchors.horizontalCenter: parent.horizontalCenter; y: root.empty ? 0 : 1; high: (root.empty ? 138 : 50) * (mask.containsMouse ? 1.05 : 1) }
+        Cut { visible: root.empty; x: -45; y: mask.height - 64; path: "M0 23L40 0H220L260 23V64H0Z"; fill: root.c.ground }
+        Cut { visible: root.empty; x: -45; y: mask.height - 64; path: "M0 23L40 1H220L260 23"; ink: root.c.red; thick: 2 }
+        Crest { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: root.empty ? 4 : -5 } high: (root.empty ? 132 : 60) * (mask.containsMouse ? 1.05 : 1) }
     }
     SystemClock { id: clock; precision: SystemClock.Minutes }
 }

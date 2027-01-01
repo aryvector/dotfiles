@@ -39,12 +39,13 @@
   "hypr": true,
   "widgets": ["clock", "date", "week", "todo", "weather", "machine", "programs"],
   "cursors": {
-    "paint-marker": ["paint marker", "fat barrel, wet orange nib; on a link the paint runs"],
-    "peel": ["half peeled", "a violet drop, one corner is coming off; on a link more of it"],
-    "patched": ["patched up", "a blue arrow with a plaster on it; on a link it turns yellow"],
-    "rocket": ["rocket", "flies nose first; on a link the engine lights"],
-    "bolt": ["bolt", "strikes where you point; on a link it glows orange"],
-    "sunny": ["sunny", "the smiling star of the dock comes along; on a link it laughs"]
+    "paint-marker": ["paint marker", "a fat marker that smiles; on a link a finger dipped in paint"],
+    "peel": ["half peeled", "a violet arrow, one corner is coming off; on a link a hand does"],
+    "patched": ["patched up", "a blue arrow with a plaster on it; on a link a hand with one"],
+    "rocket": ["rocket", "flies nose first; on a link the glove of its pilot"],
+    "bolt": ["bolt", "an arrow that strikes where you point; on a link a charged hand"],
+    "sunny": ["sunny", "the smiling star of the dock comes along; on a link it sits on a hand"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["the label sheet", "every window whole, beside the printed number of its workspace"],

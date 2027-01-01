@@ -1,0 +1,4 @@
+/* The new tab page of Brave in this theme: apps/newtab/tab.css with these on top. */
+.plate,form { border-radius:22px }
+.plate { border-width:3px }
+form { overflow:hidden }

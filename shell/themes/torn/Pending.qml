@@ -7,6 +7,7 @@ Column {
     required property var t
     spacing: 8
     Heading { t: root.t; text: "waiting"; note: Updates.list.length }
+    Key { t: root.t; ink: root.t.dark.fg; back: root.t.dark.card; size: 22; button: true; text: "install"; onClicked: Updates.install() }
     ListView {
         width: parent.width
         height: Math.min(contentHeight, 840)

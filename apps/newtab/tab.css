@@ -1,0 +1,12 @@
+* { box-sizing: border-box; margin: 0 }
+html { height: 100%; background: var(--page); color: var(--text); font-family: var(--mono), monospace }
+body { height: 100%; font: 16px var(--mono), monospace; background: var(--wall) center 35% / cover no-repeat }
+main { position: fixed; left: 4vw; bottom: 7vh; width: min(620px, 86vw) }
+.plate { display: inline-block; background: var(--page); color: var(--text); padding: 18px 30px 20px; border: 2px solid var(--edge) }
+#clock { display: block; font: 400 clamp(64px, 8.400vw, 150px)/.95 var(--display), sans-serif; font-variant-numeric: tabular-nums }
+#day { font-size: 17px; margin-top: 10px; color: var(--muted) }
+form { display: flex; margin-top: 14px; background: var(--page); border: 2px solid var(--edge) }
+form:focus-within { outline: 3px solid var(--slab); outline-offset: 2px }
+#word { background: var(--slab); color: var(--onSlab); padding: 14px 18px; font-size: 16px }
+#q { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 0 16px; font: 17px var(--mono), monospace; color: var(--text); caret-color: var(--slab) }
+footer { position: fixed; right: 24px; bottom: 18px; font-size: 13px; color: var(--text); background: var(--page); padding: 4px 10px }

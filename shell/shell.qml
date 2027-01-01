@@ -18,6 +18,11 @@ ShellRoot {
     // The programs outside the shell follow the switcher too.
     readonly property string choice: JSON.stringify([Themes.now.theme, Themes.now.look, Themes.now.mix])
     onChoiceChanged: follow()
+    readonly property string pointers: JSON.stringify(Choice.data.pointers)
+    onPointersChanged: if (Mode.full) Quickshell.execDetached(["python3", Quickshell.shellPath("../tools/apps.py"), "apps", "pointer"])
+    // The new tab page of Brave shows the picture that hangs, also the next one of a round.
+    readonly property string hung: JSON.stringify(Themes.now.wallpaper)
+    onHungChanged: if (Mode.full) Quickshell.execDetached(["python3", Quickshell.shellPath("../tools/apps.py"), "apps", "newtab"])
     // Beside another shell, light and dark are the business of that one.
     function follow() { if (Mode.full) Quickshell.execDetached(["python3", Quickshell.shellPath("../tools/apps.py"), "apps", "follow"]) }
     // bin/aryshell told them of a theme before it was there. Later than Choice, which writes the old one back first.

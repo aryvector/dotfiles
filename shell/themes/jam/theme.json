@@ -46,9 +46,10 @@
   "bar": { "edge": "top", "size": 110, "zone": 60 },
   "widgets": ["clock", "week", "weather", "todo", "machine", "music"],
   "cursors": {
-    "jam-knife": ["jam knife", "silver, an ivory grip and strawberry jam; on a link it runs and drips"],
-    "piping-bag": ["piping bag", "checked cloth and a steel star nozzle; on a link the jam comes out"],
-    "tasting-pick": ["tasting pick", "steel, a raspberry and toast in chocolate; on a link a thread of jam winds round it"]
+    "jam-knife": ["toast", "a corner of toast dipped in jam; on a link a finger was in it"],
+    "piping-bag": ["piping bag", "checked cloth and a steel nozzle; on a link a hand in the same cloth"],
+    "tasting-pick": ["cake", "a slice of cake, point first; on a link a hand takes the raspberry"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["the whole table", "every window as a card, whole, the chosen one on checked cloth"],

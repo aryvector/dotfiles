@@ -27,8 +27,9 @@
   "bar": { "edge": "bottom", "size": 64, "zone": 58, "high": 46 },
   "widgets": ["clock", "weather", "todo", "workspaces", "music", "system"],
   "cursors": {
-    "double-image": ["double image", "the red ghost of a bad tape behind it; on a link the picture slips"],
-    "red-paper": ["red paper", "an arrow torn out of red paper; on a link it rips in two"]
+    "double-image": ["double image", "the red ghost of a bad tape behind it; on a link behind a hand"],
+    "red-paper": ["red paper", "an arrow torn out of red paper; on a link a hand, torn across"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["between her eyes", "the bands draw apart, the chosen window comes between"],

@@ -27,6 +27,20 @@ XwwXwwX
 XwX.XwwX
 XX..XwwX
 .....XX'''
+POINT = '''....XX
+...XwwX
+...XwwX
+...XwwX
+...XwwXXX
+...XwwXwwXXX
+.XXXwwXwwXwwX
+XwwXwwwwwwwwX
+XwwwwwwwwwwwX
+.XwwwwwwwwwwX
+..XwwwwwwwwwX
+..XwwwwwwwwX
+...XwwwwwwwX
+...XXXXXXXXX'''
 HEART = '''.XX.XX
 XhhXhhX
 XhlhhhX
@@ -200,6 +214,24 @@ XrrXrrX
 XrpRprX
 XrrXrrX
 .XX.XX'''
+LARGE_BOW = '''.XXX.XXX
+XrrrXrrrX
+XrprRrprX
+XrrrXrrrX
+.XXX.XXX'''
+NEXT = '''XX
+XyXX
+XyyyXX
+XyyyyyX
+XyyyXX
+XyXX
+XX'''
+BUBBLE = '''XXXXXXX
+XwwwwwX
+XhwhwhX
+XwwwwwX
+XwXXXXX
+XX'''
 DOTS = '''XXXXXXX
 XwXwXwX
 XXXXXXX'''
@@ -216,10 +248,15 @@ def turned(d): return '\n'.join(''.join(r[x] if x < len(r) else '.' for r in d.s
 def mirrored(d): w = max(map(len, d.split('\n'))); return '\n'.join(r.ljust(w, '.')[::-1] for r in d.split('\n'))
 def zoom(sign): return {**field((GLASS, 1, 1)), **{(x + 1, y + 1): 'X' for x, y in SIGN[sign]}}
 
-STEPS, MID = (1, 1, 0, .2, .4, .6, .8), (8, 8)
+def hand(paint):
+    """The hand over a link, in other colours."""
+    at = field((POINT, 0, 0))
+    return {p: paint(at, *p) if c == 'w' else c for p, c in at.items()}
+def shaded(at, x, y): return 's' if at.get((x + 1, y)) == 'X' and y > 6 else 'w'
+STEPS, MID, TIP = (1, 1, 0, .2, .4, .6, .8), (8, 8), (4, 0)
 SHAPES = {   # name: (hot spot, frames)
     'default': ((0, 0), [field((ARROW, 0, 0), poured(SMALL, 0, 9, 10))]),
-    'pointer': ((0, 0), [field((ARROW, 0, 0), (HEART, 8, 8))]),
+    'pointer': (TIP, [{**hand(shaded), **field((HEART, 8, 8))}]),
     'text': ((8, 8), [field((BEAM, 5, 2))]), 'crosshair': (MID, [field((CROSS, 2, 2))]),
     'wait': (MID, [field(poured(BIG, s, 1, 2)) for s in STEPS]), 'progress': ((0, 0), [field((ARROW, 0, 0), poured(HEART, s, 8, 8)) for s in STEPS]),
     'help': ((0, 0), [field((ARROW, 0, 0), (ASKS, 9, 7))]), 'copy': ((0, 0), [field((ARROW, 0, 0), (PLUS, 8, 8))]), 'context-menu': ((0, 0), [field((ARROW, 0, 0), (MENU, 8, 8))]),
@@ -240,19 +277,20 @@ def arrow(paint):
     return {p: paint(*p) if c == 'w' else c for p, c in field((ARROW, 0, 0)).items()}
 def pair(plain, on, busy=None):
     """The shapes of another pointer. While it works a small heart fills beside it."""
-    return {'default': ((0, 0), [plain]), 'pointer': ((0, 0), [on]), 'progress': ((0, 0), busy or [{**plain, **field(poured(HEART, s, 8, 8))} for s in STEPS])}
-def next_(x, y): return 3 * y >= x and 3 * x >= y and x + y <= 15
+    return {'default': ((0, 0), [plain]), 'pointer': (TIP, [on]), 'progress': ((0, 0), busy or [{**plain, **field(poured(HEART, s, 8, 8))} for s in STEPS])}
+def next_(x, y): return 3 * y >= x and 3 * x >= y and x + y <= 17
 def blush(x, y): return 'p' if y < 6 or y < 9 and (x + y) % 2 else 'r'
 def night(x, y): return 'l' if any(field((ARROW, 0, 0)).get((x + i, y + j)) == 'X' for i, j in ((0, 1), (1, 0), (0, -1), (-1, 0))) else 'n'
 WHITE = field((ARROW, 0, 0))
+def touches(at, x, y): return any(at.get((x + i, y + j)) == 'X' for i, j in ((0, 1), (1, 0), (0, -1), (-1, 0)))
 def dots(n): return {**WHITE, **{(x + 8, y + 10): 's' if c == 'w' and x // 2 >= n else c for (x, y), c in field((DOTS, 0, 0)).items()}}
 KINDS = {
-    'next': pair(filled(next_, lambda x, y: 'l' if x + y < 6 else 'h'), filled(next_, lambda x, y: 'w')),
-    'blush': pair(arrow(blush), {**arrow(blush), **field((HEART.replace('h', 'r').replace('l', 'p'), 8, 8))}),
-    'night': pair({**arrow(night), **field((STAR, 9, 9))}, {**arrow(night), **field((STAR_ON, 8, 8))}),
-    'ribbon': pair({**WHITE, **field((BOW, 7, 9))}, {**arrow(blush), **field((BOW, 7, 9))},
+    'next': pair(filled(next_, lambda x, y: 'l' if x + y < 6 else 'h'), {**hand(lambda at, x, y: 'l' if at.get((x - 1, y)) == 'X' else 'h'), **field((NEXT, 8, 8))}),
+    'blush': pair(arrow(blush), {**hand(lambda at, x, y: 'r' if y < 3 else 'p' if y < 6 or x + y > 15 else 'w'), **field((SMALL.replace('h', 'r'), 5, 8))}),
+    'night': pair({**arrow(night), **field((STAR, 9, 9))}, {**hand(lambda at, x, y: 'l' if touches(at, x, y) else 'n'), **field((STAR_ON, 7, 0))}),
+    'ribbon': pair({**WHITE, **field((BOW, 7, 9))}, {**{p: c for p, c in hand(shaded).items() if p[1] < 11}, **field((LARGE_BOW, 3, 9))},
         [{**WHITE, **field(poured(HEART, s, 8, 8))} for s in STEPS]),
-    'typing': pair(dots(3), {**WHITE, **field((HEART.replace('h', 'r').replace('l', 'p'), 8, 8))}, [dots(n) for n in (0, 1, 1, 2, 2, 3, 3)]),
+    'typing': pair(dots(3), {**hand(shaded), **field((BUBBLE, 8, 0))}, [dots(n) for n in (0, 1, 1, 2, 2, 3, 3)]),
 }
 
 def picture(squares, k):

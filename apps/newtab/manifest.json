@@ -1,0 +1,1 @@
+{"manifest_version": 3, "name": "aryshell new tab", "version": "1.0", "description": "The new tab page in the theme of the desktop.", "permissions": ["search"], "chrome_url_overrides": {"newtab": "tab.html"}}

@@ -27,16 +27,17 @@
   "hypr": true,
   "widgets": ["clock", "weather", "system", "todo", "music", "week"],
   "cursors": {
-    "engraving": ["engraving", "one side in the light, the other cut in lines"],
-    "halftone": ["halftone", "the light runs out in dots, as on the plate"],
-    "nib": ["nib", "a pen; over a link it has been dipped"],
-    "fist": ["fist", "the hand that printers call an index"]
+    "engraving": ["engraving", "one side in the light, the other cut in lines; on a link the hand of the printers"],
+    "halftone": ["halftone", "the light runs out in dots, as on the plate; on a link over a hand"],
+    "nib": ["nib", "a pen dipped in lime; on a link a dipped finger"],
+    "fist": ["fist", "the hand that printers call an index; on a link it clicks"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["hop letters", "a letter on every window, the other workspaces on a shelf"],
     "icons": ["one line", "drawn in one stroke on a black tile"],
     "clock": ["old style", "numerals of a book, as large as a headline"],
-    "cursor": ["underscore", "an arrow and the _ of the name, filled where you can press"],
+    "cursor": ["underscore", "an arrow and the _ of the name; on a link a hand on the line"],
     "fetch": ["a page", "the machine in two sentences and two sections"]
   },
   "apps": {

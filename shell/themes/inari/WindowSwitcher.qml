@@ -308,7 +308,7 @@ PanelWindow {
             Rectangle { width: parent.width; height: 2; color: root.c.red }
             Cut { x: parent.width / 2 - 130; y: -22; path: "M0 23L40 0H220L260 23V64H0Z"; fill: root.c.ground }
             Cut { x: parent.width / 2 - 130; y: -22; path: "M0 23L40 1H220L260 23"; ink: root.c.red; thick: 2 }
-            Fox { anchors.horizontalCenter: parent.horizontalCenter; y: 42 - 134; high: 138 }
+            Crest { anchors.horizontalCenter: parent.horizontalCenter; y: 42 - 128; high: 116 }
             component Hint: Row {
                 property var list: []
                 height: parent.height

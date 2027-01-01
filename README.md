@@ -214,7 +214,7 @@ aryshell mix cursor own
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/weapons-dark.webp"><img src="pics/weapons-light.webp" alt="The 71 cursors of the fifteen themes: the arrow and hand each one starts with, and the others under it" width="838"></picture></p>
 
-71 cursors: one for every member, and two to seven more for each. Each is a whole set: arrow, hand, text, wait, resize and the rest. <kbd>C</kbd> in the theme switcher goes through those of a member, and `aryshell mix cursor samurai:katana` takes one by name.
+85 cursors: one for every member, and two to eight more for each. Each is a whole set: arrow, hand, text, wait, resize and the rest. <kbd>C</kbd> in the theme switcher goes through those of a member, and `aryshell mix cursor samurai:katana` takes one by name.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-emblems-dark.webp"><img src="pics/head-emblems-light.webp" alt="Emblems: the icons" width="838"></picture></p>
 
@@ -225,6 +225,16 @@ Every member draws the icons of your programs its own way.
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/editors-dark.webp"><img src="pics/editors-light.webp" alt="Code in the look of samurai, flood, jam and torn" width="838"></picture></p>
 
 `aryshell apps on` dresses your programs too: terminal, files, and the editor. Code from the Arch package `code` gets the whole look, with tabs, side bar and letters. VSCodium and Visual Studio Code get the colours.
+
+<p><img src="pics/newtab.webp" alt="The new tab page of Brave in the fifteen themes: wallpaper, clock, date and a search line" width="838"></p>
+
+**A new tab in Brave** can follow too, with the wallpaper, the clock and a search line in the look of the theme. Open tabs change with it. Load the page once by hand:
+
+1. Run `aryshell apps on`.
+2. Open `brave://extensions` and turn on "Developer mode" at the top right.
+3. Press "Load unpacked" and choose the folder `~/.local/share/aryshell/newtab`. Ctrl+H shows hidden folders.
+
+The page asks for one permission, to search with your own search engine, and sends nothing by itself.
 
 <a name="strips"></a>
 **The strip above a window** is drawn by its theme too: a katana in samurai, dripping jam in jam, test bars in closedown. The title stands on the left. Move the mouse to the right end of the strip and three buttons appear: float, maximise, close.

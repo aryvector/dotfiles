@@ -44,17 +44,18 @@
   "hypr": true,
   "widgets": ["clock", "calendar", "plan", "music", "machine", "words"],
   "cursors": {
-    "next": ["next", "the mark that waits in the dialogue box; on a link it lights up"],
-    "blush": ["blush", "the arrow goes red; on a link with a heart"],
-    "night": ["night", "a dark arrow with one star; on a link the star shines"],
-    "ribbon": ["ribbon", "an arrow with a red bow; on a link it blushes"],
-    "typing": ["typing", "three dots: she is writing; on a link she sends a heart"]
+    "next": ["next", "the mark that waits in the dialogue box; on a link a blue hand"],
+    "blush": ["blush", "the arrow goes red; on a link the finger does"],
+    "night": ["night", "a dark arrow with one star; on a link a dark hand"],
+    "ribbon": ["ribbon", "an arrow with a red bow; on a link the bow is on a wrist"],
+    "typing": ["typing", "three dots: she is writing; on a link a hand with her bubble"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["the house with nine windows", "every workspace is a window: light on, somebody is in"],
     "icons": ["pixel plates", "a lit plate with the app in four blues"],
     "clock": ["bubble digits", "round figures that she stands in front of"],
-    "cursor": ["heart arrow", "a pixel arrow with a heart; on a link the heart fills"],
+    "cursor": ["heart arrow", "a pixel arrow with a heart; on a link a hand, and the heart fills"],
     "fetch": ["a heart", "made of the letters of the machine, and memory counted in hearts"]
   },
   "apps": {

@@ -6,6 +6,7 @@ Column {
     id: root
     required property var s
     Heading { width: parent.width; s: root.s; title: "waiting"; count: Updates.list.length }
+    Key { s: root.s; button: true; on: true; text: "install"; onClicked: Updates.install() }
     ListView {
         width: parent.width
         height: Math.min(contentHeight, 966)

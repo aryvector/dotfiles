@@ -1,0 +1,4 @@
+/* The new tab page of Brave in this theme: apps/newtab/tab.css with these on top. */
+.plate { border:0 }
+.plate::before { content:""; display:block; height:14px; margin:-18px -30px 18px; background:linear-gradient(90deg,#e8eadf 0 14%,#c6ff00 0 28%,#9aa08c 0 43%,#5b6152 0 57%,#3a4034 0 71%,#1c1f19 0) }
+#clock { letter-spacing:.01em }

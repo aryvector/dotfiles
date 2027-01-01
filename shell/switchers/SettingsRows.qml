@@ -48,12 +48,18 @@ QtObject {
     // ---- theme
     property var follow: FileView { path: Mode.dir + "/apps.json"; blockLoading: true; printErrors: false; watchChanges: true; onFileChanged: reload(); onLoadFailed: text }
     readonly property bool following: { try { return !!JSON.parse(follow.text()).on } catch (e) { return false } }
+    // The cursor that is on: a theme, or theme:kind. Each keeps a size of its own.
+    readonly property string pointer: Themes.now.mix[Themes.now.theme]?.cursor ?? Themes.now.theme
+    readonly property string pointerName: { const [id, kind] = pointer.split(":"), t = Themes.json(id); return `${t.name}, ${(t.cursors?.[kind] ?? t.parts.cursor)[0]}` }
+    readonly property int pointerSize: Choice.data.pointers[pointer.replace(":", "-")] ?? 28
     readonly property var theme: [
         { id: "theme", name: "theme", note: `${Themes.json(Themes.now.theme).name}: ${Themes.json(Themes.now.theme).line}`, kind: "button", value: "choose", run: () => Switch.start("themes") },
         { id: "wallpaper", name: "wallpaper", note: "the pictures of this theme", kind: "button", value: "choose", run: () => Switch.start("pictures") },
         { id: "mix", name: "mix", note: "the clock, icons or cursor of another theme", kind: "button", value: "choose", run: () => Switch.start("mix") },
         { id: "look", name: "light or dark", note: Choice.data.sun ? Sun.text : "by the sun: light in the day, dark at night", kind: "choice", value: Choice.data.sun ? "sun" : Choice.data.look, all: [["dark", "dark"], ["light", "light"], ["sun", "by the sun"]],
             set: v => Choice.set(v === "sun" ? { sun: true, look: Sun.up ? "light" : "dark" } : { sun: false, look: v }) },
+        ...(following ? [{ id: "pointer", name: "size of the cursor", note: `for ${pointerName}; every cursor keeps its own`, kind: "step", value: pointerSize + " px",
+            by: n => Choice.set({ pointers: Object.assign({}, Choice.data.pointers, { [pointer.replace(":", "-")]: Math.max(16, Math.min(64, pointerSize + 4 * n)) }) }) }] : []),
         { id: "rotate", name: "a new wallpaper by itself", note: "every half hour, while the desktop is empty", kind: "switch", on: Choice.data.rotate, set: v => Choice.set({ rotate: v }) },
         { id: "motion", name: "motion", note: "less leaves out what only decorates", kind: "choice", value: Choice.data.motion, all: [["full", "full"], ["less", "less"], ["none", "none"]], set: v => Choice.set({ motion: v }) },
         { id: "apps", name: "programs follow the theme", note: "terminal, editor, files and the cursor; off puts back what they had", kind: "switch", on: following, set: v => Settings.tell(["apps", v ? "on" : "off"]) }

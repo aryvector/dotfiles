@@ -7,6 +7,7 @@ Column {
     required property var t
     required property var c
     Head { t: root.t; c: root.c; text: "waiting"; note: Updates.list.length }
+    Push { t: root.t; c: root.c; size: 20; on: true; text: "install"; onClicked: Updates.install() }
     ListView {
         width: parent.width
         height: Math.min(contentHeight, 840)

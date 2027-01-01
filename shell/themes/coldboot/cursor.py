@@ -41,20 +41,6 @@ XwwwwwwwwwwwX
 ..XwwwwwwwwX
 ...XwwwwwwwX
 ...XXXXXXXXX'''
-SHARD = '''XX
-XwXX
-XwwwX
-.XwwwXX
-.XwwwwwX
-..XwwwwwXX
-..XwwwwwwwX
-...XwwwwwwwXX
-...XwwwwwwwwwX
-....XwwwwwwwX
-....XwwwwwwX
-.....XwwwwX
-.....XwwXX
-......XX'''
 BEAM = '''XXX.XXX
 XwwXwwX
 .XXwXX
@@ -277,13 +263,21 @@ def dark(d):
     """Navy with a pale line inside a dark one, so that it shows on any ground."""
     at = field((d, 0, 0))
     return {p: 'p' if c == 'X' else 'n' for p, c in at.items()}
-def shard(light, mid, deep): return painted(field((SHARD, 0, 0)), lambda at, x, y: light if x > y else deep if y > x + 1 else mid)
+def frozen(d, shine):
+    """Clear ice: lit from the left, dark at the lower right, and one streak of light across it."""
+    at = field((d, 0, 0))
+    def paint(at, x, y): return 'e' if 'X' in (at.get((x + 1, y)), at.get((x, y + 1))) else 'w' if at.get((x - 1, y)) == 'X' or x + y in shine else 'i'
+    return painted(at, paint)
+def drips(*at):
+    """Icicles, each with its corner and how long it is."""
+    return {p: c for x, y, n in at for p, c in ({(x + i, y + j): 'X' for j in range(n) for i in (0, 2)} | {(x + 1, y + j): 'i' if j < n - 1 else 'e' for j in range(n)} | {(x + 1, y + n): 'X'}).items()}
 ON_ARROW = [(x, x) for x in range(3, 10)] + [(4, 3), (5, 4), (7, 6), (8, 7), (5, 6), (6, 7)]
 KINDS = {
     'frost': kind(painted(field((ARROW, 0, 0)), frost), painted(field((POINT, 0, 0)), lambda at, x, y: 'b' if y < 2 else 'e' if y < 4 or y < 6 and (x + y) % 2 else 'w')),
     'snow': kind(snowed(ARROW, ON_ARROW), snowed(POINT, [(4, 1), (5, 1), (7, 5), (8, 5), (10, 6), (11, 6), (1, 7), (2, 7)])),
-    'icicle': kind(shard('w', 'i', 'e'), {**shard('w', 'w', 'p'), **{p: 'b' for p in ((12, 1), (12, 3), (11, 2), (13, 2), (2, 11), (2, 13), (1, 12), (3, 12))}}, (0, 0)),
-    'night': kind({**dark(ARROW), **field((STAR, 10, 10))}, {**dark(POINT), **field((STAR_ON, 9, 0))}, ink='y', tip='p'),
+    'icicle': kind({**frozen(ARROW, (9, 10)), **drips((7, 10, 2)), (7, 9): 'X', (8, 9): 'e', (9, 9): 'X'},
+        {**{p: c for p, c in frozen(POINT, (14, 15)).items() if p[1] < 12}, (3, 12): 'X', (11, 12): 'X', **drips((3, 12, 1), (7, 12, 1))}),
+    'night': kind({**dark(ARROW), **field((STAR, 10, 10))}, {**dark(POINT), **field((STAR_ON, 8, 0))}, ink='y', tip='p'),
     'lavender': kind(painted(field((ARROW, 0, 0)), edged('v')), painted(field((POINT, 0, 0)), edged('V', 'v')), ink='u', tip='v'),
 }
 

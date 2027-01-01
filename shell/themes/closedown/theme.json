@@ -41,8 +41,9 @@
   "bar": { "edge": "bottom", "size": 44, "zone": 42, "high": 36 },
   "widgets": ["month", "hours", "clock", "weather", "todo", "workspaces", "music", "system"],
   "cursors": {
-    "test-bars": ["test bars", "cut from the bars of the test card"],
-    "lost-sync": ["lost sync", "one strip of the picture has slipped"]
+    "test-bars": ["test bars", "four bars of the test card that stand as an arrow; on a link a bar for every finger"],
+    "lost-sync": ["lost sync", "one strip of the picture has slipped"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["the lamp", "the chosen window in the circle, the others beside it"],

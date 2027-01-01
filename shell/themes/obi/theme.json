@@ -34,13 +34,14 @@
   "widgets": ["clock", "date", "plan", "music", "weather", "todo", "machine", "tabs"],
   "cursors": {
     "band": ["band", "a paper point tucked into the lime band"],
-    "folded": ["folded", "one sheet folded to a point, lime inside"]
+    "folded": ["folded", "a paper plane, lime inside; on a link a folded hand"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["contents", "your windows are the chapters of a book"],
     "icons": ["seals", "square seal prints"],
     "clock": ["the title", "large old-style numerals"],
-    "cursor": ["paper", "cut from paper, with a chartreuse band"],
+    "cursor": ["paper", "cut from paper, with a chartreuse band; on a link a hand with a bookmark"],
     "fetch": ["colophon", "the last page of the book"]
   }
 }

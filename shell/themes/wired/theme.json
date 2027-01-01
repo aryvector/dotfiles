@@ -26,7 +26,8 @@
   "widgets": ["clock", "date", "machine", "music", "plan", "wires", "keys"],
   "cursors": {
     "one-wire": ["one wire", "an arrow bent from one piece of wire"],
-    "fading": ["fading", "an arrow that fades out in dots"]
+    "fading": ["fading", "an arrow that fades out in dots"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["the whole wire", "it drops down from the bar, and the windows of the chosen pole hang on it"],

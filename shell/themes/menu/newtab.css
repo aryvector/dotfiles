@@ -1,0 +1,5 @@
+/* The new tab page of Brave in this theme: apps/newtab/tab.css with these on top. */
+#clock { text-transform:uppercase }
+.plate { transform:skewX(-9deg); border:0; background:var(--text); color:var(--page); outline:2px solid var(--page); box-shadow:12px 12px 0 var(--slab) }
+#day { color:inherit }
+form { transform:skewX(-9deg); border:2px solid var(--text); margin-top:26px }

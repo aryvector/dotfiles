@@ -51,9 +51,10 @@
   "cursors": {
     "frost": ["frost", "a white arrow, blue with frost at the tip"],
     "snow": ["snow", "a blue arrow, and snow lies on it"],
-    "icicle": ["icicle", "the arrow is an icicle; on a link it glints"],
+    "icicle": ["icicle", "an arrow of clear ice; on a link a hand that drips"],
     "night": ["night", "a dark arrow with one star; on a link the star shines"],
-    "lavender": ["lavender", "a white arrow with a lavender edge; the hand is all lavender"]
+    "lavender": ["lavender", "a white arrow with a lavender edge; the hand is all lavender"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
     "window": ["the desktops as small screens", "every workspace is a little monitor with its windows in it"],

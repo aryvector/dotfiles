@@ -1,0 +1,6 @@
+/* The new tab page of Brave in this theme: apps/newtab/tab.css with these on top. */
+.plate,form { border:0; border-radius:26px; box-shadow:0 0 0 7px #fff,6px 12px 0 7px #0004 }
+.plate { background:var(--slab); color:var(--onSlab); transform:rotate(-2deg) }
+#clock { font-size:clamp(52px,6.400vw,112px) }
+#day { color:inherit }
+form { overflow:hidden; margin-top:30px }

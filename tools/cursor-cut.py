@@ -4,6 +4,8 @@ a field of 50 and with the tip at 3, 3, or where tip="x y" on its <svg> says. Th
 the drawing swings, turns when its <svg> has turns="1", or in quarters with turns="4". The other shapes are those of the theme's first
 cursor. All are drawn a quarter larger than the size that is asked for, or as larger="1" on the <svg> of default says. Needs rsvg-convert and pillow.
 
+Of a folder that is called cursor, a theme's first, it cuts what is drawn there: all four, or the link only when the rest has a maker of its own.
+
 usage: cursor-cut.py <folder>...      then tools/cursor-preview.py <id>, and its name under "cursors" in theme.json"""
 import io, json, re, struct, subprocess, sys, zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -19,13 +21,16 @@ def told(svg, key, other):
     found = re.search(rf'<svg[^>]*\b{key}="([^"]*)"', svg)
     return found[1] if found else other
 
+def sheet(*parts): return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50" height="50">' + ''.join(parts) + '</svg>'
+def link(folder):
+    svg = (folder / 'drawn/pointer.svg').read_text()
+    return {'pointer': (tuple(map(float, told(svg, 'tip', '3 3').split())), [sheet(re.fullmatch(r'\s*<svg[^>]*>(.*)</svg>\s*', svg, re.S)[1])])}
 def shapes(folder):
     """name: (hot spot, its frames as svg)"""
     raw = {n: (folder / f'drawn/{n}.svg').read_text() for n in ('default', 'pointer', 'text', 'wait')}
     # Two of them stand in one picture, so that each has names of its own.
     inner = {n: re.sub(r'(\bid="|url\(#|href="#)', rf'\g<1>{n}-', re.fullmatch(r'\s*<svg[^>]*>(.*)</svg>\s*', s, re.S)[1]) for n, s in raw.items()}
     look = json.loads((folder.parent / 'theme.json').read_text())['dark']; lit = look.get('acc') or look.get('accText')
-    def sheet(*parts): return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="50" height="50">' + ''.join(parts) + '</svg>'
     def put(n, how): return f'<g transform="{how}">{inner[n]}</g>'
     def sign(d, more=''): return sheet(put('default', 'translate(.6 .6) scale(.8)'), f'<path d="{d}" fill="{PALE}" stroke="{PALE}" stroke-width="4.6" stroke-linejoin="round"/><path d="{d}" fill="{lit}" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>{more}')
     turns = told(raw['wait'], 'turns', ''); turn = [i * 360 / FRAMES if turns == '1' else i * 4 // FRAMES * 90 if turns == '4' else SWING[i] for i in range(FRAMES)]
@@ -42,9 +47,8 @@ def draw(job):
     png = subprocess.run(['rsvg-convert', '-w', str(wide), '-h', str(wide)], input=svg.encode(), capture_output=True, check=True).stdout
     return Image.open(io.BytesIO(png)).convert('RGBa').tobytes('raw', 'BGRa')
 
-def cut(folder):
-    first, id, kind = folder.parent / 'cursor', folder.parent.name, folder.name.removeprefix('cursor-')
-    says = f'{kind.replace("-", " ")}, a cursor of {id}'; mine = shapes(folder); larger = float(told((folder / 'drawn/default.svg').read_text(), 'larger', LARGER))
+def dress(folder, first, id, kind, says, mine):
+    """Empties the folder and leads every shape that it does not draw to the first cursor."""
     for d in ('cursors', 'hyprcursors'):
         (folder / d).mkdir(exist_ok=True)
         for old in (folder / d).iterdir(): old.unlink()
@@ -54,6 +58,12 @@ def cut(folder):
         if f.name not in mine: (folder / 'cursors' / f.name).symlink_to(f.resolve().name if f.resolve().name in mine else f'../../cursor/cursors/{f.name}')
     for f in (first / 'hyprcursors').iterdir():
         if f.stem not in mine: (folder / 'hyprcursors' / f.name).symlink_to(f'../../cursor/hyprcursors/{f.name}')
+
+def cut(folder):
+    first, id, kind = folder.parent / 'cursor', folder.parent.name, folder.name.removeprefix('cursor-')
+    says = f'{kind.replace("-", " ")}, a cursor of {id}'; mine = shapes(folder) if (folder / 'drawn/default.svg').exists() else link(folder)
+    larger = float(told((folder / f'drawn/{next(iter(mine))}.svg').read_text(), 'larger', LARGER))
+    if folder != first: dress(folder, first, id, kind, says, mine)
     for name, ((x, y), frames) in mine.items():
         beat = BEAT if len(frames) > 1 else 0
         jobs = [(svg, px, round(px * larger)) for px in SIZES for svg in frames]

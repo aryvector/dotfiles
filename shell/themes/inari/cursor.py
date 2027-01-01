@@ -4,7 +4,7 @@ file for 24, 32 and 48 px and as a hyprcursor. The names that lead to a shape (l
 usage: cursor.py      Needs rsvg-convert and pillow, then tools/cursor-preview.py inari.
 A field has 24 squares and is a quarter larger than the size that is asked for. Around everything is a dark line and a pale one, so
 it is seen on any picture."""
-import io, json, math, re, struct, subprocess, zipfile
+import io, json, math, struct, subprocess, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image
@@ -38,28 +38,25 @@ def leaf(look, large=1.0, turn=0): return at(cut((RED, INK, BONE, 0), LEAF, line
 def star(r, w=.14):
     d = lambda l: f'M{-l} 0L0 {-r * w}L{l} 0L0 {r * w}ZM0 {-l * .62}L{r * w} 0L0 {l * .62}L{-r * w} 0Z'
     return f'<path d="{d(r)}" fill="{HOT}" stroke="{HOT}" stroke-width="{r * .16}" stroke-linejoin="round" opacity=".9"/><path d="{d(r)}" fill="#fff"/>' + dot(r * .2, 0, 0, '#fff')
-def sword(on):
-    """A katana: its tip is at 0, 0, and it stands upright. Over a link the blade glows and leaves the line of its cut."""
-    steel, pale = (HOT, '#ffd9c8') if on else (STEEL, BONE)
+def sword():
+    """A katana: its tip is at 0, 0, and it stands upright."""
     blade, wrap = 'M0 0C3 6 3.600 13 1.200 20.500L-.9 20C1.200 13 1.100 6.500 0 0Z', 'M-1.300 22.200L.7 22.700L-1.700 30L-3.500 29.400Z'
-    trail = line('M7 5.500C10.300 9.500 10.300 15 6.500 19.500', HOT, 2.6) + line('M7.200 6.300C9.900 9.800 9.900 14.600 6.700 18.700', '#fff', .9) if on else ''
-    return cut((pale, INK, BONE, 0), blade, line=.8, rim=.5) + f'<path d="M0 0C1.100 6.500 1.200 13 -.9 20L.1 20.200C2.200 13 2 6.500 0 0Z" fill="{steel}"/>' + cut((RED, INK, BONE, 0), wrap, line=.8, rim=.5) + line('M-1.600 24.200L-.2 25.400M-2.500 26.800L-1.100 28', GOLD, .8) + cut((GOLD, INK, BONE, 0), 'M-3.200 19.800L3 21.700L2.600 23L-3.600 21.100Z', line=.7, rim=.4) + trail
+    return cut((BONE, INK, BONE, 0), blade, line=.8, rim=.5) + f'<path d="M0 0C1.100 6.500 1.200 13 -.9 20L.1 20.200C2.200 13 2 6.500 0 0Z" fill="{STEEL}"/>' + cut((RED, INK, BONE, 0), wrap, line=.8, rim=.5) + line('M-1.600 24.200L-.2 25.400M-2.500 26.800L-1.100 28', GOLD, .8) + cut((GOLD, INK, BONE, 0), 'M-3.200 19.800L3 21.700L2.600 23L-3.600 21.100Z', line=.7, rim=.4)
 CARD = 'M6 4.500H18V19H6Z'
 
 def swing(i): return math.sin(i / 8 * math.tau)
-def arrow(kind, look, on=False): return at(drawn(kind, look, on), *((3, 3) if kind == 'spark' else (.3, .2)), large=.86 if kind == 'spark' else .93)
-def drawn(kind, look, on):
-    """What points, and what it does over a link."""
-    if kind == '':           # over a link the blade goes through: red, in two pieces, the light far past both sides
-        return at(halves((RED, INK, BONE, HOT), 4), 0, 0, large=.87) + light(2.4, 'M.4 15.900L20.500 9.200') if on else halves(look, .5) + light(1.3)
-    if kind == 'blade': return at(sword(on), 1.700, 1.500, -48, .92)
-    if kind == 'leaf': return cut(look, ARROW, fill=RED if on else INK) + at(leaf(look, 1.05 if on else .85), 17.200, 17.500 if on else 18, 52 if on else 24)
-    if kind == 'red': return cut((BONE, RED, INK, 0) if on else look, ARROW, line=1.2 if on else 1)
-    return cut((RED, INK, BONE, 0) if on else look, ARROW) + at(star(7.5 if on else 3.6, .2 if on else .14), 2.200, 2.400, -7) + (''.join(at(star(r), x, y, a) for r, x, y, a in ((3, 15.500, 3.500, 20), (2.400, 19.500, 9, -15), (2.200, 11.500, -.500, 5))) if on else '')
+def arrow(kind, look): return at(drawn(kind, look), *((3, 3) if kind == 'spark' else (.3, .2)), large=.86 if kind == 'spark' else .93)
+def drawn(kind, look):
+    """What points."""
+    if kind == '': return halves(look, .5) + light(1.3)
+    if kind == 'blade': return at(sword(), 1.700, 1.500, -48, .92)
+    if kind == 'leaf': return cut(look, ARROW) + at(leaf(look, .85), 17.200, 18, 24)
+    if kind == 'red': return cut(look, ARROW)
+    return cut(look, ARROW) + at(star(3.6), 2.200, 2.400, -7)
 def waits(kind, look, i):
     """One of eight pictures around 0, 0, while you wait."""
     if kind == '': w = 1.6 + 1.3 * swing(i); return at(halves(look, w, CARD), -12, -12) + at(light(1 + .5 * w, 'M-9 3L9 -3'), 0, w * .45)
-    if kind == 'blade': return at(at(sword(False), 0, -11.500, large=.8), turn=i * 45)
+    if kind == 'blade': return at(at(sword(), 0, -11.500, large=.8), turn=i * 45)
     if kind == 'leaf': return at(leaf(look, 1.45), 2.4 * swing(i), -1.600 * swing(i + 2), 40 * swing(i))
     if kind == 'red': return cut(look, (ring(6.500), 2.6)) + line(f'M0 0L{5.200 * math.sin(i * math.tau / 8):.2f} {-5.200 * math.cos(i * math.tau / 8):.2f}', RED, 2.2)
     return at(star(8.500 + 2 * swing(i)), turn=i * 11.250)
@@ -71,6 +68,26 @@ BEAM = 'M8 2H16V5H13.400V19H16V22H8V19H10.600V5H8Z'
 PALM = 'M7.400 12.500L9 20H16.500L18 13.500V11H8Z'
 FINGERS = [('M8.600 13V6.600', 2.2), ('M11.600 12V4.600', 2.2), ('M14.600 12V5.200', 2.2), ('M17.400 13V7.600', 2.2), ('M8.400 17L4.800 12.800', 2.2)]
 FIST = [('M8.600 12V9.800', 2.2), ('M11.600 12V9', 2.2), ('M14.600 12V9.200', 2.2), ('M17.400 13V10.400', 2.2), ('M8.400 16.500L6.200 13.800', 2.2)]
+# The hand over a link: its fingers and its thumb, the palm, a palm that is round.
+TOPS = ('M10 1.600L13 1.600L10.600 14L7.600 14Z', 'M12.600 8.600L14.700 8.600L13.700 14L11.600 14Z', 'M15.500 9.600L17.500 9.600L16.700 14L14.700 14Z', 'M18.300 10.800L19.900 10.800L19.300 14L17.700 14Z', 'M7.900 12.500L5.560 10L3.700 11.700L6.600 17.600L9 17Z')
+PALM = 'M7.800 13L19.400 13L18.600 17L16 20L8 20L6.600 17.600Z'
+WRIST = 'M7.800 13L19.400 13L18.600 17.400L16.800 19.600H8.400L6.600 17.600Z'
+PLACE = {None: (-.900, 5.200, .94), 'blade': (.200, 4.700, .8)}        # x, y, how large
+def hand(look, palm=PALM, **how): return cut(look, palm, *TOPS, **how) + ''.join(f'<path d="{d}" fill="{look[0]}" stroke="{look[0]}" stroke-width=".22"/>' for d in (palm, *TOPS))
+def link(kind, look):
+    """What the cursor is over a link: the hand, with the lines of the arrow and what the arrow carries."""
+    x, y, large = PLACE.get(kind, PLACE[None]); a = math.radians(-20); tx, ty = 11.500 * large, 1.100 * large
+    def put(what): return at(what, x, y, -20, large)
+    def inner():
+        if kind == '':
+            low = 'M-6 20L30 8V40H-6Z'
+            return f'<clipPath id="u"><path d="M-6 20L30 8V-20H-6Z"/></clipPath><clipPath id="l"><path d="{low}"/></clipPath>' + at(f'<g clip-path="url(#l)">{put(hand(look))}</g>', .4, .9) + f'<g clip-path="url(#u)">{put(hand(look))}</g>' + light(1.3, 'M4 17.200L21.400 11.400')
+        if kind == 'blade':
+            return put(cut((RED, INK, BONE, 0), 'M10 19H15.400V25.500H10Z', line=.9) + line('M11.200 21.800L14 23.200M11.200 24L14 25.400', GOLD) + hand(look, WRIST) + cut((GOLD, INK, BONE, 0), 'M6.200 18.600H19V20.600H6.200Z', line=.9, rim=.4))
+        if kind == 'leaf': return put(hand(look)) + at(leaf(look, .85), 20, 17.600, 24)
+        if kind == 'red': return put(hand(look))
+        return put(hand(look)) + at(star(3.6), 9.900, 3, -7)
+    return (x + tx * math.cos(a) - ty * math.sin(a), y + tx * math.sin(a) + ty * math.cos(a)), [inner()]
 def shapes(kind, look):
     """name: (hot spot, frames)"""
     body, edge, _, lit = look
@@ -83,7 +100,7 @@ def shapes(kind, look):
     frames = [waits(kind, look, i) for i in range(8)]
     lens = lambda d: whole(cut(look, ('M15.500 15.500L20.500 20.500', 2.4)), cut(look, ring(6.6, 10, 10)), dot(5, 10, 10, INK if body == INK else BONE), line(d, BONE if body == INK else INK, 1.8))
     return {
-        'default': (TIP, whole(point)), 'pointer': (TIP, whole(arrow(kind, look, True))),
+        'default': (TIP, whole(point)), 'pointer': link(kind, look),
         'text': (MID, whole(cut(look, BEAM))), 'crosshair': (MID, whole(cut(look, 'M11 2H13V9H11Z', 'M11 15H13V22H11Z', 'M2 11H9V13H2Z', 'M15 11H22V13H15Z', line=.8), dot(1.2, 12, 12, INK), dot(.7, 12, 12, HOT))),
         'wait': (MID, [at(f, 12, 12) for f in frames]), 'progress': (TIP, [at(point, 0, 0, large=.86) + at(f, 18.2, 6, large=.5) for f in frames]),
         'help': (TIP, sign('M14.500 5L16.500 2H20.500L22.500 4V6.500L19.700 8.600V10H17.200V7.400L19.800 5.600V4.700H17.300L16.800 6ZM17.200 11.200H19.700V13.600H17.200Z')),
@@ -115,7 +132,7 @@ def write(out, id, says, all, links):
         start, toc, body = 16 + 12 * len(parts), b'', b''
         for px, wide, raw in parts:
             toc += struct.pack('<3I', 0xfffd0002, px, start + len(body))
-            body += struct.pack('<9I', 36, 0xfffd0002, px, 1, wide, wide, x * wide // N, y * wide // N, beat) + raw
+            body += struct.pack('<9I', 36, 0xfffd0002, px, 1, wide, wide, int(x * wide / N), int(y * wide / N), beat) + raw
         (out / 'cursors' / name).write_bytes(struct.pack('<4s3I', b'Xcur', 16, 0x10000, len(parts)) + toc + body)
         meta = ['resize_algorithm = bilinear', f'nominal_size = {1 / LARGER:.4f}', f'hotspot_x = {x / N:.4f}', f'hotspot_y = {y / N:.4f}']
         meta += [f'define_size = 0, {name}-{i}.svg' + (f', {beat}' if beat else '') for i in range(len(frames))] + [f'define_override = {a}' for a, to in links.items() if to == name]

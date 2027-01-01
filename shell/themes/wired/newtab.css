@@ -1,0 +1,4 @@
+/* The new tab page of Brave in this theme: apps/newtab/tab.css with these on top. */
+.plate { background:none; border:0; padding:0; color:var(--slab) }
+#clock { text-shadow:3px 0 0 #0008 }
+#day { color:var(--slab); background:var(--page); display:inline-block; padding:2px 8px }

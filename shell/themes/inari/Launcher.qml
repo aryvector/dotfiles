@@ -197,8 +197,8 @@ PanelWindow {
         Star { visible: root.drawn > 0.6; x: root.wide - 510; y: scene.low(x); r: 104 }
         Runner { visible: root.visible; foot: root.high - 42; by: 3; from: root.left + 120; to: root.left + 800; lively: Look.motion === "full" && !Busy.on }
 
-        // The mask of an empty desktop reaches out of the bar: it stays as bright as the rest of it.
-        Fox { visible: Windows.bare.includes(root.screen?.name ?? ""); x: (root.wide - width) / 2; y: root.high - 134; high: 138 }
+        // The sign of an empty desktop reaches out of the bar: it stays as bright as the rest of it.
+        Crest { visible: Windows.bare.includes(root.screen?.name ?? ""); x: (root.wide - width) / 2; y: root.high - 128; high: 116 }
 
         Item {
             id: page

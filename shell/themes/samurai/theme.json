@@ -39,12 +39,13 @@
   },
   "cursors": {
     "katana": ["katana", "she, small, her katana in its sheath; on a link she draws and cuts once"],
-    "one-cut": ["one cut", "cut once like the hour, the edge still glows"],
+    "one-cut": ["kunai", "a kunai with a red grip and its ring; on a link a hand with the grip at its wrist"],
     "streamer": ["paper streamer", "its tail is the folded paper that hangs from her sword"],
     "cape": ["cape", "teal cloth with the yellow lining, caught by the wind"],
     "rope": ["rope", "the red rope under the bar, bent to an arrow"],
     "spirit-fire": ["spirit fire", "the pale fire of the spirit beside her"],
-    "red-sun": ["red sun", "the red sun over the black hill, from the record sleeve"]
+    "red-sun": ["red sun", "the red sun over the black hill, from the record sleeve"],
+    "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "apps": {
     "logo": [38, 17],
