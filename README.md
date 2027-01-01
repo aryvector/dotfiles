@@ -212,9 +212,9 @@ aryshell mix cursor own
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-weapons-dark.webp"><img src="pics/head-weapons-light.webp" alt="Weapons: the cursors" width="838"></picture></p>
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/weapons-dark.webp"><img src="pics/weapons-light.webp" alt="The 71 cursors of the fifteen themes: the arrow and hand each one starts with, and the others under it" width="838"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/weapons-dark.webp"><img src="pics/weapons-light.webp" alt="The 85 cursors of the fifteen themes: the arrow and hand each one starts with, and the others under it" width="838"></picture></p>
 
-85 cursors: one for every member, and two to eight more for each. Each is a whole set: arrow, hand, text, wait, resize and the rest. <kbd>C</kbd> in the theme switcher goes through those of a member, and `aryshell mix cursor samurai:katana` takes one by name.
+85 cursors: one for every member, and two to eight more for each. Each is a whole set: arrow, hand, text, wait, resize and the rest. They start at 28 pixels; the settings change the size of each one. <kbd>C</kbd> in the theme switcher goes through those of a member, and `aryshell mix cursor samurai:katana` takes one by name.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="pics/head-emblems-dark.webp"><img src="pics/head-emblems-light.webp" alt="Emblems: the icons" width="838"></picture></p>
 
@@ -228,6 +228,7 @@ Every member draws the icons of your programs its own way.
 
 <p><img src="pics/newtab.webp" alt="The new tab page of Brave in the fifteen themes: wallpaper, clock, date and a search line" width="838"></p>
 
+<a name="newtab"></a>
 **A new tab in Brave** can follow too, with the wallpaper, the clock and a search line in the look of the theme. Open tabs change with it. Load the page once by hand:
 
 1. Run `aryshell apps on`.

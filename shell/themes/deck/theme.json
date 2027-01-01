@@ -40,10 +40,10 @@
   "cursors": {
     "lock-on": ["lock-on", "a head inside the brackets that hold its target; on a link a hand in them"],
     "hazard": ["hazard", "a road arrow with striped shaft; on a link a striped cuff"],
-    "afterburner": ["afterburner", "a plain arrow with one flat flame; on a link a hand that takes off"],
-    "visor": ["visor", "a dark helmet with two lit slits; on a link a dark glove"],
+    "afterburner": ["afterburner", "an arrow with a burning tail; on a link a hand that takes off"],
+    "visor": ["visor", "a dark arrow with two lit slits; on a link a dark glove"],
     "white-unit": ["white unit", "white, blue and red plates; on a link an armoured hand"],
-    "wireframe": ["wireframe", "an arrowhead of lines and corners; on a link the lines of a hand"],
+    "wireframe": ["wireframe", "an arrow of lines and corners; on a link the lines of a hand"],
     "selector": ["selector", "the blade of the main menu with the print of this theme"]
   },
   "parts": {
